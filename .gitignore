@@ -25,3 +25,6 @@ _fri-nettleie/
 tests_e2e/artifacts/
 .claude/worktrees/
 _private/
+# dcat-data hører ikke hjemme i repoet.
+.dogcats/
+.dogcatrc
