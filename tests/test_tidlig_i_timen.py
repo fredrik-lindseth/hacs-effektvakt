@@ -260,7 +260,7 @@ async def test_moderat_overlast_kuttes_mens_kuttet_fortsatt_rekker():
 
 @pytest.mark.asyncio
 async def test_bereder_som_varmer_opp_igjen_etter_timeskiftet_kuttes_ikke_paa_nytt():
-    """Yo-yo-scenariet fra hacs-effektvakt-51ie.
+    """Yo-yo-scenariet etter timeskiftet.
 
     Grunnlast 3,6 kW. Berederen på 2 kW drar 18-timen mot taket og kuttes.
     Blueprintet slipper den ved timeskiftet, og den begynner å varme igjen

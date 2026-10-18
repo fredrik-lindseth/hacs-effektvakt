@@ -28,3 +28,4 @@ _private/
 # dcat-data hører ikke hjemme i repoet.
 .dogcats/
 .dogcatrc
+.beads/
