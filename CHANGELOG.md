@@ -24,6 +24,11 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - Årsregneeksempel med andel av kapasitet og samlet kostnad, og scenarioer for vask i lavpristiden, spotpris og høyere Norgespris. FAQ forklarer betydningen av elbil, oppvarming og solceller.
 - README er kortet ned, med spareeksemplet og installasjonen først. Lastprofiler, regnestykkene og simuleringen har egne norske veiledninger, med en etterprøvbar eksempelrapport for den som vil undersøke sitt eget anlegg.
 
+### Vedlikehold
+
+- Manifestet oppgir kategorien `energy.meters_monitoring`. Hassfest 2026.11.0 validerer feltet og godtar manifestet.
+- Testene mot nyeste Home Assistant går nå mot 2026.10.4 (pytest-homeassistant-custom-component 0.13.375). 2026.11 er ikke på PyPI ennå, så neste løft er én pin unna. Ingen advarsler om utdatert API fra integrasjonen under kjøringen.
+
 ## [0.4.0] - 2026-10-09
 
 Betaversjon. Denne versjonen retter beregningene og laststyringen og kan installeres og oppdateres gjennom HACS.

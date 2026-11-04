@@ -40,7 +40,7 @@ just fmt                   # skriver formatteringsendringer
 | `unit` | `.venv-unit` | 3.13 | Stubbet |
 | `kvalitet` | `.venv-kvalitet` | 3.13 | Ingen |
 | `ha-minimum` | `.venv-ha-minimum` | 3.13 | 2025.1.0 |
-| `ha-current` | `.venv-ha-current` | 3.14 | 2026.10.0 |
+| `ha-current` | `.venv-ha-current` | 3.14 | 2026.10.4 |
 
 Miljøene er atskilt fordi `tests/conftest.py` stubber HA-moduler. Ekte HA i unit-miljøet ville kollidert med stubbene. Kvalitetsverktøy er pinnet til hook-versjonene.
 
