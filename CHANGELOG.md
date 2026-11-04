@@ -27,7 +27,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 ### Vedlikehold
 
 - Manifestet oppgir kategorien `energy.meters_monitoring`. Hassfest 2026.11.0 validerer feltet og godtar manifestet.
-- Testene mot nyeste Home Assistant går nå mot 2026.10.4 (pytest-homeassistant-custom-component 0.13.375). 2026.11 er ikke på PyPI ennå, så neste løft er én pin unna. Ingen advarsler om utdatert API fra integrasjonen under kjøringen.
+- Testene mot nyeste Home Assistant går nå mot 2026.10.4 (pytest-homeassistant-custom-component 0.13.375). pytest-homeassistant-custom-component har ennå ingen utgave som pinner 2026.11, så neste løft er én pin unna. Ingen advarsler om utdatert API fra integrasjonen under kjøringen.
 
 ## [0.4.0] - 2026-10-09
 
