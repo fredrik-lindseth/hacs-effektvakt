@@ -21,6 +21,7 @@ Kjoeres via ``just test-ha target=minimum|current``.
 from __future__ import annotations
 
 import importlib.util
+import re
 import sys
 import tempfile
 import types
@@ -169,6 +170,43 @@ def pytest_collection_modifyitems(session, config, items: list) -> None:
 def _enable_custom(enable_custom_integrations):
     """Slaa paa lasting av custom_components/ for alle ekte-HA-tester."""
     yield
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Python-advarsler om utdatert API fra integrasjonen er feil, ikke stoey."""
+    config.addinivalue_line("filterwarnings", r"error::DeprecationWarning:custom_components\.effektvakt")
+    config.addinivalue_line("filterwarnings", r"error::PendingDeprecationWarning:custom_components\.effektvakt")
+
+
+# Home Assistant sier ikke fra om utdatert API med `warnings`, men med en
+# loggmelding: `helpers.frame.report_usage` skriver «Detected that custom
+# integration 'effektvakt' ...», og `helpers.deprecation` skriver «The
+# deprecated ... was used from effektvakt» (nyere versjoner) eller «... was used from
+# effektvakt, this is a deprecated ...» (2025.1). En filterwarnings-linje ser
+# ingen av dem, og testen gaar groenn til versjonen der kallet slutter aa virke.
+_HA_UTDATERT_API = re.compile(
+    rf"Detected that custom integration '{DOMAIN}'"
+    rf"|The deprecated .+ from {DOMAIN}\b"
+    rf"|from {DOMAIN}, this is a deprecated",
+)
+
+
+@pytest.fixture(autouse=True)
+def _ingen_utdatert_ha_api(caplog: pytest.LogCaptureFixture):
+    """Fell testen hvis Home Assistant melder utdatert API brukt av Effektvakt.
+
+    HA melder hvert kall bare én gang per prosess, saa det er testen som
+    foerst treffer kallet som feiler. Det holder: kjoeringen blir roed.
+    """
+    yield
+    funn = [
+        r.getMessage()
+        for fase in ("setup", "call")
+        for r in caplog.get_records(fase)
+        if _HA_UTDATERT_API.search(r.getMessage())
+    ]
+    if funn:
+        pytest.fail("Home Assistant melder utdatert API fra Effektvakt:\n" + "\n".join(funn), pytrace=False)
 
 
 @pytest.fixture(autouse=True)

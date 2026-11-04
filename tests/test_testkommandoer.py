@@ -420,6 +420,23 @@ def test_python_versjonene_i_justfile_star_i_docs(recipes: dict[str, list[str]])
         assert versjon in tabell, f"`just test-ha` kjører Python {versjon}, men docs/development.md nevner den ikke"
 
 
+def test_python_gulvet_per_gruppe_star_i_docs() -> None:
+    """Gruppens laveste Python i pyproject skal stå i miljøtabellen.
+
+    ha-current krever 3.14.2 fordi Home Assistant gjør det. Står det bare 3.14 i
+    docs, prøver noen med 3.14.0 og får en løsningsfeil uten forklaring.
+    """
+    grupper = tomllib.loads(_les(PYPROJECT))["tool"]["uv"]["dependency-groups"]
+    tabell = _les(DEVELOPMENT)
+    for gruppe, oppsett in sorted(grupper.items()):
+        gulv = re.search(r">=\s*(3\.\d+(?:\.\d+)?)", oppsett["requires-python"])
+        assert gulv, f"{gruppe} har ingen nedre Python-grense i pyproject.toml"
+        rad = next((linje for linje in tabell.splitlines() if f"`{gruppe}`" in linje), "")
+        assert gulv.group(1) in rad, (
+            f"pyproject.toml krever Python {gulv.group(1)} for {gruppe}, men raden i docs/development.md sier: {rad!r}"
+        )
+
+
 def test_pre_commit_kaller_de_samme_oppskriftene(recipes: dict[str, list[str]]) -> None:
     config = yaml.safe_load(_les(PRECOMMIT))
     (pytest_hook,) = [h for repo in config["repos"] for h in repo["hooks"] if h["id"] == "pytest"]

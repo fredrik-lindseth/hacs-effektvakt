@@ -1,6 +1,6 @@
 # Endringslogg
 
-Alt som merkes av den som bruker Effektvakt, står her. Formatet er [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), og versjonene følger [SemVer](https://semver.org/).
+Endringene i Effektvakt står her, både det brukeren merker og, under «Vedlikehold», det som bare angår utvikling og testing. Formatet er [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), og versjonene følger [SemVer](https://semver.org/).
 
 Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten, altså teksten HACS viser i oppdateringspanelet inne i Home Assistant. Resten står bare her. Overskriften får utgivelsesdatoen sin den dagen versjonen faktisk går ut; fram til da sier den «Ikke sluppet», og release-flyten nekter å slippe en versjon uten dato.
 
@@ -26,8 +26,9 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 
 ### Vedlikehold
 
-- Manifestet oppgir kategorien `energy.meters_monitoring`. Hassfest 2026.11.0 validerer feltet og godtar manifestet.
-- Testene mot nyeste Home Assistant går nå mot 2026.10.4 (pytest-homeassistant-custom-component 0.13.375). pytest-homeassistant-custom-component har ennå ingen utgave som pinner 2026.11, så neste løft er én pin unna. Ingen advarsler om utdatert API fra integrasjonen under kjøringen.
+- Manifestet oppgir kategorien `energy.meters_monitoring`, og hassfest godtar det.
+- Testene mot nyeste Home Assistant går nå mot 2026.10.4 (pytest-homeassistant-custom-component 0.13.375), som krever Python 3.14.2 eller nyere.
+- Testene mot ekte Home Assistant feiler hvis integrasjonen bruker API som Home Assistant melder som utdatert, både på minimumsversjonen og den nyeste.
 
 ## [0.4.0] - 2026-10-09
 
