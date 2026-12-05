@@ -42,6 +42,7 @@ from .conftest import (
     LAST_SENSOR,
     POWER_SENSOR,
     lag_entry,
+    lagre_maalt_time,
 )
 
 TILGJENGELIG_KUTT = "sensor.effektvakt_tilgjengelig_kutt"
@@ -324,9 +325,12 @@ async def test_gammelt_lagret_risikonivaa_holder_skjemaet_gyldig(hass: HomeAssis
 # --- kuttbare laster --------------------------------------------------------
 
 
-async def test_en_ny_last_lagres_og_gir_sensoren_for_tilgjengelig_kutt(hass: HomeAssistant, maalere: None) -> None:
+async def test_en_ny_last_lagres_og_gir_sensoren_for_tilgjengelig_kutt(
+    hass: HomeAssistant, maalere: None, hass_storage: dict
+) -> None:
     """Uten laster finnes ikke sensoren. Legger du inn en, dukker den opp."""
     entry = lag_entry(laster=None)
+    lagre_maalt_time(hass_storage, entry)
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -447,7 +451,7 @@ async def test_to_laster_kan_ikke_dele_effektsensor(hass: HomeAssistant, oppsett
 # --- migrering fra entry-versjon 1 ------------------------------------------
 
 
-async def test_fredriks_oppsett_migreres_til_to_laster(hass: HomeAssistant, maalere: None) -> None:
+async def test_fredriks_oppsett_migreres_til_to_laster(hass: HomeAssistant, maalere: None, hass_storage: dict) -> None:
     """Det ekte tilfellet: vvb_pluss_ekstra med bereder og varmekabler.
 
     Dette er testen som maa staa i en ekte Home Assistant. En stubbet
@@ -466,6 +470,7 @@ async def test_fredriks_oppsett_migreres_til_to_laster(hass: HomeAssistant, maal
         vvb_power_sensor=LAST_SENSOR,
         ekstra_power_sensors=["sensor.varmekabler_bad_effekt"],
     )
+    lagre_maalt_time(hass_storage, entry)
     entry.add_to_hass(hass)
 
     assert await hass.config_entries.async_setup(entry.entry_id)
@@ -484,9 +489,12 @@ async def test_fredriks_oppsett_migreres_til_to_laster(hass: HomeAssistant, maal
     assert float(hass.states.get(TILGJENGELIG_KUTT).state) == pytest.approx(2.35)
 
 
-async def test_migrert_oppsett_kan_redigeres_i_configure(hass: HomeAssistant, maalere: None) -> None:
+async def test_migrert_oppsett_kan_redigeres_i_configure(
+    hass: HomeAssistant, maalere: None, hass_storage: dict
+) -> None:
     """Migreringen setter ingen bryter. Den legges til her, og da ser vakten kuttene."""
     entry = lag_entry(version=1, laster=None, kutt_strategi="vvb_status", vvb_power_sensor=LAST_SENSOR)
+    lagre_maalt_time(hass_storage, entry)
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()

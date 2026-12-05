@@ -15,7 +15,7 @@ import pytest
 
 from custom_components.effektvakt.coordinator import EffektvaktCoordinator
 from custom_components.effektvakt.sensor import EffektvaktTilgjengeligKuttSensor
-from tests.conftest import make_entry, make_hass_with_states, make_state
+from tests.conftest import maalt_fra_timestart, make_entry, make_hass_with_states, make_state
 
 BEREDER = "sensor.bereder_effekt"
 BEREDER_BRYTER = "switch.bereder"
@@ -45,6 +45,8 @@ def _make_coordinator(states, *, laster=None):
 
 
 async def _tick(coord, *, now=datetime(2026, 5, 25, 14, 30, 0)):
+    if coord._regnskap.current_hour_start is None:
+        maalt_fra_timestart(coord, now)
     with patch("custom_components.effektvakt.coordinator.dt_util_now", return_value=now):
         return await coord._async_update_data()
 

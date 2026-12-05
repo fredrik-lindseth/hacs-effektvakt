@@ -16,10 +16,11 @@ TRINN = [(2.0, 155), (5.0, 250), (10.0, 415), (float("inf"), 600)]
 
 
 def test_ti_minutter_igjen_krever_seks_kw_reduksjon():
+    # Taket ligger ett målesteg under 5,0, fordi 5,0 koster trinnet over.
     terskel = beregn_terskel(trinn=TRINN, daily_max_kw=ANDRE, today=DAG, projected_kw=6, elapsed_h=50 / 60)
-    assert terskel.margin_kw == -1
-    assert terskel.kutt_anbefalt_kw == pytest.approx(6)
-    assert 6 - terskel.kutt_anbefalt_kw * (1 - 50 / 60) == pytest.approx(5)
+    assert terskel.margin_kw == pytest.approx(-1.001)
+    assert terskel.kutt_anbefalt_kw == pytest.approx(6.006)
+    assert 6 - terskel.kutt_anbefalt_kw * (1 - 50 / 60) == pytest.approx(4.999)
 
 
 def kriterium(*, minutt, brukt, projisert=5.2, kutt=0.3):

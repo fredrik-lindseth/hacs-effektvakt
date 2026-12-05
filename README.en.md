@@ -30,7 +30,7 @@ A 1 kW lower top-three average would have reduced capacity charges by NOK 330 ac
 
 Sensors show the projected hourly average, margin, risk, monthly top-three average and available reductions. Use notifications or blueprints to control loads; the load guard retains responsibility for restoration across restarts.
 
-Supports tariffs using the three highest hourly averages from different days. Missing or stale readings give unknown advice. Automatic spot-price scheduling is not implemented. [Strømkalkulator](https://github.com/fredrik-lindseth/hacs-strømkalkulator) calculates grid charges, taxes and support schemes.
+Supports tariffs using the three highest hourly averages from different days. Missing or stale readings give unknown advice. Automatic spot-price scheduling is not implemented. [Strømkalkulator](https://github.com/fredrik-lindseth/Stromkalkulator) calculates grid charges, taxes and support schemes.
 
 Setup, sensors and the card support Norwegian and English. Detailed guides are in Norwegian.
 

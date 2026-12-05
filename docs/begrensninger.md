@@ -8,9 +8,17 @@ Rolig drift sjekkes hvert 60. sekund, høy risiko hvert 15.–30. sekund. En br�
 
 Nominell effekt sier ikke om lasten varmer nå eller hvor lenge den ellers ville fortsatt. Bruk [målt effekt](laster.md) for tilgjengelig kutt og [lastprofiler](lastprofiler.md) for et energianslag. Manuelle profiler uten wattmåling gir bare planleggingsanslag.
 
-## De første dagene av måneden er vakten for streng
+## Den første måneden er vakten streng i starten
 
-Standardmålet er billigste trinn måneden fortsatt kan ende på. Tidlig i måneden kan dette være lavere enn huset vanligvis klarer. Kuttkriteriet demper rådene for timer som ennå ikke låser inn en kostnad. Et valgt [månedsmål](sparepotensial.md#et-mål-for-måneden) kan gi et mer relevant tak, men også tidligere og flere kutt.
+Standardmålet er billigste trinn måneden fortsatt kan ende på, med forrige måneds topp-3 som gulv. Den første måneden etter oppsett finnes ikke noe gulv, og de første dagene kan vakten da forsvare et trinn huset aldri lander på, for eksempel 0 til 2 kW. Et valgt [månedsmål](sparepotensial.md#et-mål-for-måneden) gir et relevant tak fra første dag. Gulvet er husets eget forbruk, ikke en prognose: var forrige måned uvanlig høy, sikter vakten de første dagene høyere enn nødvendig til en rolig dag viser at det går lavere.
+
+## Topp-3-snittet viser noe annet enn Strømkalkulator tidlig i måneden
+
+`sensor.effektvakt_topp_3_snitt_denne_maned` deler alltid på tre, så dager som ikke finnes ennå teller som null. Det er den laveste verdien måneden kan ende på. [Strømkalkulator](https://github.com/fredrik-lindseth/Stromkalkulator) deler på antall dager som finnes og viser et anslag. Dag 1 med 7 kW viser Effektvakt 2,33 kW og Strømkalkulator 7 kW. Fra den tredje dagen er tallene like. Trinnet måneden ligger an til, `trinn_na_kr` på kostnadssensoren, bruker forrige måneds gulv og havner i samme trinn som Strømkalkulator når huset bruker strøm som forrige måned.
+
+## Målehull gir ukjente råd resten av timen
+
+Mangler mer enn fem minutter av timen måling, for eksempel etter førstegangsoppsett midt i en time eller en lengre omstart, blir rådene ukjente til en energiavlesning har dekket hullet eller timen er over. Uten energimåler varer det ut timen. Se [målehull](beregninger.md#målehull-i-timen).
 
 ## DSO-data er statisk
 

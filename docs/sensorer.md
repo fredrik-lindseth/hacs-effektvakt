@@ -26,11 +26,15 @@ Forventet timegjennomsnitt hvis effekten fortsetter som nå: `actual_kwh_this_ho
 
 `time_tak_kw − projisert_time_snitt`. Positiv verdi er margin, negativ verdi er overskridelse av timetaket. Taket tar hensyn til andre dager og dagens registrerte topp. Negativ margin betyr ikke alltid dyrere nettleie; se [terskelmodellen](beregninger.md#terskelmodellen).
 
+Marginen sier hvor mye timen du står i tåler å stige. [Strømkalkulator](https://github.com/fredrik-lindseth/Stromkalkulator) har en sensor med samme visningsnavn, «Margin til neste trinn» (`margin_neste_trinn`), som er trinngrensen minus topp-3-snittet. Den sier hvor langt måneden er fra neste trinn, ikke hva denne timen tåler, og de to tallene er sjelden like. Med høye topper på andre dager kan marginen her være negativ mens Strømkalkulator viser god avstand til neste trinn. Entitets-ID-ene er ulike, `sensor.effektvakt_margin_til_neste_trinn` her.
+
 Ukjent margin kan skyldes manglende måling, sperret tariff eller øverste kapasitetstrinn. Bare det siste betyr at et dyrere trinn ikke finnes; les `beregning_gyldig` og `maalegrunnlag_problem`.
 
 ## `sensor.effektvakt_topp_3_snitt_denne_maned`
 
 Summen av de inntil tre høyeste registrerte timegjennomsnittene fra ulike dager, alltid delt på tre. Manglende dager teller som null. Fullførte timer oppdaterer grunnlaget; sene måleravlesninger kan korrigere det. Nullstilles automatisk ved månedsskiftet.
+
+Tallet er den laveste verdien måneden kan ende på, ikke et anslag. Strømkalkulator deler på antall dager som finnes, så de første to dagene viser de forskjellige tall: dag 1 med 7 kW er 2,33 her og 7 der. Trinnet måneden ligger an til står i `trinn_na_kr` på kostnadssensoren, og det bruker forrige måneds topp-3 som gulv.
 
 | Attributt                 | Type  | Beskrivelse                                                             |
 | ------------------------- | ----- | ----------------------------------------------------------------------- |
@@ -79,12 +83,12 @@ Sum av målte laster strengt over sin terskel, i kW. Viser tilgjengelig effekt, 
 
 ## `sensor.effektvakt_kostnad_neste_trinn`
 
-Viser `kostnad_denne_timen_kr`: forskjellen mellom kapasitetstrinnet med dagens projeksjon og trinnet registrerte dagsmaks alene gir. Eksempel: 415 − 250 = 165 kr ekstra for måneden. Enheten er `kr/mnd`, ikke en timepris; ingen pro rata eller monetary device class brukes.
+Viser `kostnad_denne_timen_kr`: forskjellen mellom trinnet måneden ligger an til med dagens projeksjon, og trinnet vakten forsvarer. Det er det aktive månedsmålet, ellers det billigste trinnet måneden kan ende på med forrige måneds topp-3 som gulv. Eksempel: 415 − 250 = 165 kr ekstra for måneden. En time som bare bekrefter det trinnet huset uansett lander på, koster 0. Enheten er `kr/mnd`, ikke en timepris; ingen pro rata eller monetary device class brukes.
 
 | Attributt                   | Enhet  | Beskrivelse                                                                             |
 | --------------------------- | ------ | --------------------------------------------------------------------------------------- |
 | `kostnad_neste_trinn_kr`    | kr/mnd | Hoppet fra trinnet måneden ligger an til, opp til neste. 0 på øverste trinn             |
-| `trinn_na_kr`               | kr/mnd | Månedsprisen for trinnet måneden ligger an til                                          |
+| `trinn_na_kr`               | kr/mnd | Månedsprisen for trinnet måneden ligger an til, aldri under trinnet vakten forsvarer    |
 | `trinn_na_ovre_grense_kw`   | kW     | Øvre terskel for det trinnet. `null` på øverste trinn, som ikke har noen øvre grense    |
 | `trinn_neste_kr`            | kr/mnd | Månedsprisen for trinnet over. `null` når du alt er på øverste trinn                    |
 | `besparelse_trinn_under_kr` | kr/mnd | Hva du sparer på å komme ned et trinn. 0 på laveste trinn                               |
@@ -92,7 +96,7 @@ Viser `kostnad_denne_timen_kr`: forskjellen mellom kapasitetstrinnet med dagens 
 | `trinn_under_oppnaelig`     | bool   | Om trinnet under fortsatt er innen rekkevidde denne måneden                             |
 | `trinn_under_realistisk`    | bool   | Om trinnet under er noe boligen kunne siktet på i det hele tatt                          |
 | `kostnad_denne_timen_kr`    | kr/mnd | Samme tall som tilstanden, beholdt som attributt for automasjoner som leser det         |
-| `topp_3_projisert_kw`       | kW     | Topp-3-snittet med dagens projeksjon regnet inn. Dette er trinnet måneden ligger an til |
+| `topp_3_projisert_kw`       | kW     | Topp-3-snittet med dagens projeksjon regnet inn, delt på tre                            |
 | `minste_mulige_topp_3_kw`   | kW     | Nedre skranke: sum av inntil tre høyeste låste dagsmaks delt på 3                       |
 | `kapasitetstrinn`           | liste  | Hele trinn-tabellen som `[kW, kr]`-par                                                  |
 
@@ -116,9 +120,9 @@ På som standard, husker lagret av-stilling. Hindrer nye kutt fra blueprints som
 | `minutter_igjen_av_timen`     | min      | Minutter igjen av klokketimen. Summerer alltid til 60 med raden over |
 | `actual_kwh_this_hour`        | kWh      | Energi målt hittil denne timen (fra energy-sensor eller estimert) |
 | `current_kw`                  | kW       | Øyeblikkelig effekt fra power-sensor                              |
-| `maal_terskel_kw`             | kW       | Terskelen til det aktive månedsmålet, ellers det billigste oppnåelige trinnet  |
+| `maal_terskel_kw`             | kW       | Terskelen til det aktive månedsmålet, ellers det billigste oppnåelige trinnet, med forrige måneds topp-3 som gulv |
 | `maal_trinn_kr`               | kr/mnd   | Månedsprisen for det trinnet                                      |
-| `dagstak_kw`                  | kW       | Høyeste dagsmaks i dag som holder måneden i det trinnet           |
+| `dagstak_kw`                  | kW       | Høyeste dagsmaks i dag, og hver dag etter, som holder måneden i det trinnet |
 | `time_tak_kw`                 | kW       | `max(dagens_maks_kw, dagstak_kw)`: det marginen måles mot         |
 | `dagens_maks_kw`              | kW       | Høyeste ferdige time i dag                                        |
 | `topp_2_andre_dager_kw`       | kW       | Sum av de to høyeste dagsmaksene fra andre dager enn i dag        |
@@ -128,15 +132,15 @@ På som standard, husker lagret av-stilling. Hindrer nye kutt fra blueprints som
 | `last_update`                 | ISO 8601 | Tidspunkt for siste coordinator-oppdatering; ikke bevis på fersk måling |
 | `maalegrunnlag_gyldig`        | bool | Om effektsensoren har en gyldig, fersk verdi |
 | `beregning_gyldig`            | bool | Om både målegrunnlag og støttet tariffgrunnlag finnes |
-| `maalegrunnlag_problem`       | tekst | Årsak til at beregningen ikke kan gi råd, ellers `null` |
+| `maalegrunnlag_problem`       | tekst | Årsak til at beregningen ikke kan gi råd, ellers `null`: `effekt_ukjent_eller_utdatert`, `maalehull_i_timen`, `kapasitetstrinn_mangler` eller `fastledd_utenfor_kildegrunnlag` |
 
-`kan_legge_paa_kw` gjelder endring av hele timegjennomsnittet; `kan_legge_paa_resten_av_timen_kw` gjelder effekt du kan slå på nå. Med ti minutter igjen og 1 kW margin er sistnevnte 6 kW. Uten terskel eller gyldig grunnlag er terskelrådene `null`.
+`kan_legge_paa_kw` gjelder endring av hele timegjennomsnittet; `kan_legge_paa_resten_av_timen_kw` gjelder effekt du kan slå på nå. Med ti minutter igjen og 1 kW margin er sistnevnte 6 kW. Taket ligger ett målesteg på 0,001 kW under terskelen når nettselskapet legger et snitt på nøyaktig terskelen i trinnet over, så den som legger på nøyaktig dette, holder seg i trinnet. Uten terskel eller gyldig grunnlag er terskelrådene `null`.
 
 Lastattributter finnes på tilgjengelig-kutt-sensoren, kostnadsattributter på kostnadssensoren. En attributt leses for eksempel med `{{ state_attr('sensor.effektvakt_projisert_time_snitt', 'kutt_anbefalt_kw') }}`.
 
 ## Valgt månedsmål
 
-Utviklingsversjonen har `valgt_maal_kw` (terskel eller `null`), `maal_status` (`ikke_valgt`, `aktiv`, `tapt`, `ugyldig`) og `maal_kutt_anbefalt` (kan kuttet begrense en ny dagsmaks?). De to siste er `null` uten gyldig grunnlag. Målet gir ikke et eget sparebeløp; kostnadsattributtene beskriver tariffvirkningen nå. Se [månedsmålet](sparepotensial.md#et-mål-for-måneden).
+Utviklingsversjonen har `valgt_maal_kw` (terskel eller `null`), `maal_status` (`ikke_valgt`, `aktiv`, `tapt`, `ugyldig`) og `maal_kutt_anbefalt` (kan kuttet begrense en ny dagsmaks?). De to siste er `null` uten gyldig grunnlag. Målet gir ikke et eget sparebeløp. Mens målet er aktivt, regner kostnadsattributtene fra måltrinnet. Se [månedsmålet](sparepotensial.md#et-mål-for-måneden).
 
 ## Lastprofiler og estimert kuttenergi
 

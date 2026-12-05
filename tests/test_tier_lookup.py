@@ -12,7 +12,7 @@ from datetime import date
 
 import pytest
 
-from custom_components.effektvakt.modell import beregn_terskel, compute_kostnad, trinn_indeks
+from custom_components.effektvakt.modell import GRENSE_STEG_KW, beregn_terskel, compute_kostnad, trinn_indeks
 
 BKK_TIER_EXAMPLE = [
     (2.0, 130),
@@ -33,9 +33,12 @@ def test_trinn_indeks_under_forste_trinn():
 
 
 def test_trinn_indeks_paa_grense():
-    """Terskelen hører til trinnet under seg: 5,0 kW er fortsatt 5 kW-trinnet."""
-    assert trinn_indeks(5.0, BKK_TIER_EXAMPLE) == 1
-    assert trinn_indeks(5.001, BKK_TIER_EXAMPLE) == 2
+    """Det vanlige er at grensetreffet koster trinnet over: 5,0 kW er 10 kW-trinnet."""
+    assert trinn_indeks(4.999, BKK_TIER_EXAMPLE) == 1
+    assert trinn_indeks(5.0, BKK_TIER_EXAMPLE) == 2
+    # Nettselskap som skriver trinnene «til og med», holder 5,0 i trinnet under.
+    assert trinn_indeks(5.0, BKK_TIER_EXAMPLE, terskel_inkludert=False) == 1
+    assert trinn_indeks(5.001, BKK_TIER_EXAMPLE, terskel_inkludert=False) == 2
 
 
 def test_trinn_indeks_over_hoyeste_terskel():
@@ -71,7 +74,7 @@ def test_varselet_forsvinner_ikke_naar_terskelen_passeres():
     ]
     assert all(m is not None for m in margin)
     assert margin == sorted(margin, reverse=True)
-    assert margin[-1] == pytest.approx(-1.8)
+    assert margin[-1] == pytest.approx(-1.8 - GRENSE_STEG_KW)
 
 
 def test_trinnet_maaneden_ligger_an_til_folger_projeksjonen():

@@ -52,8 +52,13 @@ def apply_hysteresis(
     """Oppdater hysterese-state in-place.
 
     Oppgang er umiddelbar. Nedgang krever holdetid. Multi-step nedgang
-    skjer ett trinn av gangen med ny timer per trinn. Se spec for full
-    policy.
+    skjer ett trinn av gangen med ny timer per trinn.
+
+    Timeren måler hvor lenge rå risiko har ligget under nivået som gjelder,
+    ikke hvor lenge den har ligget på ett bestemt lavere nivå. Spretter den
+    mellom to lavere nivåer, er det fortsatt nedgang, og ville hvert bytte
+    startet timeren på nytt, kunne nivået blitt hengende på toppen i timevis.
+    `pending_nivå` er det siste rå nivået, til diagnostikk.
     """
     rå_rank = RISIKO_RANK[rå_nivå]
     cur_rank = RISIKO_RANK[state.nivå]
@@ -64,11 +69,7 @@ def apply_hysteresis(
         state.pending_since = None
         return
 
-    if state.pending_nivå != rå_nivå:
-        state.pending_nivå = rå_nivå
-        state.pending_since = now
-        return
-
+    state.pending_nivå = rå_nivå
     if state.pending_since is None:
         state.pending_since = now
         return

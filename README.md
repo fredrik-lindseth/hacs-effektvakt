@@ -30,7 +30,7 @@ Dette er betinget potensial. I et eksempelhus med 16 000 kWh/år tilsvarer 330�
 
 Sensorene viser projisert timegjennomsnitt, margin, risiko, topp-3-snitt og tilgjengelig kutt. Bruk varsler eller blueprints til å styre laster; lastvernet husker gjeninnkoblingsansvaret gjennom omstart.
 
-Støtter kapasitetstariffer med tre høyeste timer fra ulike dager. Manglende eller gamle målinger gir ukjent råd. Automatisk spotprisplanlegging er ikke implementert. [Strømkalkulator](https://github.com/fredrik-lindseth/hacs-strømkalkulator) beregner nettleie, avgifter og støtteordninger.
+Støtter kapasitetstariffer med tre høyeste timer fra ulike dager. Manglende eller gamle målinger gir ukjent råd. Automatisk spotprisplanlegging er ikke implementert. [Strømkalkulator](https://github.com/fredrik-lindseth/Stromkalkulator) beregner nettleie, avgifter og støtteordninger.
 
 Oppsett, sensorer og kort støtter norsk og engelsk. Detaljveiledningene er norske.
 

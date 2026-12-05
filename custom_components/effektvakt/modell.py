@@ -8,20 +8,27 @@ dager i måneden. Spørsmålet «hvor høy kan timen vi står i bli» har derfor
 ledd:
 
 1. Hvilket trinn forsvares? Et valgt, fortsatt oppnaaelig maal, ellers det
-   billigste som er igjen, gitt
-   dagsmaksene som alt er låst inn. Terskelen til det trinnet er T.
+   billigste trinnet måneden fortsatt kan ende på, med forrige måneds topp-3
+   som gulv. Terskelen til det trinnet er T. Uten gulvet ville vakten de
+   første dagene forsvart et trinn som bare er oppnåelig fordi dager som ikke
+   finnes ennå teller som null.
 2. Hvor høy kan dagen i dag bli uten å dra snittet over T? Snittet av de tre
    høyeste er `(a + b + x) / 3`, der `a` og `b` er de to høyeste ANDRE dagene,
    så `x <= 3T - (a + b)`. Jo høyere de andre dagene er, jo mindre tåler dagen
    i dag. Dette er motsatt vei av det integrasjonen regnet fram til september
    2026, og feilen var størst i nettopp den måneden vakten finnes for.
-3. Kappet ved T. En dag godt over T holder seg innenfor bare ved å låne av
-   resten av måneden, og en vakt som tillater det melder god margin helt til
-   måneden er tapt.
+3. Et tak resten av måneden kan gjenta. En dag over T holder seg innenfor bare
+   ved å låne av dagene som kommer, så taket er det høyeste x som både i dag og
+   hver dag etter kan ha uten at snittet passerer T: `min(T, (3T - a) / 2,
+   3T - (a + b))`.
 
 Til slutt: en time under dagens eget dagsmaks flytter ingenting, for dagen
 teller bare med sin høyeste time. Taket for timen vi står i er derfor
 `max(dagens maks, x*)`.
+
+Hvilket trinn et snitt på nøyaktig en terskel hører til, varierer mellom
+nettselskapene. `terskel_inkludert` følger fri-nettleie: True betyr at
+grensetreffet koster trinnet over, og da ligger taket ett målesteg under T.
 """
 
 from __future__ import annotations
@@ -47,6 +54,12 @@ if TYPE_CHECKING:
 # Kapasitetstrinn slik dso.py leverer dem: (øvre terskel i kW, månedspris i kr),
 # sortert stigende. Øverste trinn har float("inf") som terskel.
 Trinn = list[tuple[float, float]]
+
+# Dagsmaksene lagres med tre desimaler, så 0,001 kW er det minste steget et
+# time-snitt kan ta. Hører grensetreffet til trinnet over, er det høyeste
+# snittet som holder trinnet T minus ett slikt steg, og det er det vakten
+# sikter på.
+GRENSE_STEG_KW: float = 0.001
 
 
 def topp_n_sum(verdier: Iterable[float], *, n: int) -> float:
@@ -89,27 +102,130 @@ def topp_2_andre_dager(daily_max_kw: Mapping[date, float], *, today: date) -> fl
     return topp_n_sum((kw for dag, kw in daily_max_kw.items() if dag != today), n=2)
 
 
-def trinn_indeks(kw: float, trinn: Trinn) -> int:
-    """Indeks til trinnet en kW-verdi havner i: laveste trinn med terskel >= kw.
+def under_terskel(kw: float, terskel: float, *, terskel_inkludert: bool = True) -> bool:
+    """Om et topp-3-snitt holder seg i trinnet under `terskel`.
+
+    `terskel_inkludert` er nettselskapets regel for grensetreffet, se
+    modul-docstringen. Snittet rundes til seks desimaler først: summen av tre
+    dagsmaks med tre desimaler delt på tre kan ellers havne en flyttallsrest
+    under en terskel den egentlig treffer.
+    """
+    avrundet = round(kw, 6)
+    return avrundet < terskel if terskel_inkludert else avrundet <= terskel
+
+
+def trinn_indeks(kw: float, trinn: Trinn, *, terskel_inkludert: bool = True) -> int:
+    """Indeks til trinnet en kW-verdi havner i: laveste trinn kw holder seg under.
 
     Over høyeste terskel returneres øverste trinn. Tomt trinn-sett er ikke
     lovlig her; kallerne sjekker det først.
     """
     for i, (terskel, _) in enumerate(trinn):
-        if kw <= terskel:
+        if under_terskel(kw, terskel, terskel_inkludert=terskel_inkludert):
             return i
     return len(trinn) - 1
 
 
-def dagstak(*, maal_terskel_kw: float, topp_2_andre_kw: float) -> float:
-    """x*: høyeste dagsmaks i dag som holder topp-3-snittet på eller under T.
+def dagstak(
+    *,
+    maal_terskel_kw: float,
+    hoyeste_andre_kw: float,
+    topp_2_andre_kw: float,
+    terskel_inkludert: bool = True,
+) -> float:
+    """x*: høyeste dagsmaks i dag som holder topp-3-snittet i trinnet til T.
 
-    `3T - (a + b)` er inversen av `(a + b + x) / 3 <= T`. Kappet ved T fordi en
-    dag langt over T bare holder seg innenfor ved å låne av resten av måneden.
-    Bunnen på null er en sikring: kallerne velger T slik at `a + b <= 3T`, så
-    den slår aldri til med tall modellen har regnet ut selv.
+    Tre skranker, én for hvor mange av de andre dagene som ender blant de tre
+    høyeste. Lar vi i dag og hver dag etter gå til x, er topp-3-summen den
+    største av `3x`, `a + 2x` og `a + b + x`, og alle tre må holde seg under 3T:
+
+    - `x <= T`: ingen av de andre dagene er med.
+    - `x <= (3T - a) / 2`: dagen med `a` er med, og to plasser er igjen. Uten
+      denne skranken kunne én dag over T bli fulgt av en dag på T, og resten
+      av måneden måtte holde seg nær null.
+    - `x <= 3T - (a + b)`: begge de andre dagene er med.
+
+    Hører grensetreffet til trinnet over, trekkes ett målesteg fra, så taket
+    aldri er et tall som koster det dyrere trinnet. Bunnen på null er en
+    sikring: kallerne velger T slik at `a + b` holder seg under 3T.
     """
-    return max(0.0, min(maal_terskel_kw, 3 * maal_terskel_kw - topp_2_andre_kw))
+    tak = min(
+        maal_terskel_kw,
+        (3 * maal_terskel_kw - hoyeste_andre_kw) / 2,
+        3 * maal_terskel_kw - topp_2_andre_kw,
+    )
+    if terskel_inkludert:
+        tak -= GRENSE_STEG_KW
+    return max(0.0, tak)
+
+
+def trinn_er_realistisk(
+    *,
+    terskel_kw: float,
+    daily_max_kw: Mapping[date, float],
+    forrige_maaned_topp_3_kw: float | None,
+    terskel_inkludert: bool = True,
+) -> bool:
+    """Har huset belegg for at en måned kan lande under denne terskelen?
+
+    Skranken `snitt_av_topp_3` svarer på om et trinn er innen rekkevidde denne
+    måneden. Det er et annet spørsmål enn om noen bolig som denne lander der:
+    under BKKs 2 til 5 kW ligger 0 til 2 kW, og dag 1 er det trinnet innen
+    rekkevidde for alle, fordi dagene som ikke finnes ennå teller som null.
+
+    Belegget er husets eget forbruk. Enten landet forrige måned under
+    terskelen, eller så gjør snittet av de tre roligste dagene i
+    `daily_max_kw`: en måned bygget av dagene huset faktisk har, kunne da
+    havnet der. Uten dager å måle på svarer vi nei.
+    """
+    if forrige_maaned_topp_3_kw is not None and under_terskel(
+        forrige_maaned_topp_3_kw, terskel_kw, terskel_inkludert=terskel_inkludert
+    ):
+        return True
+    roligste = sorted(daily_max_kw.values())[:3]
+    if not roligste:
+        return False
+    return under_terskel(sum(roligste) / len(roligste), terskel_kw, terskel_inkludert=terskel_inkludert)
+
+
+def standardmaal_indeks(
+    *,
+    trinn: Trinn,
+    daily_max_kw: Mapping[date, float],
+    today: date,
+    forrige_maaned_topp_3_kw: float | None,
+    terskel_inkludert: bool = True,
+) -> int:
+    """Trinnet vakten forsvarer uten valgt mål.
+
+    Utgangspunktet er trinnet skranken havner i, det billigste måneden fortsatt
+    kan ende på. Tidlig i måneden er det et trinn huset sjelden har noen grunn
+    til å forsvare: dag 1 ligger skranken i 0 til 2 kW for alle. Forrige måneds
+    topp-3 er derfor et gulv. Vakten forsvarer ikke et trinn under det huset
+    landet på sist, med mindre de hele dagene så langt denne måneden viser at
+    det går, se `trinn_er_realistisk`.
+
+    Dagen i dag holdes utenfor belegget. Dagsmaksen så langt er bare en nedre
+    skranke for dagen, og en rolig natt ville ellers senket gulvet til et trinn
+    morgenen ikke holder seg i.
+
+    Uten forrige måned finnes det ikke noe gulv, og skranken gjelder alene.
+    Med tre hele dager eller flere er belegget fra dagene aldri strengere enn
+    skranken, så gulvet virker bare de første dagene i måneden.
+    """
+    laveste = trinn_indeks(snitt_av_topp_3(daily_max_kw), trinn, terskel_inkludert=terskel_inkludert)
+    if forrige_maaned_topp_3_kw is None:
+        return laveste
+    hele_dager = {dag: kw for dag, kw in daily_max_kw.items() if dag != today}
+    for i in range(laveste, len(trinn)):
+        if trinn_er_realistisk(
+            terskel_kw=trinn[i][0],
+            daily_max_kw=hele_dager,
+            forrige_maaned_topp_3_kw=forrige_maaned_topp_3_kw,
+            terskel_inkludert=terskel_inkludert,
+        ):
+            return i
+    return len(trinn) - 1
 
 
 def compute_projected_avg(
@@ -254,6 +370,41 @@ def gyldig_maaltrinn(*, trinn: Trinn, valgt_maal_kw: float | None) -> bool:
     )
 
 
+def maaltrinn(
+    *,
+    trinn: Trinn,
+    daily_max_kw: Mapping[date, float],
+    today: date,
+    valgt_maal_kw: float | None,
+    forrige_maaned_topp_3_kw: float | None,
+    terskel_inkludert: bool = True,
+) -> tuple[int, str]:
+    """Indeksen til trinnet vakten forsvarer, og statusen til et valgt mål.
+
+    Et gyldig valgt mål forsvares så lenge dagene som er låst inn tillater
+    det. Ellers er det `standardmaal_indeks`. Marginen og kostnaden regner fra
+    det samme trinnet, så de aldri forsvarer hver sin terskel. Tomt trinn-sett
+    er ikke lovlig her; kallerne sjekker det først.
+    """
+    minste_mulige = snitt_av_topp_3(daily_max_kw)
+    maal_status = "ikke_valgt" if valgt_maal_kw is None else "ugyldig"
+    if gyldig_maaltrinn(trinn=trinn, valgt_maal_kw=valgt_maal_kw):
+        assert valgt_maal_kw is not None
+        if under_terskel(minste_mulige, valgt_maal_kw, terskel_inkludert=terskel_inkludert):
+            return next(i for i, (terskel, _) in enumerate(trinn) if terskel == valgt_maal_kw), "aktiv"
+        maal_status = "tapt"
+    return (
+        standardmaal_indeks(
+            trinn=trinn,
+            daily_max_kw=daily_max_kw,
+            today=today,
+            forrige_maaned_topp_3_kw=forrige_maaned_topp_3_kw,
+            terskel_inkludert=terskel_inkludert,
+        ),
+        maal_status,
+    )
+
+
 def beregn_terskel(
     *,
     trinn: Trinn,
@@ -262,24 +413,34 @@ def beregn_terskel(
     projected_kw: float,
     elapsed_h: float = 0.0,
     valgt_maal_kw: float | None = None,
+    forrige_maaned_topp_3_kw: float | None = None,
+    terskel_inkludert: bool = True,
 ) -> Terskel:
     """Regn ut taket for timen vi står i, og marginen opp til det.
 
-    Et gyldig valgt maal brukes saa lenge de laaste dagsmaksene tillater det.
-    Ellers er måltrinnet det billigste måneden fortsatt kan ende på, altså trinnet
-    `minste_mulige_topp_3_kw` havner i. Det følger ikke projeksjonen, så
+    Måltrinnet kommer fra `maaltrinn`: et gyldig valgt mål så lenge de låste
+    dagsmaksene tillater det, ellers det billigste måneden fortsatt kan ende
+    på, med forrige måneds topp-3 som gulv. Det følger ikke projeksjonen, så
     referansen flytter seg ikke under føttene på brukeren i det en enkelt time
     spretter opp: hadde den gjort det, ville varselet forsvunnet i samme
     øyeblikk som terskelen ble passert.
     """
     dagens_maks = daily_max_kw.get(today, 0.0)
+    hoyeste_andre = topp_n_sum((kw for dag, kw in daily_max_kw.items() if dag != today), n=1)
     topp_2_andre = topp_2_andre_dager(daily_max_kw, today=today)
     minste_mulige = snitt_av_topp_3(daily_max_kw)
-    gyldig_maal = gyldig_maaltrinn(trinn=trinn, valgt_maal_kw=valgt_maal_kw)
-    maal_status = "ikke_valgt" if valgt_maal_kw is None else "ugyldig"
-    if gyldig_maal:
-        assert valgt_maal_kw is not None
-        maal_status = "aktiv" if minste_mulige <= valgt_maal_kw else "tapt"
+    idx, maal_status = (
+        maaltrinn(
+            trinn=trinn,
+            daily_max_kw=daily_max_kw,
+            today=today,
+            valgt_maal_kw=valgt_maal_kw,
+            forrige_maaned_topp_3_kw=forrige_maaned_topp_3_kw,
+            terskel_inkludert=terskel_inkludert,
+        )
+        if trinn
+        else (0, "ikke_valgt" if valgt_maal_kw is None else "ugyldig")
+    )
 
     uten_tak = Terskel(
         maal_terskel_kw=None,
@@ -294,19 +455,18 @@ def beregn_terskel(
         minste_mulige_topp_3_kw=minste_mulige,
         maal_status=maal_status,
     )
-    if not trinn:
-        return uten_tak
-
-    idx = trinn_indeks(minste_mulige, trinn)
-    if maal_status == "aktiv":
-        idx = next(i for i, (terskel, _) in enumerate(trinn) if terskel == valgt_maal_kw)
-    if idx == len(trinn) - 1:
-        # Øverste trinn. Det finnes ikke noe dyrere å unngå, så en høy time
-        # koster ikke mer enn en lav.
+    if not trinn or idx == len(trinn) - 1:
+        # Ukjent nettselskap, eller øverste trinn. Det finnes ikke noe dyrere
+        # å unngå, så en høy time koster ikke mer enn en lav.
         return uten_tak
 
     maal_terskel_kw, maal_trinn_kr = trinn[idx]
-    x = dagstak(maal_terskel_kw=maal_terskel_kw, topp_2_andre_kw=topp_2_andre)
+    x = dagstak(
+        maal_terskel_kw=maal_terskel_kw,
+        hoyeste_andre_kw=hoyeste_andre,
+        topp_2_andre_kw=topp_2_andre,
+        terskel_inkludert=terskel_inkludert,
+    )
     time_tak = max(dagens_maks, x)
     margin = time_tak - projected_kw
 
@@ -390,34 +550,6 @@ class KostnadInfo:
 KOSTNAD_FELT_NAVN: tuple[str, ...] = tuple(f.name for f in fields(KostnadInfo))
 
 
-def trinn_under_realistisk(
-    *,
-    under_terskel_kw: float,
-    daily_max_kw: Mapping[date, float],
-    forrige_maaned_topp_3_kw: float | None,
-) -> bool:
-    """Er trinnet under noe denne boligen kunne siktet paa i det hele tatt?
-
-    `trinn_under_oppnaelig` svarer paa om trinnet under er innen rekkevidde
-    denne maaneden. Det er et annet spoersmaal enn om det noen gang er det:
-    under BKKs 2 til 5 kW ligger 0 til 2 kW, og ingen bolig lander der. En
-    melding om at trinnet under er tapt ville staatt permanent hele aaret, og
-    en melding som alltid staar er ikke informasjon.
-
-    Belegget er husets eget forbruk. Enten landet forrige maaned paa eller
-    under terskelen, eller saa gjoer snittet av de tre roligste dagene saa
-    langt denne maaneden det: en maaned bygget av dagene huset faktisk har,
-    kunne da havnet der. Uten dager aa maale paa svarer vi nei, for en
-    nedslaaende melding uten dekning er verre enn ingen melding.
-    """
-    if forrige_maaned_topp_3_kw is not None and forrige_maaned_topp_3_kw <= under_terskel_kw:
-        return True
-    roligste = sorted(daily_max_kw.values())[:3]
-    if not roligste:
-        return False
-    return sum(roligste) / len(roligste) <= under_terskel_kw
-
-
 def compute_kostnad(
     *,
     trinn: Trinn,
@@ -425,22 +557,29 @@ def compute_kostnad(
     today: date,
     projected_kw: float,
     forrige_maaned_topp_3_kw: float | None = None,
+    terskel_inkludert: bool = True,
+    valgt_maal_kw: float | None = None,
 ) -> KostnadInfo | None:
     """Hva kapasitetsleddet koster, og hva som står på spill akkurat nå.
 
     `topp_3_projisert_kw` er topp-3-snittet der dagens dagsmaks erstattes med
-    `max(dagens maks så langt, projisert time-snitt nå)`. Det er trinnet måneden
-    ligger an til, og `kostnad_neste_trinn_kr` er hoppet derfra til neste trinn.
+    `max(dagens maks så langt, projisert time-snitt nå)`.
 
     `minste_mulige_topp_3_kw` teller bare dagsmaks som alt er låst inn. Den
     inneværende timen holdes utenfor nettopp fordi den fortsatt kan kuttes, så
     tallet er en nedre skranke for hva måneden kan ende på. Er den under
     terskelen til trinnet under, er trinnet fortsatt innen rekkevidde.
 
-    Begge deler alltid på tre, så de er sammenlignbare og monotone. Da er
-    `topp_3_projisert_kw` aldri lavere enn skranken, og `kostnad_denne_timen_kr`
-    er kronene den inneværende timen er i ferd med å låse inn: prisen for
-    trinnet vi ligger an til minus prisen for trinnet dagene alene gir.
+    Begge deler alltid på tre, så de er sammenlignbare og monotone. Tidlig i
+    måneden er skranken likevel for optimistisk til å regne kroner fra: dag 1
+    ligger den i det laveste trinnet uansett hvordan huset bruker strøm.
+    Grunnlaget er derfor trinnet vakten forsvarer, se `maaltrinn`: et aktivt
+    valgt mål, ellers det billigste trinnet måneden kan ende på med forrige
+    måneds topp-3 som gulv. Trinnet måneden ligger an til er det høyeste av
+    grunnlaget og trinnet `topp_3_projisert_kw` havner i, og
+    `kostnad_denne_timen_kr` er differansen mellom de to: kronene den
+    inneværende timen er i ferd med å låse inn utover det måneden uansett ville
+    kostet.
 
     Tomt trinn-sett (ukjent nettselskap) gir None.
     """
@@ -452,7 +591,15 @@ def compute_kostnad(
     topp_3_projisert = snitt_av_topp_3(projiserte_dager)
     minste_mulige = snitt_av_topp_3(daily_max_kw)
 
-    idx = trinn_indeks(topp_3_projisert, trinn)
+    grunnlag, _ = maaltrinn(
+        trinn=trinn,
+        daily_max_kw=daily_max_kw,
+        today=today,
+        valgt_maal_kw=valgt_maal_kw,
+        forrige_maaned_topp_3_kw=forrige_maaned_topp_3_kw,
+        terskel_inkludert=terskel_inkludert,
+    )
+    idx = max(grunnlag, trinn_indeks(topp_3_projisert, trinn, terskel_inkludert=terskel_inkludert))
     ovre_grense_kw, trinn_na_kr = trinn[idx]
     er_hoyeste = idx == len(trinn) - 1
 
@@ -463,18 +610,17 @@ def compute_kostnad(
     if idx > 0:
         under_terskel_kw, under_kr = trinn[idx - 1]
         besparelse_trinn_under_kr = trinn_na_kr - under_kr
-        trinn_under_oppnaelig = minste_mulige <= under_terskel_kw
-        er_realistisk = trinn_under_realistisk(
-            under_terskel_kw=under_terskel_kw,
+        trinn_under_oppnaelig = under_terskel(minste_mulige, under_terskel_kw, terskel_inkludert=terskel_inkludert)
+        er_realistisk = trinn_er_realistisk(
+            terskel_kw=under_terskel_kw,
             daily_max_kw=daily_max_kw,
             forrige_maaned_topp_3_kw=forrige_maaned_topp_3_kw,
+            terskel_inkludert=terskel_inkludert,
         )
     else:
         besparelse_trinn_under_kr = 0
         trinn_under_oppnaelig = False
         er_realistisk = False
-
-    trinn_uten_denne_timen_kr = trinn[trinn_indeks(minste_mulige, trinn)][1]
 
     return KostnadInfo(
         kostnad_neste_trinn_kr=kostnad_neste_trinn_kr,
@@ -488,8 +634,8 @@ def compute_kostnad(
         trinn_under_realistisk=er_realistisk,
         # Klemmen mot null er en sikring mot egendefinerte trinn-tabeller der
         # prisen ikke stiger med terskelen. Med en sortert tabell er differansen
-        # aldri negativ, for det projiserte snittet ligger aldri under skranken.
-        kostnad_denne_timen_kr=max(0, trinn_na_kr - trinn_uten_denne_timen_kr),
+        # aldri negativ, for trinnet måneden ligger an til er aldri under grunnlaget.
+        kostnad_denne_timen_kr=max(0, trinn_na_kr - trinn[grunnlag][1]),
         topp_3_projisert_kw=round(topp_3_projisert, 3),
         minste_mulige_topp_3_kw=round(minste_mulige, 3),
         hoyeste_trinn=er_hoyeste,
@@ -542,6 +688,8 @@ def vurder_kuttkriterium(
     tilgjengelig_kutt_kw: float | None = None,
     valgt_maal_kw: float | None = None,
     tilgjengelig_kuttenergi_kwh: float | None = None,
+    forrige_maaned_topp_3_kw: float | None = None,
+    terskel_inkludert: bool = True,
 ) -> Kuttkriterium:
     """Kan kutt unngaa et kapasitetstrinn eller beskytte et valgt maanedsmaal?
 
@@ -562,12 +710,19 @@ def vurder_kuttkriterium(
     """
     paaslag = kortvarig_paaslag_kw(elapsed_h=elapsed_h)
     varig = max(actual_kwh_this_hour, projected_kw - paaslag)
-    kostnad = compute_kostnad(
-        trinn=trinn,
-        daily_max_kw=daily_max_kw,
-        today=today,
-        projected_kw=varig,
-    )
+
+    def kostnad_ved(projisert: float) -> KostnadInfo | None:
+        return compute_kostnad(
+            trinn=trinn,
+            daily_max_kw=daily_max_kw,
+            today=today,
+            projected_kw=projisert,
+            forrige_maaned_topp_3_kw=forrige_maaned_topp_3_kw,
+            terskel_inkludert=terskel_inkludert,
+            valgt_maal_kw=valgt_maal_kw,
+        )
+
+    kostnad = kostnad_ved(varig)
     # Allerede brukt energi kan ikke hentes tilbake. Sammenlign utfallet uten
     # kutt med det beste utfallet tilgjengelig lastreduksjon kan gi naa.
     rest_h = max(0.0, 1.0 - elapsed_h)
@@ -583,8 +738,8 @@ def vurder_kuttkriterium(
         if tilgjengelig_kutt_kw is not None:
             energi = min(energi, max(0.0, tilgjengelig_kutt_kw) * rest_h)
         etter_kutt = max(actual_kwh_this_hour, projected_kw - energi)
-    uten = compute_kostnad(trinn=trinn, daily_max_kw=daily_max_kw, today=today, projected_kw=projected_kw)
-    med = compute_kostnad(trinn=trinn, daily_max_kw=daily_max_kw, today=today, projected_kw=etter_kutt)
+    uten = kostnad_ved(projected_kw)
+    med = kostnad_ved(etter_kutt)
     mulig = uten.kostnad_denne_timen_kr if uten is not None else 0.0
     unngaaelig = max(0.0, mulig - (med.kostnad_denne_timen_kr if med is not None else 0.0))
 
@@ -595,12 +750,7 @@ def vurder_kuttkriterium(
     liten_last = tilgjengelig_kutt_kw is not None and 0 < tilgjengelig_kutt_kw < KORTVARIG_LAST_KW
     vedvarende = False
     if liten_last and elapsed_h >= 10 / 60:
-        maalt = compute_kostnad(
-            trinn=trinn,
-            daily_max_kw=daily_max_kw,
-            today=today,
-            projected_kw=actual_kwh_this_hour / elapsed_h,
-        )
+        maalt = kostnad_ved(actual_kwh_this_hour / elapsed_h)
         vedvarende = maalt is not None and maalt.kostnad_denne_timen_kr > 0
     kutt_mulig = unngaaelig > 0 and rest_h > 0
     bevarer_maal = False
@@ -612,6 +762,8 @@ def vurder_kuttkriterium(
             projected_kw=projected_kw,
             elapsed_h=elapsed_h,
             valgt_maal_kw=valgt_maal_kw,
+            forrige_maaned_topp_3_kw=forrige_maaned_topp_3_kw,
+            terskel_inkludert=terskel_inkludert,
         )
         # Et valgt maal er en uttrykkelig avveining: kutt kan bevare
         # maanedsbudsjettet selv om timen ikke laaser inn flere kroner naa.

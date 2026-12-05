@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_STATE_CHANGED
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_track_point_in_utc_time, async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -208,7 +208,10 @@ class Lastvern:
             return
         domain = entity_id.split(".")[0]
         if domain == "switch":
-            ferdig = state.state == "on"
+            # Tilstanden kan henge etter kuttet, saa `on` her beviser ikke at
+            # lasten er paa igjen. turn_on paa en bryter som alt staar paa er
+            # ufarlig, og det er bare en kvittert turn_on som gir ansvaret fra seg.
+            ferdig = False
             service = "turn_on"
             data: dict[str, Any] = {"entity_id": entity_id}
         else:
@@ -216,14 +219,21 @@ class Lastvern:
             if not isinstance(temperatur, (int, float)) or not math.isfinite(temperatur):
                 return
             # Et nytt manuelt setpunkt er brukerens valg, ikke noe vi skal angre.
-            ferdig = temperatur != kutt.kutt_temp
+            # Originalen sendes likevel paa nytt: staar den der fortsatt, kan
+            # det vaere fordi kuttet ennaa ikke har slaatt igjennom.
+            ferdig = temperatur != kutt.original and not _er_kuttsetpunkt(
+                temperatur, kutt=kutt, attributter=state.attributes
+            )
             service = "set_temperature"
             data = {"entity_id": entity_id, "temperature": kutt.original}
         if not ferdig:
             try:
                 await self.hass.services.async_call(domain, service, data, blocking=True)
-            except HomeAssistantError as err:
-                _LOGGER.warning("Kan ikke gjenopprette %s, proever igjen: %s", entity_id, err)
+            except Exception:
+                # Hvilken som helst feil, ogsaa tidsavbrudd fra en integrasjon som
+                # ikke pakker dem inn, skal bare utsette denne lasten. Slipper
+                # feilen ut, stopper den gjeninnkoblingen av alle lastene etter.
+                _LOGGER.warning("Kan ikke gjenopprette %s, proever igjen", entity_id, exc_info=True)
                 return
             state = self.hass.states.get(entity_id)
             ferdig = (
@@ -307,11 +317,35 @@ class Lastvern:
                 service_data["temperature"] = kutt_temp
             try:
                 await self.hass.services.async_call(domain, service, service_data, blocking=True)
-            except HomeAssistantError:
-                # Utfallet kan vaere uvisst selv om tjenesten feilet. Behold ansvaret.
+            except Exception:
+                # Utfallet kan vaere uvisst selv om tjenesten feilet, ogsaa ved
+                # tidsavbrudd. Behold ansvaret og slipp med en gang.
                 kutt.slipp = True
                 await self._lagre()
                 raise
+
+
+def _er_kuttsetpunkt(temperatur: float, *, kutt: Lastkutt, attributter: Any) -> bool:
+    """Om setpunktet fortsatt er det vi satte, slik termostaten gjengir det.
+
+    Mange termostater runder til halve eller hele grader, og mange godtar ikke
+    under sin egen `min_temp`. Svaret paa et kutt til 9,6 grader kan derfor bli
+    10, og et kutt til 10 kan bli 16. Begge er vaart kutt, ikke et manuelt
+    valg. Alt utenfor ett temperatursteg fra det termostaten kunne gitt oss,
+    er brukerens setpunkt og beholdes.
+    """
+    if kutt.kutt_temp is None:
+        return False
+    forventet = float(kutt.kutt_temp)
+    enhetens_min = attributter.get("min_temp")
+    if isinstance(enhetens_min, (int, float)) and math.isfinite(enhetens_min):
+        forventet = max(forventet, float(enhetens_min))
+    oppgitt = attributter.get("target_temp_step")
+    # Uten oppgitt steg antar vi hele grader, den groveste vanlige oppløsningen.
+    steg = 1.0
+    if isinstance(oppgitt, (int, float)) and math.isfinite(oppgitt) and oppgitt > 0:
+        steg = float(oppgitt)
+    return abs(temperatur - forventet) < steg
 
 
 async def async_setup_lastvern(hass: HomeAssistant) -> None:

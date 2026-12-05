@@ -77,7 +77,8 @@ def test_oscillasjon_kansellerer_pending():
     assert state.pending_since is None
 
 
-def test_endret_pending_nullstiller_timer():
+def test_bytte_mellom_lavere_nivaaer_beholder_timeren():
+    """Timeren maaler hvor lenge raa risiko har ligget under naavaerende nivaa, ikke paa ett nivaa."""
     state = HystereseState(
         nivå=RISIKO_OVER_TERSKEL,
         pending_nivå=RISIKO_NAERMER_SEG,
@@ -86,7 +87,22 @@ def test_endret_pending_nullstiller_timer():
     apply_hysteresis(state, rå_nivå=RISIKO_LIKE_UNDER, now=NOW, holdetid=HOLDETID)
     assert state.nivå == RISIKO_OVER_TERSKEL
     assert state.pending_nivå == RISIKO_LIKE_UNDER
-    assert state.pending_since == NOW
+    assert state.pending_since == NOW - timedelta(minutes=2)
+    apply_hysteresis(state, rå_nivå=RISIKO_LIKE_UNDER, now=NOW + timedelta(minutes=3), holdetid=HOLDETID)
+    assert state.nivå == RISIKO_LIKE_UNDER
+
+
+def test_veksling_mellom_to_lavere_nivaaer_henger_ikke_paa_toppen():
+    """Raa risiko som spretter mellom naermer_seg og god_margin skal ikke holde over_terskel i to timer."""
+    state = HystereseState(nivå=RISIKO_OVER_TERSKEL)
+    for minutt in range(121):
+        raa = RISIKO_NAERMER_SEG if minutt % 2 == 0 else RISIKO_GOD_MARGIN
+        apply_hysteresis(state, rå_nivå=raa, now=NOW + timedelta(minutes=minutt), holdetid=HOLDETID)
+        if minutt == 15:
+            # Ett trinn per holdetid: over -> like_under ved 5, -> naermer_seg ved 10.
+            assert state.nivå == RISIKO_NAERMER_SEG
+    # Naermer_seg er det hoeyeste raa nivaaet som fortsatt dukker opp, saa der blir det staaende.
+    assert state.nivå == RISIKO_NAERMER_SEG
 
 
 def test_full_nedgang_to_none_over_tid():

@@ -273,14 +273,22 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
             egne_kutt=egne_kutt,
             sperret=sperret,
         )
-        if current_kw is None or not self.kapasitetstrinn:
-            # En ugyldig avlesning er ikke null forbruk. Hysteresen får heller
-            # ikke bruke målehullet som dokumentasjon på fallende risiko.
+        if current_kw is None or not self.kapasitetstrinn or self._regnskap.har_maalehull():
+            # En ugyldig avlesning er ikke null forbruk, og et hull i timen er
+            # ikke null energi. Hysteresen får heller ikke bruke målehullet som
+            # dokumentasjon på fallende risiko.
             self._hysterese_state.pending_nivå = None
             self._hysterese_state.pending_since = None
             self._last_successful_update = now
             await self._persist()
-            return self._uten_beregningsgrunnlag(now=now, current_kw=current_kw, elapsed_h=elapsed_h)
+            return self._uten_beregningsgrunnlag(
+                now=now,
+                current_kw=current_kw,
+                elapsed_h=elapsed_h,
+                problem="maalehull_i_timen"
+                if current_kw is not None and self.kapasitetstrinn and self._regnskap.har_maalehull()
+                else None,
+            )
         projected_avg = compute_projected_avg(
             actual_kwh_this_hour=self._regnskap.current_hour_kwh,
             current_kw=current_kw,
@@ -312,6 +320,8 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
             projected_kw=projected_avg,
             elapsed_h=elapsed_h,
             valgt_maal_kw=self.valgt_maal_kw,
+            forrige_maaned_topp_3_kw=self._regnskap.previous_month_top_3_snitt_kw,
+            terskel_inkludert=self.trinn_oppsett.terskel_inkludert,
         )
         kriterium = vurder_kuttkriterium(
             trinn=self.kapasitetstrinn,
@@ -323,6 +333,8 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
             tilgjengelig_kutt_kw=tilgjengelig_kutt_kw,
             tilgjengelig_kuttenergi_kwh=profil_felter["profilraad_energi_kwh"] if self.bruk_lastprofiler else None,
             valgt_maal_kw=self.valgt_maal_kw,
+            forrige_maaned_topp_3_kw=self._regnskap.previous_month_top_3_snitt_kw,
+            terskel_inkludert=self.trinn_oppsett.terskel_inkludert,
         )
         resten_av_timen = beregn_resten_av_timen(margin_kw=terskel.margin_kw, elapsed_h=elapsed_h)
         topp_3 = beregn_topp_3_oversikt(self._regnskap.daily_max_kw, today=now.date())
@@ -357,6 +369,8 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
             today=now.date(),
             projected_kw=projected_avg,
             forrige_maaned_topp_3_kw=self._regnskap.previous_month_top_3_snitt_kw,
+            terskel_inkludert=self.trinn_oppsett.terskel_inkludert,
+            valgt_maal_kw=self.valgt_maal_kw,
         )
         # Nøklene er feltnavnene i KostnadInfo. Uten kjente kapasitetstrinn er de alle None.
         kostnad_felter: dict[str, object | None] = (
@@ -373,6 +387,7 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
             "current_kw": round(current_kw, 3),
             "actual_kwh_this_hour": round(self._regnskap.current_hour_kwh, 3),
             "kwh_maalt_fra_minutt": self._regnskap.maalt_fra_minutt(),
+            "umaalte_minutter": self._regnskap.umaalte_minutter(),
             "elapsed_minutes_in_hour": int(elapsed_h * 60),
             "minutter_igjen_av_timen": resten_av_timen.minutter_igjen,
             "margin_kw": rund(terskel.margin_kw),
@@ -462,6 +477,7 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
             "current_kw": rund(current_kw),
             "actual_kwh_this_hour": round(self._regnskap.current_hour_kwh, 3),
             "kwh_maalt_fra_minutt": self._regnskap.maalt_fra_minutt(),
+            "umaalte_minutter": self._regnskap.umaalte_minutter(),
             "elapsed_minutes_in_hour": int(elapsed_h * 60),
             "minutter_igjen_av_timen": (1 - elapsed_h) * 60,
             "topp_3_snitt_denne_maned_kw": rund(topp_n_sum(self._regnskap.daily_max_kw.values(), n=3) / 3),

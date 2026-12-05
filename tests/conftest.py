@@ -262,6 +262,20 @@ def make_entry(
     return entry
 
 
+def maalt_fra_timestart(coord, naa: datetime) -> None:
+    """La timen `naa` ligger i være målt sammenhengende fra timestart, uten energi brukt.
+
+    Første tick for en fersk coordinator midt i timen gir et hull fra
+    timestart, og et hull på mer enn fem minutter gjør rådene ukjente. Tester
+    som handler om noe annet enn målehull, starter derfor her.
+    """
+    regnskap = coord._regnskap
+    regnskap.current_hour_start = naa.replace(minute=0, second=0, microsecond=0)
+    regnskap.dekket_fra = regnskap.current_hour_start
+    regnskap.siste_effekt_ts = naa
+    regnskap.siste_dekket_ts = naa
+
+
 def make_hass_with_states(states: dict[str, object]):
     """Mock hass-objekt med states.get som leter i en gitt dict."""
     hass = MagicMock()

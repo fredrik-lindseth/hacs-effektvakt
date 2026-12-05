@@ -141,6 +141,22 @@ def trinn_fra_tariff(tariff: dict[str, Any], mva: float) -> list[tuple[float, fl
     return trinn
 
 
+def terskel_inkludert(tariff: dict[str, Any]) -> bool:
+    """Om et topp-3-snitt på nøyaktig en terskel hører til trinnet over.
+
+    fri-nettleie oppgir det per tariff. `true` er det vanlige: 5,000 kW koster
+    5-10 kW-trinnet. `false` betyr at trinnene er «til og med». Mangler feltet
+    eller står det tomt, regnes grensetreffet som det dyrere trinnet, så en
+    vakt aldri sikter på et tall som kan koste mer enn den tror.
+    """
+    verdi = (tariff.get("fastledd") or {}).get("terskel_inkludert")
+    if verdi is None:
+        return True
+    if not isinstance(verdi, bool):
+        raise Kildefeil(f"terskel_inkludert må være true eller false, fikk {verdi!r}")
+    return verdi
+
+
 def _trinn_literal(kw: float) -> str:
     return 'float("inf")' if math.isinf(kw) else f"{kw}"
 
@@ -173,6 +189,8 @@ def generer(meta: dict[str, Any], rader: dict[str, dict[str, Any]]) -> str:
         "    fastledd_metode: str",
         "    kjent_fastledd_maks_kw: NotRequired[float]",
         "    kjent_fastledd_maks_kw_inkludert: NotRequired[bool]",
+        "    # True: et topp-3-snitt på nøyaktig terskelen hører til trinnet over.",
+        "    terskel_inkludert: bool",
         "    kapasitetstrinn: list[tuple[float, float]]  # (kW-terskel, kr/mnd)",
         "",
         "",
@@ -188,6 +206,7 @@ def generer(meta: dict[str, Any], rader: dict[str, dict[str, Any]]) -> str:
             linjer.append(f'        "kjent_fastledd_maks_kw": {rad["kjent_fastledd_maks_kw"]},')
         if "kjent_fastledd_maks_kw_inkludert" in rad:
             linjer.append(f'        "kjent_fastledd_maks_kw_inkludert": {rad["kjent_fastledd_maks_kw_inkludert"]},')
+        linjer.append(f'        "terskel_inkludert": {rad["terskel_inkludert"]},')
         linjer.append('        "kapasitetstrinn": [')
         for kw, pris in rad["kapasitetstrinn"]:
             linjer.append(f"            ({_trinn_literal(kw)}, {pris}),")
@@ -219,6 +238,7 @@ def bygg_rader(
             continue
         try:
             trinn = trinn_fra_tariff(tariff, float(kilde["mva"]))
+            inkludert = terskel_inkludert(tariff)
         except Kildefeil as feil:
             utelatt.append(f"{nokkel}: {feil}")
             continue
@@ -230,6 +250,7 @@ def bygg_rader(
             "prisomrade": kilde["prisomrade"],
             "kapasitetstrinn": trinn,
             "fastledd_metode": metode,
+            "terskel_inkludert": inkludert,
         }
         if "kjent_fastledd_maks_kw" in kilde:
             rader[nokkel]["kjent_fastledd_maks_kw"] = float(kilde["kjent_fastledd_maks_kw"])

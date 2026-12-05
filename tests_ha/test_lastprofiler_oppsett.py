@@ -12,7 +12,7 @@ from custom_components.effektvakt.lastprofil import Effektpunkt, analyser_lastpr
 from custom_components.effektvakt.lastvern import DATA_LASTVERN, Lastkutt
 from custom_components.effektvakt.profilhistorikk import Profilhistorikk
 
-from .conftest import LAST, LAST_BRYTER, LAST_SENSOR, lag_entry
+from .conftest import LAST, LAST_BRYTER, LAST_SENSOR, lag_entry, lagre_maalt_time
 from .test_config_flow import _meny
 
 ENERGI = "sensor.effektvakt_estimert_kuttenergi_resten_av_timen"
@@ -26,9 +26,10 @@ def _tid(hass, freezer):
     return now
 
 
-async def test_manuell_profil_uten_maaling_gir_energi_men_ikke_maalt_kutt(hass, maalere, freezer):
+async def test_manuell_profil_uten_maaling_gir_energi_men_ikke_maalt_kutt(hass, maalere, freezer, hass_storage):
     _tid(hass, freezer)
     entry = lag_entry(laster=[])
+    lagre_maalt_time(hass_storage, entry)
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -83,7 +84,7 @@ async def test_manuell_profil_krever_grunnlag_og_duplikater_avvises(hass, maaler
     assert len(entry.data["laster"]) == 1
 
 
-async def test_historikkprofil_oppdaterer_sensor_og_styringsvalg_er_valgfritt(hass, maalere, freezer):
+async def test_historikkprofil_oppdaterer_sensor_og_styringsvalg_er_valgfritt(hass, maalere, freezer, hass_storage):
     now = _tid(hass, freezer)
     start = now - timedelta(hours=2)
     profile = analyser_lastprofil(
@@ -107,6 +108,7 @@ async def test_historikkprofil_oppdaterer_sensor_og_styringsvalg_er_valgfritt(ha
         self.status = "klar"
 
     entry = lag_entry(laster=[{**LAST, "profil": "auto", "maks_kutt_minutter": 10}])
+    lagre_maalt_time(hass_storage, entry)
     entry.add_to_hass(hass)
     with patch.object(Profilhistorikk, "async_oppdater", hent):
         assert await hass.config_entries.async_setup(entry.entry_id)
@@ -132,7 +134,7 @@ async def test_historikkprofil_oppdaterer_sensor_og_styringsvalg_er_valgfritt(ha
     assert entry.state is ConfigEntryState.NOT_LOADED
 
 
-async def test_climate_er_aktuator_ikke_bevis_paa_varme(hass, maalere, freezer):
+async def test_climate_er_aktuator_ikke_bevis_paa_varme(hass, maalere, freezer, hass_storage):
     _tid(hass, freezer)
     hass.states.async_set("climate.gulv", "heat", {"temperature": 22, "hvac_action": "idle"})
     entry = lag_entry(
@@ -140,6 +142,7 @@ async def test_climate_er_aktuator_ikke_bevis_paa_varme(hass, maalere, freezer):
             {"navn": "Gulv", "bryter": "climate.gulv", "profil": "manuell", "nominell_w": 2000, "arbeidssyklus_pct": 15}
         ]
     )
+    lagre_maalt_time(hass_storage, entry)
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
@@ -149,13 +152,14 @@ async def test_climate_er_aktuator_ikke_bevis_paa_varme(hass, maalere, freezer):
     assert data["estimert_kuttenergi_resten_av_timen_kwh"] == pytest.approx(0.15)
 
 
-async def test_valgfritt_profilraad_bruker_energi_uten_aa_endre_maalt_kw(hass, maalere, freezer):
+async def test_valgfritt_profilraad_bruker_energi_uten_aa_endre_maalt_kw(hass, maalere, freezer, hass_storage):
     _tid(hass, freezer)
     hass.states.async_set("sensor.hus_effekt", "6000", {"unit_of_measurement": "W", "device_class": "power"})
     hass.states.async_set(LAST_SENSOR, "2400", {"unit_of_measurement": "W", "device_class": "power"})
     entry = lag_entry(
         laster=[{**LAST, "profil": "manuell", "nominell_w": 2400, "arbeidssyklus_pct": 15, "typisk_paa_minutter": 10}]
     )
+    lagre_maalt_time(hass_storage, entry)
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()

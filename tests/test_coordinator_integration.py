@@ -9,7 +9,7 @@ import pytest
 
 from custom_components.effektvakt.const import RISIKO_GOD_MARGIN, RISIKO_LIKE_UNDER, RISIKO_OVER_TERSKEL
 from custom_components.effektvakt.coordinator import EffektvaktCoordinator
-from tests.conftest import make_entry, make_hass_with_states, make_state
+from tests.conftest import maalt_fra_timestart, make_entry, make_hass_with_states, make_state
 
 
 @pytest.fixture
@@ -59,6 +59,7 @@ async def test_gammel_risikoverdi_i_lagret_hysterese_oversettes(base_states):
 async def test_coordinator_low_power_gir_god_margin(base_states):
     """500 W, BKK-trinn, lav buffer: projisert langt under første trinn."""
     coord = _make_coordinator(base_states, entry_overrides={"safety_buffer_kw": 0.5})
+    maalt_fra_timestart(coord, datetime(2026, 5, 25, 14, 30, 0))
     with patch(
         "custom_components.effektvakt.coordinator.dt_util_now",
         return_value=datetime(2026, 5, 25, 14, 30, 0),
@@ -120,7 +121,8 @@ async def test_to_tunge_dager_bak_seg_gir_kutt_og_ikke_god_margin():
 
     6,0 og 5,8 kW logget, 10 kW nå midt i timen, altså 5,0 kW projisert. Topp-3
     lander da på (6,0 + 5,8 + 5,0) / 3 = 5,6 og måneden går fra 250 til 415 kr.
-    Terskelen dagen tåler er 3,2, så marginen er -1,8 og vakten skal si kutt.
+    Terskelen dagen tåler er 3,2, ett målesteg under fordi BKK legger 5,0 i
+    trinnet over, så marginen er -1,8 og vakten skal si kutt.
 
     Modellen som sto her til september 2026 ga max(5,0, 5,9) = 5,9 og dermed
     margin +0,90: «like under terskelen», ikke over den.
@@ -131,6 +133,7 @@ async def test_to_tunge_dager_bak_seg_gir_kutt_og_ikke_god_margin():
     }
     coord = _make_coordinator(states)
     coord._regnskap.daily_max_kw = {date(2026, 6, 1): 6.0, date(2026, 6, 2): 5.8}
+    maalt_fra_timestart(coord, datetime(2026, 6, 3, 14, 30, 0))
 
     with patch(
         "custom_components.effektvakt.coordinator.dt_util_now",
@@ -141,11 +144,11 @@ async def test_to_tunge_dager_bak_seg_gir_kutt_og_ikke_god_margin():
     assert data["projected_avg_kw"] == pytest.approx(5.0)
     assert data["maal_terskel_kw"] == 5.0
     assert data["maal_trinn_kr"] == 250
-    assert data["dagstak_kw"] == pytest.approx(3.2)
-    assert data["time_tak_kw"] == pytest.approx(3.2)
-    assert data["margin_kw"] == pytest.approx(-1.8)
-    # 1,8 kWh må spares i halvtimen som gjenstår: 3,6 kW faktisk last.
-    assert data["kutt_anbefalt_kw"] == pytest.approx(3.6)
+    assert data["dagstak_kw"] == pytest.approx(3.199)
+    assert data["time_tak_kw"] == pytest.approx(3.199)
+    assert data["margin_kw"] == pytest.approx(-1.801)
+    # 1,801 kWh må spares i halvtimen som gjenstår: 3,602 kW faktisk last.
+    assert data["kutt_anbefalt_kw"] == pytest.approx(3.602)
     assert data["kan_legge_paa_kw"] == 0.0
     assert data["risiko_niva"] == RISIKO_OVER_TERSKEL
     # Og kronene er ekte: topp-3 går fra 5 kW-trinnet til 10 kW-trinnet

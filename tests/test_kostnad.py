@@ -11,8 +11,8 @@ from hypothesis import strategies as st
 
 from custom_components.effektvakt.coordinator import EffektvaktCoordinator
 from custom_components.effektvakt.dso import KAPASITETSTRINN_PER_DSO
-from custom_components.effektvakt.modell import KOSTNAD_FELT_NAVN, beregn_terskel, compute_kostnad
-from tests.conftest import make_entry, make_hass_with_states, make_state
+from custom_components.effektvakt.modell import GRENSE_STEG_KW, KOSTNAD_FELT_NAVN, beregn_terskel, compute_kostnad
+from tests.conftest import maalt_fra_timestart, make_entry, make_hass_with_states, make_state
 
 BKK = list(KAPASITETSTRINN_PER_DSO["bkk"]["kapasitetstrinn"])
 
@@ -144,6 +144,7 @@ async def test_coordinator_eksponerer_kostnadsnoklene():
     coord._store.async_load = AsyncMock(return_value=None)
     coord._store.async_save = AsyncMock()
     coord._daily_max_kw = {D1: 9.0, D2: 9.5}
+    maalt_fra_timestart(coord, datetime(2026, 6, 3, 18, 30, 0))
 
     with patch(
         "custom_components.effektvakt.coordinator.dt_util_now",
@@ -224,21 +225,23 @@ def test_kostnaden_kan_vaere_null_mens_marginen_er_negativ():
     daily = {D1: 4.0, D2: 4.0}
     terskel = beregn_terskel(trinn=BKK, daily_max_kw=daily, today=D3, projected_kw=5.0)
     kostnad = compute_kostnad(trinn=BKK, daily_max_kw=daily, today=D3, projected_kw=5.0)
-    assert terskel.dagstak_kw == pytest.approx(5.0)
-    assert terskel.margin_kw == pytest.approx(0.0)
+    # Taket ligger ett målesteg under 5,0, fordi 5,0 koster trinnet over.
+    assert terskel.dagstak_kw == pytest.approx(5.0 - GRENSE_STEG_KW)
+    assert terskel.margin_kw == pytest.approx(-GRENSE_STEG_KW)
     assert kostnad is not None
     assert kostnad.kostnad_denne_timen_kr == 0
 
     # Ett hakk til, og marginen er negativ mens kronene fortsatt venter
     over = beregn_terskel(trinn=BKK, daily_max_kw=daily, today=D3, projected_kw=6.0)
     over_kr = compute_kostnad(trinn=BKK, daily_max_kw=daily, today=D3, projected_kw=6.0)
-    assert over.margin_kw == pytest.approx(-1.0)
+    assert over.margin_kw == pytest.approx(-1.0 - GRENSE_STEG_KW)
     assert over_kr is not None
     assert over_kr.kostnad_denne_timen_kr == 0
 
     # Og der de andre dagene alt har spist budsjettet, faller de sammen
     tungt = {D1: 6.0, D2: 5.8}
-    assert beregn_terskel(trinn=BKK, daily_max_kw=tungt, today=D3, projected_kw=4.0).margin_kw == pytest.approx(-0.8)
+    tungt_margin = beregn_terskel(trinn=BKK, daily_max_kw=tungt, today=D3, projected_kw=4.0).margin_kw
+    assert tungt_margin == pytest.approx(-0.8 - GRENSE_STEG_KW)
     tungt_kr = compute_kostnad(trinn=BKK, daily_max_kw=tungt, today=D3, projected_kw=4.0)
     assert tungt_kr is not None
     assert tungt_kr.kostnad_denne_timen_kr == 165

@@ -22,7 +22,8 @@ def _kriterium(**kwargs):
 
 
 def test_kort_profil_gjoer_ikke_en_fysisk_stor_last_til_liten():
-    result = _kriterium(tilgjengelig_kuttenergi_kwh=1)
+    # 6 - 1,1 = 4,9 holder snittet under 5. Nøyaktig 5,0 ville kostet trinnet over.
+    result = _kriterium(tilgjengelig_kuttenergi_kwh=1.1)
     assert result.kutt_mulig
     assert result.unngaaelig_besparelse_kr == 165
     assert not result.oppfylt

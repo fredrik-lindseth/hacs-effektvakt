@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 
-from .modell import Trinn, vurder_kuttkriterium
+from .modell import Trinn, top_n_average, vurder_kuttkriterium
 
 Strategi = Literal["reaktiv", "maal"]
 EPSILON = 1e-9
@@ -98,6 +98,7 @@ def _vil_kutte(
     effekt: float,
     forloep: float,
     valg: Simuleringsvalg,
+    forrige_topp_3: float | None,
 ) -> bool:
     projisert = brukt + effekt * (1 - forloep)
     return vurder_kuttkriterium(
@@ -109,6 +110,7 @@ def _vil_kutte(
         elapsed_h=forloep,
         tilgjengelig_kutt_kw=min(valg.kutt_kw, effekt),
         valgt_maal_kw=valg.maal_kw if strategi == "maal" else None,
+        forrige_maaned_topp_3_kw=forrige_topp_3,
     ).oppfylt
 
 
@@ -129,6 +131,9 @@ def simuler(
         raise ValueError("Maalet maa vaere en terskel i den valgte trinntabellen")
     resultat = Simuleringsresultat()
     dager: dict[date, float] = {}
+    # Integrasjonen arkiverer topp-3 ved maanedsskiftet og bruker den som gulv
+    # for standardmaalet. Simuleringen gjoer det samme med de styrte dagene.
+    forrige_topp_3: float | None = None
     maaned = ""
     gjeld = 0.0
     gjeldsmaaneder: set[str] = set()
@@ -153,6 +158,7 @@ def simuler(
             raise ValueError("Energi maa vaere endelig og ikke-negativ, eller None")
         if _maaned(time.start) != maaned:
             maaned = _maaned(time.start)
+            forrige_topp_3 = top_n_average(dager, n=3) if dager else forrige_topp_3
             dager = {}
         if av_frist is not None:
             av_frist = None
@@ -194,6 +200,7 @@ def simuler(
                     effekt=effekt,
                     forloep=minutt / 60,
                     valg=valg,
+                    forrige_topp_3=forrige_topp_3,
                 )
             ):
                 av_frist = min(slutt, naa + timedelta(minutes=valg.maks_av_minutter))

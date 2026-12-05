@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 
 from custom_components.effektvakt.dso import KAPASITETSTRINN_PER_DSO
-from custom_components.effektvakt.modell import beregn_terskel, gyldig_maaltrinn, vurder_kuttkriterium
+from custom_components.effektvakt.modell import GRENSE_STEG_KW, beregn_terskel, gyldig_maaltrinn, vurder_kuttkriterium
 
 BKK = KAPASITETSTRINN_PER_DSO["bkk"]["kapasitetstrinn"]
 D1, D2, D3 = (date(2026, 10, d) for d in (1, 2, 3))
@@ -29,7 +29,7 @@ def test_maalet_fra_foerste_dag_er_fem_ikke_to():
     assert t.maal_status == "aktiv"
     assert t.maal_terskel_kw == 5
     assert t.maal_trinn_kr == 250
-    assert t.margin_kw == -1
+    assert t.margin_kw == pytest.approx(-1 - GRENSE_STEG_KW)
 
 
 def test_tre_seks_kw_dager_kan_reduseres_til_fem_foer_maalet_tapes():
@@ -95,5 +95,5 @@ def test_delvis_kutt_bevarer_handlingsrom_uten_aa_love_reddet_time():
 
 def test_hoye_andre_dager_reduserer_maalets_dagstak():
     t = beregn_terskel(trinn=BKK, daily_max_kw={D1: 6, D2: 5.8}, today=D3, projected_kw=4, valgt_maal_kw=5)
-    assert t.dagstak_kw == pytest.approx(3.2)
-    assert t.kutt_anbefalt_kw == pytest.approx(0.8)
+    assert t.dagstak_kw == pytest.approx(3.2 - GRENSE_STEG_KW)
+    assert t.kutt_anbefalt_kw == pytest.approx(0.8 + GRENSE_STEG_KW)

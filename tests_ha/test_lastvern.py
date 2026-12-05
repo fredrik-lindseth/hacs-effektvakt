@@ -306,3 +306,76 @@ async def test_feilet_kutt_beholder_restoreansvaret(hass, freezer, vern):
     await tikk(hass, freezer, 30)
     assert hass.states.is_state(LAST, "on")
     assert not vern.kutt
+
+
+async def test_tilstand_som_henger_etter_kuttet_gir_likevel_gjeninnkobling(hass, freezer, vern):
+    """Svarer bryteren tregt, staar den fortsatt `on` naar vi slipper. Den skal likevel slaas paa."""
+    kall: list[str] = []
+
+    async def treg(call):
+        kall.append(call.service)
+
+    hass.services.async_register("switch", "turn_off", treg)
+    hass.services.async_register("switch", "turn_on", treg)
+    await styr(hass)
+    assert LAST in vern.kutt
+    await styr(hass, False)
+    # Kuttet slaar foerst igjennom naa, etter at vi har bedt om slipp.
+    hass.states.async_set(LAST, "off")
+    await hass.async_block_till_done()
+    assert "turn_on" in kall
+
+
+async def test_termostat_som_henger_etter_kuttet_faar_originalen_tilbake(hass, vern):
+    kall: list[float] = []
+
+    async def treg(call: ServiceCall):
+        kall.append(call.data["temperature"])
+
+    hass.services.async_register("climate", "set_temperature", treg)
+    await styr(hass, entity_id=ROM)
+    await styr(hass, False, entity_id=ROM)
+    assert kall == [10, 21]
+
+
+async def test_unntak_paa_en_last_stopper_ikke_slipp_for_de_andre(hass, freezer, vern):
+    await styr(hass)
+    await styr(hass, entity_id="switch.ekstra")
+    assert hass.states.is_state(LAST, "off")
+    assert hass.states.is_state("switch.ekstra", "off")
+
+    async def svarer_ikke_for_last(call):
+        if call.data["entity_id"] == LAST:
+            raise TimeoutError
+        hass.states.async_set(call.data["entity_id"], "on")
+
+    hass.services.async_register("switch", "turn_on", svarer_ikke_for_last)
+    await tikk(hass, freezer, 600)
+    assert hass.states.is_state("switch.ekstra", "on")
+    assert "switch.ekstra" not in vern.kutt
+    # Lasten som ikke svarte, beholdes til den kan bekreftes.
+    assert LAST in vern.kutt
+
+
+@pytest.mark.parametrize(
+    ("min_temp", "enhetens_min", "rund"),
+    [
+        # Termostaten runder 9,6 til hele grader.
+        (9.6, 5, round),
+        # Termostaten godtar ikke under 16 grader.
+        (10, 16, float),
+    ],
+)
+async def test_termostat_som_justerer_kuttsetpunktet_gjenopprettes(hass, vern, min_temp, enhetens_min, rund):
+    hass.states.async_set(ROM, "heat", {"temperature": 21, "min_temp": enhetens_min})
+
+    async def termostat(call: ServiceCall):
+        verdi = max(enhetens_min, rund(call.data["temperature"]))
+        hass.states.async_set(call.data["entity_id"], "heat", {"temperature": verdi, "min_temp": enhetens_min})
+
+    hass.services.async_register("climate", "set_temperature", termostat)
+    await styr(hass, entity_id=ROM, min_temp=min_temp)
+    assert hass.states.get(ROM).attributes["temperature"] != 21
+    await styr(hass, False, entity_id=ROM)
+    assert hass.states.get(ROM).attributes["temperature"] == 21
+    assert ROM not in vern.kutt

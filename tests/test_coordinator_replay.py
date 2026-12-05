@@ -24,6 +24,19 @@ def _load_fixture(path: Path) -> list[dict]:
     return payload["hours"]
 
 
+def _forrige_maaned_topp_3(path: Path) -> float | None:
+    """Topp-3 fra fixturen for måneden før, slik integrasjonen ville hatt den lagret.
+
+    Den første måneden i settet har ingen forgjenger, og da finnes det ikke
+    noe gulv, akkurat som den første måneden etter at integrasjonen er satt opp.
+    """
+    start = json.loads(path.read_text())["metadata"]["periode_start_local"]
+    for annen in BKK_FIXTURES:
+        if json.loads(annen.read_text())["metadata"]["periode_end_local"] == start:
+            return top_n_average(_aggregate_daily_max(_load_fixture(annen)), n=3)
+    return None
+
+
 def _aggregate_daily_max(hours: list[dict]) -> dict[date, float]:
     """Rå daily_max (uten styring). NVE-modellen: én topp-time per dag."""
     daily: dict[date, float] = {}
@@ -228,6 +241,7 @@ def test_replay_ingen_false_positives_lavt_forbruk():
 
     for path in BKK_FIXTURES:
         hours = _load_fixture(path)
+        forrige = _forrige_maaned_topp_3(path)
         daily_max_so_far: dict[date, float] = {}
 
         for h in hours:
@@ -250,6 +264,7 @@ def test_replay_ingen_false_positives_lavt_forbruk():
                 daily_max_kw=daily_max_so_far,
                 today=d,
                 projected_kw=kwh,
+                forrige_maaned_topp_3_kw=forrige,
             )
             margin = terskel.margin_kw
             if margin is None:

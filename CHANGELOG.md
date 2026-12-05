@@ -13,12 +13,28 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - Verktøy for å hente effekthistorikk fra Home Assistant, analysere lastenes målte påandel, effekt og sykluslengder og simulere lastkutt med utsatt forbruk som må inn igjen. De kjøres lokalt fra repoet og endrer ikke styringen i Home Assistant. [Eksport og analyse](docs/lastprofiler.md#eksporter-historikken-fra-home-assistant) og [sparepotensial og forutsetninger](docs/sparepotensial.md).
 - Historikkprofilene hentes fra recorder i bakgrunnen ved oppstart og hver time. Egne utkoblinger holdes utenfor læringen, også etter omstart. Profilene viser målevindu, datadekning og antall støttende sykluser; manglende historikk gir ukjent anslag.
 
+### Endret
+
+- Uten valgt mål bruker vakten forrige måneds topp-3 som gulv for trinnet den forsvarer. Landet forrige måned på 7 kW, forsvares 5 til 10 kW fra første dag i stedet for 0 til 2 kW, og en time som bare bekrefter trinnet huset uansett lander på, koster 0 kr på kostnadssensoren. Holder de første dagene seg lavere enn forrige måned, senkes målet igjen. Den første måneden etter oppsett er som før. <!--kort-->
+- Dagstaket er nå et tak alle dagene som er igjen kan holde. Etter én dag over målet fikk neste dag gå helt til målet, og resten av måneden måtte holde seg nær null; nå deles det som er igjen likt. <!--kort-->
+- Et topp-3-snitt på nøyaktig en trinngrense regnes slik nettselskapet gjør det. For de fleste koster 5,000 kW trinnet over, og vakten sikter da ett målesteg under grensen, så den som legger på nøyaktig det vakten sier timen tåler, holder seg i trinnet. <!--kort-->
+- Mens et valgt månedsmål er aktivt, regner kostnadssensoren kroner fra måltrinnet, og vakten forsøker ikke å holde et billigere trinn enn det du har valgt. <!--kort-->
+- Mangler mer enn fem minutter av timen måling, for eksempel etter en lang omstart eller når integrasjonen settes opp midt i en time, er rådene ukjente til en energiavlesning har dekket hullet eller timen er over. Før ga hullet for lave råd som så gyldige ut. <!--kort-->
+- Kapasitetstrinnene følger tariffene fra 1. desember 2026. Føie, KE Nett, Linea, Modalen Kraftlag, R-Nett og Romsdalsnett har nye priser, og Norgesnett henter prisene fra Glitre Nett etter sammenslåingen. <!--kort-->
+
 ### Rettet
 
 - Varsel-blueprinten viser prisforskjellen til neste kapasitetstrinn også når den aktuelle timen ennå ikke øker nettleien. Importer «Kun varsel» på nytt for å bruke rettelsen. <!--kort-->
+- Lastvernet sender alltid `turn_on` når et kutt slippes. En bryter som fortsatt viste `on` fordi tilstanden hang etter kuttet, ble før regnet som gjenopprettet og kunne bli stående av uten at noen eide den. <!--kort-->
+- En feil eller et tidsavbrudd på én last stopper ikke lenger gjeninnkoblingen av de andre. <!--kort-->
+- En termostat som runder kuttsetpunktet eller løfter det til sin egen minstetemperatur, får originaltemperaturen tilbake. Før ble avviket tolket som et manuelt valg. <!--kort-->
+- En energimåler som et øyeblikk viser en lavere stand, gir ikke lenger en falsk dagsmaks når den er tilbake på riktig stand. Avlesninger som krever mer effekt enn en bolig kan trekke, brukes heller ikke. <!--kort-->
+- Risikonivået blir ikke lenger hengende høyt når den rå risikoen spretter mellom to lavere nivåer. <!--kort-->
+- En sen måleravlesning for månedens siste time kommer med i forrige måneds topp-3 også når første oppdatering etter midnatt kom før måleren. <!--kort-->
 
 ### Dokumentasjon
 
+- README lenker til riktig adresse for Strømkalkulator. Sensoroversikten forklarer at «Margin til neste trinn» betyr noe annet her enn i Strømkalkulator, og hvorfor topp-3-snittet de første dagene er lavere enn Strømkalkulators.
 - Dashbordeksemplet viser månedsmål og profilanslag, håndterer valgfrie sensorer og skiller manglende grunnlag fra øverste kapasitetstrinn. Blueprint-guiden presiserer aktivering og hovedbryter.
 - Veiledningene er forkortet, med bevarte formler, sensorattributter, blueprint-eksempler og styringsgrenser. Utviklerguiden, PR-malen og kortets ressursbeskrivelse følger dagens test- og registreringsflyt.
 - Årsregneeksempel med andel av kapasitet og samlet kostnad, og scenarioer for vask i lavpristiden, spotpris og høyere Norgespris. FAQ forklarer betydningen av elbil, oppvarming og solceller.
@@ -26,6 +42,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 
 ### Vedlikehold
 
+- Kapasitetstrinnene er hentet fra fri-nettleie på commit 42d18e8 med tariffdato 1. desember 2026, og generatoren tar med `terskel_inkludert` per nettselskap.
 - Manifestet oppgir kategorien `energy.meters_monitoring`, og hassfest godtar det.
 - Testene mot nyeste Home Assistant går nå mot 2026.10.4 (pytest-homeassistant-custom-component 0.13.375), som krever Python 3.14.2 eller nyere.
 - Testene mot ekte Home Assistant feiler hvis integrasjonen bruker API som Home Assistant melder som utdatert, både på minimumsversjonen og den nyeste.

@@ -47,7 +47,16 @@ async def test_feilet_restore_holder_masken_aapen(hass, freezer, vern):
     assert ny.profilvinduer(LAST, dt_util.utcnow()) == [(start, dt_util.utcnow())]
     freezer.tick(timedelta(minutes=10))
     assert ny.profilvinduer(LAST, dt_util.utcnow()) == [(start, dt_util.utcnow())]
+    # `on` alene kan vaere en tilstand som henger etter kuttet. Ansvaret gis
+    # foerst fra seg naar en turn_on er kvittert.
     hass.states.async_set(LAST, "on")
+    await ny.async_sjekk()
+    assert LAST in ny.kutt
+
+    async def virker(call):
+        hass.states.async_set(call.data["entity_id"], "on")
+
+    hass.services.async_register("switch", "turn_on", virker)
     await ny.async_sjekk()
     assert not ny.kutt
     assert ny.profilvinduer(LAST, dt_util.utcnow()) == [(start, dt_util.utcnow())]

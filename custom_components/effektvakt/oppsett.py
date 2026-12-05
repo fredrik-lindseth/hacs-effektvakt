@@ -41,6 +41,9 @@ class TrinnOppsett:
     metode_ikke_stoettet: bool = False
     kjent_fastledd_maks_kw: float | None = None
     kjent_fastledd_maks_kw_inkludert: bool = True
+    # Egendefinerte trinn sier ikke hvor grensetreffet hører hjemme. Trinnet
+    # over er det vanlige i fri-nettleie og det trygge å sikte under.
+    terskel_inkludert: bool = True
 
 
 def les_trinn(*, dso_id: Any, custom: Any) -> TrinnOppsett:
@@ -67,6 +70,7 @@ def les_trinn(*, dso_id: Any, custom: Any) -> TrinnOppsett:
         fastledd_metode=info["fastledd_metode"],
         kjent_fastledd_maks_kw=info.get("kjent_fastledd_maks_kw"),
         kjent_fastledd_maks_kw_inkludert=info.get("kjent_fastledd_maks_kw_inkludert", True),
+        terskel_inkludert=info["terskel_inkludert"],
         metode_ikke_stoettet=info["fastledd_metode"] != "TRE_DØGNMAX_MND",
         dso_noekkel=noekkel,
         dso_ukjent=False,

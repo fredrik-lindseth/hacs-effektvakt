@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING, Any
 from unittest.mock import patch
 
 import pytest
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 if TYPE_CHECKING:
@@ -52,7 +53,9 @@ from custom_components.effektvakt.const import (  # noqa: E402  (etter sys.path)
     CONF_POWER_SENSOR,
     DOMAIN,
     ENTRY_VERSION,
+    STORAGE_VERSION,
 )
+from custom_components.effektvakt.timeregnskap import Timeregnskap  # noqa: E402
 
 # --- hass_frontend ---------------------------------------------------------
 #
@@ -275,10 +278,34 @@ def lag_entry(*, version: int = ENTRY_VERSION, **overstyr: Any) -> MockConfigEnt
     )
 
 
+def lagre_maalt_time(hass_storage: dict[str, Any], entry: MockConfigEntry) -> None:
+    """Gi oppsettet et lagret timeregnskap som har målt timen vi står i fra start.
+
+    Et ferskt oppsett midt i timen har et hull fra timestart, og rådene er
+    ukjente til neste time. Tester som handler om noe annet enn målehull,
+    starter derfor som et oppsett som har gått en stund, med null brukt så langt.
+    """
+    naa = dt_util.now()
+    regnskap = Timeregnskap(current_month=naa.strftime("%Y-%m"))
+    regnskap.current_hour_start = naa.replace(minute=0, second=0, microsecond=0)
+    regnskap.dekket_fra = regnskap.current_hour_start
+    regnskap.siste_effekt_ts = naa
+    regnskap.siste_effekt_kw = 1.5
+    regnskap.siste_dekket_ts = naa
+    noekkel = f"{DOMAIN}_{entry.entry_id}"
+    hass_storage[noekkel] = {
+        "version": STORAGE_VERSION,
+        "minor_version": 1,
+        "key": noekkel,
+        "data": {"data": regnskap.til_lagring()},
+    }
+
+
 @pytest.fixture
-async def oppsett(hass: HomeAssistant, maalere: None) -> MockConfigEntry:
+async def oppsett(hass: HomeAssistant, maalere: None, hass_storage: dict[str, Any]) -> MockConfigEntry:
     """Effektvakt lastet i en ekte Home Assistant, med entiteter i drift."""
     entry = lag_entry()
+    lagre_maalt_time(hass_storage, entry)
     entry.add_to_hass(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()

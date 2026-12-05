@@ -18,7 +18,7 @@ from custom_components.effektvakt.modell import (
     beregn_topp_3_oversikt,
     compute_elapsed_h,
 )
-from tests.conftest import make_entry, make_hass_with_states, make_state
+from tests.conftest import maalt_fra_timestart, make_entry, make_hass_with_states, make_state
 
 D1 = date(2026, 6, 1)
 D2 = date(2026, 6, 2)
@@ -147,6 +147,7 @@ async def test_coordinator_legger_ut_resten_av_timen_og_topp_3_dagene():
     )
     coord = _coordinator(hass, make_entry())
     coord._daily_max_kw = {D1: 9.0, D2: 9.5, D3: 2.0}
+    maalt_fra_timestart(coord, datetime(2026, 6, 4, 18, 45, 0))
 
     data = await _tick(coord, datetime(2026, 6, 4, 18, 45, 0))
 

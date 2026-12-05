@@ -5,7 +5,7 @@
 """Kapasitetstrinn per nettselskap.
 
 Satser fra https://github.com/kraftsystemet/fri-nettleie (CC-BY-4.0),
-commit a1c856dedc3dfebe5d6a4ecef130326586f19d93, tariff gyldig 2026-10-01.
+commit 42d18e8dc4bda4c38faf2ecff1ba6129c7712363, tariff gyldig 2026-12-01.
 
 Nøkler, navn og prisområde kommer fra scripts/dso_kilder.json.
 """
@@ -23,6 +23,8 @@ class DSOInfo(TypedDict):
     fastledd_metode: str
     kjent_fastledd_maks_kw: NotRequired[float]
     kjent_fastledd_maks_kw_inkludert: NotRequired[bool]
+    # True: et topp-3-snitt på nøyaktig terskelen hører til trinnet over.
+    terskel_inkludert: bool
     kapasitetstrinn: list[tuple[float, float]]  # (kW-terskel, kr/mnd)
 
 
@@ -31,6 +33,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Area Nett Område 1 (Nordkapp, Måsøy)",
         "prisomrade": "NO4",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 525.0),
             (5.0, 551.25),
@@ -45,6 +48,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Area Nett Område 2 (Karasjok, Porsanger)",
         "prisomrade": "NO4",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 390.0),
             (5.0, 527.0),
@@ -59,6 +63,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Area Nett Område 3 (Gamvik, Lebesby)",
         "prisomrade": "NO4",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 358.0),
             (5.0, 465.0),
@@ -73,6 +78,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Arva",
         "prisomrade": "NO4",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 85.0),
             (5.0, 201.0),
@@ -90,6 +96,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Asker Nett",
         "prisomrade": "NO1",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 225.0),
             (5.0, 320.0),
@@ -107,6 +114,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Barents Nett",
         "prisomrade": "NO4",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 491.0),
             (5.0, 541.0),
@@ -120,6 +128,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Bindal Kraftnett",
         "prisomrade": "NO3",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": False,
         "kapasitetstrinn": [
             (5.0, 264.0),
             (10.0, 395.0),
@@ -137,6 +146,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "BKK",
         "prisomrade": "NO5",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 155.0),
             (5.0, 250.0),
@@ -154,6 +164,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Bømlo Kraftnett",
         "prisomrade": "NO5",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 210.0),
             (5.0, 300.0),
@@ -171,6 +182,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Breheim Nett",
         "prisomrade": "NO5",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (5.0, 225.0),
             (10.0, 450.0),
@@ -189,6 +201,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "De Nett",
         "prisomrade": "NO2",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 357.5),
             (5.0, 461.25),
@@ -208,6 +221,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Elinett",
         "prisomrade": "NO3",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 281.25),
             (5.0, 350.0),
@@ -225,6 +239,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Elmea",
         "prisomrade": "NO4",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 327.0),
             (5.0, 489.0),
@@ -243,6 +258,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Elvenett",
         "prisomrade": "NO1",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 160.0),
             (5.0, 232.5),
@@ -260,6 +276,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Elvia",
         "prisomrade": "NO1",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 150.0),
             (5.0, 250.0),
@@ -277,6 +294,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Enida",
         "prisomrade": "NO2",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 290.0),
             (5.0, 350.0),
@@ -295,6 +313,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "prisomrade": "NO1",
         "fastledd_metode": "TRE_DØGNMAX_MND",
         "kjent_fastledd_maks_kw": 25.0,
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 350.0),
             (5.0, 525.0),
@@ -308,6 +327,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Everket",
         "prisomrade": "NO1",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 310.0),
             (5.0, 380.0),
@@ -327,6 +347,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Fagne",
         "prisomrade": "NO2",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (5.0, 360.0),
             (10.0, 460.0),
@@ -343,22 +364,24 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Føie",
         "prisomrade": "NO1",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
-            (2.0, 237.5),
-            (5.0, 293.75),
-            (10.0, 418.75),
-            (15.0, 662.5),
-            (20.0, 837.5),
-            (25.0, 1075.0),
-            (50.0, 1437.5),
-            (75.0, 2375.0),
-            (float("inf"), 3000.0),
+            (2.0, 300.0),
+            (5.0, 387.5),
+            (10.0, 550.0),
+            (15.0, 862.5),
+            (20.0, 1087.5),
+            (25.0, 1393.75),
+            (50.0, 1856.25),
+            (75.0, 3062.5),
+            (float("inf"), 3625.0),
         ],
     },
     "fore": {
         "navn": "Føre",
         "prisomrade": "NO2",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": False,
         "kapasitetstrinn": [
             (2.0, 328.75),
             (5.0, 427.5),
@@ -378,6 +401,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Glitre Nett",
         "prisomrade": "NO1",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 165.0),
             (5.0, 270.0),
@@ -395,6 +419,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Griug",
         "prisomrade": "NO1",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 250.0),
             (5.0, 380.0),
@@ -412,6 +437,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Haringnett",
         "prisomrade": "NO5",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 275.0),
             (5.0, 375.0),
@@ -429,6 +455,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Havnett",
         "prisomrade": "NO5",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (5.0, 250.0),
             (10.0, 320.0),
@@ -441,6 +468,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Høland og Setskog Elverk",
         "prisomrade": "NO1",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 265.0),
             (5.0, 300.0),
@@ -458,6 +486,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Indre Hordaland Kraftnett",
         "prisomrade": "NO5",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 265.0),
             (5.0, 340.0),
@@ -475,6 +504,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Jæren Everk",
         "prisomrade": "NO2",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 197.5),
             (5.0, 318.75),
@@ -494,22 +524,24 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "KE Nett",
         "prisomrade": "NO2",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
-            (5.0, 250.0),
-            (10.0, 375.0),
-            (15.0, 562.5),
-            (20.0, 837.5),
-            (25.0, 1012.5),
-            (50.0, 2062.5),
-            (75.0, 2625.0),
-            (100.0, 3500.0),
-            (float("inf"), 6737.5),
+            (5.0, 262.5),
+            (10.0, 387.5),
+            (15.0, 575.0),
+            (20.0, 850.0),
+            (25.0, 1025.0),
+            (50.0, 2075.0),
+            (75.0, 2637.5),
+            (100.0, 3512.5),
+            (float("inf"), 6750.0),
         ],
     },
     "klive": {
         "navn": "Klive",
         "prisomrade": "NO3",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (5.0, 480.65),
             (10.0, 597.01),
@@ -530,6 +562,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Kystnett",
         "prisomrade": "NO4",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (5.0, 508.0),
             (10.0, 916.0),
@@ -547,6 +580,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Lede",
         "prisomrade": "NO2",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (5.0, 268.75),
             (10.0, 458.75),
@@ -565,28 +599,30 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Linea",
         "prisomrade": "NO4",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
-            (2.0, 225.0),
-            (5.0, 225.0),
-            (10.0, 349.0),
-            (15.0, 491.0),
-            (20.0, 633.0),
-            (25.0, 776.0),
-            (50.0, 1297.0),
-            (75.0, 2008.0),
-            (100.0, 2719.0),
-            (150.0, 3905.0),
-            (200.0, 5326.0),
-            (300.0, 7693.0),
-            (400.0, 10541.0),
-            (500.0, 13383.0),
-            (float("inf"), 16228.0),
+            (2.0, 281.0),
+            (5.0, 281.0),
+            (10.0, 436.0),
+            (15.0, 614.0),
+            (20.0, 791.0),
+            (25.0, 970.0),
+            (50.0, 1621.0),
+            (75.0, 2510.0),
+            (100.0, 3399.0),
+            (150.0, 4881.0),
+            (200.0, 6658.0),
+            (300.0, 9616.0),
+            (400.0, 13176.0),
+            (500.0, 16729.0),
+            (float("inf"), 20285.0),
         ],
     },
     "linja": {
         "navn": "Linja",
         "prisomrade": "NO5",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 299.0),
             (5.0, 373.0),
@@ -604,6 +640,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Lnett",
         "prisomrade": "NO2",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 150.0),
             (5.0, 250.0),
@@ -621,6 +658,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Lucerna",
         "prisomrade": "NO4",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 259.0),
             (5.0, 311.0),
@@ -637,6 +675,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Lysna",
         "prisomrade": "NO5",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 375.0),
             (5.0, 456.0),
@@ -651,6 +690,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Mellom",
         "prisomrade": "NO3",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 281.0),
             (5.0, 418.0),
@@ -670,6 +710,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Meløy Energi",
         "prisomrade": "NO4",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 305.0),
             (5.0, 366.0),
@@ -687,6 +728,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Midtnett",
         "prisomrade": "NO1",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (5.0, 275.0),
             (10.0, 412.5),
@@ -703,13 +745,14 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Modalen Kraftlag",
         "prisomrade": "NO5",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
-            (2.0, 77.5),
-            (5.0, 125.0),
-            (10.0, 207.5),
-            (15.0, 300.0),
-            (20.0, 385.0),
-            (25.0, 470.0),
+            (2.0, 78.12),
+            (5.0, 128.75),
+            (10.0, 218.75),
+            (15.0, 308.75),
+            (20.0, 398.75),
+            (25.0, 488.12),
             (50.0, 900.0),
             (75.0, 2650.0),
             (100.0, 3500.0),
@@ -722,6 +765,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "fastledd_metode": "TRE_DØGNMAX_MND",
         "kjent_fastledd_maks_kw": 75.0,
         "kjent_fastledd_maks_kw_inkludert": False,
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 162.5),
             (5.0, 300.0),
@@ -744,6 +788,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Noranett",
         "prisomrade": "NO4",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 310.0),
             (4.0, 440.0),
@@ -771,6 +816,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Noranett Andøy",
         "prisomrade": "NO4",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 310.0),
             (4.0, 410.0),
@@ -798,6 +844,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Noranett Hadsel",
         "prisomrade": "NO4",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 270.0),
             (4.0, 350.0),
@@ -825,6 +872,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Nordvest Nett",
         "prisomrade": "NO3",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 190.0),
             (5.0, 466.0),
@@ -842,6 +890,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Norefjell Nett",
         "prisomrade": "NO1",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 266.25),
             (5.0, 346.25),
@@ -859,6 +908,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Norgesnett (Glitre Nett)",
         "prisomrade": "NO1",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 165.0),
             (5.0, 270.0),
@@ -876,22 +926,24 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "R-Nett",
         "prisomrade": "NO1",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
-            (5.0, 343.0),
-            (10.0, 514.0),
-            (15.0, 754.0),
-            (20.0, 1439.0),
-            (25.0, 2124.0),
-            (50.0, 3152.0),
-            (75.0, 4866.0),
-            (100.0, 6921.0),
-            (float("inf"), 9663.0),
+            (5.0, 393.0),
+            (10.0, 590.0),
+            (15.0, 865.0),
+            (20.0, 1690.0),
+            (25.0, 2398.0),
+            (50.0, 3381.0),
+            (75.0, 5032.0),
+            (100.0, 7076.0),
+            (float("inf"), 9828.0),
         ],
     },
     "rakkestad_energi": {
         "navn": "Rakkestad Energi",
         "prisomrade": "NO1",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 150.0),
             (5.0, 250.0),
@@ -909,6 +961,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "RK Nett",
         "prisomrade": "NO2",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 305.0),
             (5.0, 396.25),
@@ -928,23 +981,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Romsdalsnett",
         "prisomrade": "NO3",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
-            (2.0, 290.0),
-            (5.0, 362.5),
-            (10.0, 435.0),
-            (15.0, 725.0),
-            (20.0, 1015.0),
-            (25.0, 1160.0),
-            (50.0, 1593.75),
-            (75.0, 2173.75),
-            (100.0, 2463.75),
-            (float("inf"), 2898.75),
+            (2.0, 305.0),
+            (5.0, 381.25),
+            (10.0, 458.75),
+            (15.0, 762.5),
+            (20.0, 1066.25),
+            (25.0, 1218.75),
+            (50.0, 1675.0),
+            (75.0, 2285.0),
+            (100.0, 2590.0),
+            (float("inf"), 3046.25),
         ],
     },
     "s_nett": {
         "navn": "S-Nett",
         "prisomrade": "NO3",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 262.5),
             (5.0, 363.75),
@@ -964,6 +1019,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Sør Aurdal Energi",
         "prisomrade": "NO1",
         "fastledd_metode": "MND_MAX",
+        "terskel_inkludert": False,
         "kapasitetstrinn": [
             (5.0, 562.5),
             (8.0, 650.0),
@@ -977,6 +1033,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Stannum",
         "prisomrade": "NO2",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 315.94),
             (5.0, 379.17),
@@ -994,6 +1051,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Stram",
         "prisomrade": "NO4",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": False,
         "kapasitetstrinn": [
             (2.0, 110.0),
             (5.0, 330.0),
@@ -1011,6 +1069,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Straumen Nett",
         "prisomrade": "NO3",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (5.0, 290.0),
             (10.0, 334.0),
@@ -1024,6 +1083,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Straumnett",
         "prisomrade": "NO5",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 437.5),
             (5.0, 526.25),
@@ -1041,6 +1101,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Sygnir",
         "prisomrade": "NO5",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (1.0, 240.0),
             (2.0, 287.5),
@@ -1065,6 +1126,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "TNett (tidligere Telemark Nett)",
         "prisomrade": "NO2",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (5.0, 397.5),
             (10.0, 506.25),
@@ -1080,6 +1142,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Tendranett",
         "prisomrade": "NO5",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 230.0),
             (5.0, 299.0),
@@ -1097,6 +1160,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Tensio TN",
         "prisomrade": "NO3",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 141.0),
             (5.0, 284.0),
@@ -1119,6 +1183,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Tensio TS",
         "prisomrade": "NO3",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 131.0),
             (5.0, 233.0),
@@ -1141,6 +1206,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Tinfos",
         "prisomrade": "NO2",
         "fastledd_metode": "UKJENT",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (5.0, 328.75),
             (10.0, 516.25),
@@ -1155,6 +1221,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Uvdal Kraftforsyning",
         "prisomrade": "NO1",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (5.0, 347.0),
             (10.0, 521.0),
@@ -1171,6 +1238,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Vang Energiverk",
         "prisomrade": "NO1",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 562.5),
             (5.0, 687.5),
@@ -1185,6 +1253,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Vestall",
         "prisomrade": "NO4",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 306.0),
             (5.0, 457.0),
@@ -1202,6 +1271,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Vestmar Nett",
         "prisomrade": "NO2",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (5.0, 363.63),
             (10.0, 643.25),
@@ -1220,6 +1290,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Vevig",
         "prisomrade": "NO3",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (2.0, 251.25),
             (5.0, 326.25),
@@ -1244,6 +1315,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Viermie",
         "prisomrade": "NO3",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (5.0, 355.0),
             (10.0, 515.0),
@@ -1260,6 +1332,7 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
         "navn": "Vissi",
         "prisomrade": "NO4",
         "fastledd_metode": "TRE_DØGNMAX_MND",
+        "terskel_inkludert": True,
         "kapasitetstrinn": [
             (5.0, 280.0),
             (10.0, 480.0),

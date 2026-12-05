@@ -26,7 +26,7 @@ import math
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 
-from .const import MAX_ENERGY_DELTA_KWH
+from .const import MAX_ENERGY_DELTA_KWH, MAX_POWER_CLAMP_W
 from .modell import top_n_average
 from .tid import legg_til_time, tidslinje
 
@@ -35,6 +35,10 @@ from .tid import legg_til_time, tidslinje
 # den forrige avlesningen sier ingenting om tiden som gikk. Da er et hull i
 # målingen et ærligere svar enn et anslag, og energimåleren fyller det ved neste
 # avlesning. Ticket er 15 til 60 sekunder, så normal drift kommer aldri hit.
+#
+# Samme grense gjelder for hvor mye av timen som kan mangle måling før rådene
+# blir ukjente: et hull integrasjonen ikke ville bygget bro over, er for stort
+# til at projeksjonen kan stoles på.
 MAX_INTEGRATION_GAP_H = 5 / 60
 
 
@@ -133,18 +137,71 @@ def integrer_effekt(
     )
 
 
-def maalerdelta(*, energy_now: float, forrige_avlesning: float | None) -> float | None:
+# Home Assistant regner en total_increasing-sensor som nullstilt først når den
+# faller under 90 % av forrige verdi. Et mindre fall er en glipp i avlesningen,
+# og måleren fortsetter der den var.
+NULLSTILT_UNDER_ANDEL = 0.9
+
+
+def er_maalerglipp(*, energy_now: float, forrige_avlesning: float | None) -> bool:
+    """Om en avlesning er litt lavere enn forrige, uten å være en nullstilt måler.
+
+    Glippen skal ikke bli nytt anker. Gjør den det, ser måleren ut til å ha
+    brukt hele fallet på nytt når den er tilbake på riktig stand, og et
+    øyeblikks feillesning blir en falsk dagsmaks for resten av måneden.
+    """
+    if forrige_avlesning is None:
+        return False
+    return forrige_avlesning * NULLSTILT_UNDER_ANDEL <= energy_now < forrige_avlesning
+
+
+Hull = tuple[datetime, datetime]
+
+
+def legg_til_hull(hull: list[Hull], fra: datetime, til: datetime) -> list[Hull]:
+    """Hullene med [fra, til) lagt til, slått sammen der de overlapper."""
+    if tidslinje(til) <= tidslinje(fra):
+        return list(hull)
+    alle = sorted([*hull, (fra, til)], key=lambda h: tidslinje(h[0]))
+    samlet: list[Hull] = []
+    for start, slutt in alle:
+        if samlet and tidslinje(start) <= tidslinje(samlet[-1][1]):
+            forrige_start, forrige_slutt = samlet[-1]
+            samlet[-1] = (forrige_start, max(forrige_slutt, slutt, key=tidslinje))
+        else:
+            samlet.append((start, slutt))
+    return samlet
+
+
+def fyll_hull(hull: list[Hull], fra: datetime, til: datetime) -> list[Hull]:
+    """Hullene som er igjen når tiden fra `fra` til `til` er målt."""
+    igjen: list[Hull] = []
+    for start, slutt in hull:
+        if tidslinje(slutt) <= tidslinje(fra) or tidslinje(start) >= tidslinje(til):
+            igjen.append((start, slutt))
+            continue
+        if tidslinje(start) < tidslinje(fra):
+            igjen.append((start, fra))
+        if tidslinje(slutt) > tidslinje(til):
+            igjen.append((til, slutt))
+    return igjen
+
+
+def maalerdelta(*, energy_now: float, forrige_avlesning: float | None, timer: float | None = None) -> float | None:
     """kWh siden forrige avlesning, None når måleren ikke kan leses som en fortsettelse.
 
     En total_increasing-måler kan ikke gå ned uten å ha blitt nullstilt eller
     byttet, og hopper den mer enn MAX_ENERGY_DELTA_KWH er avlesningen ikke til å
-    stole på uansett. Begge deler betyr at kalleren må sette nytt anker framfor å
-    tro på differansen.
+    stole på uansett. Det samme gjelder et hopp ingen bolig rekker å bruke på
+    `timer` timer, altså mer enn effektklampen ganget med tiden. Alle tre betyr
+    at kalleren må sette nytt anker framfor å tro på differansen.
     """
     if forrige_avlesning is None:
         return None
     delta = energy_now - forrige_avlesning
     if delta < 0 or delta > MAX_ENERGY_DELTA_KWH:
+        return None
+    if timer is not None and delta > MAX_POWER_CLAMP_W / 1000 * max(0.0, timer):
         return None
     return delta
 
@@ -321,9 +378,10 @@ def les_ventende_time(rå: object) -> VentendeTime | None:
 class Timeregnskap:
     """Time-akkumulatoren og dagsmaksene for måneden vi står i.
 
-    De tretten feltene henger sammen og eies her, ikke av koordinatoren. Fire av
-    dem er timen som går, fem er ankrene de to kildene måles fra, og fire er
-    måneden: dagsmaksene, månedsnavnet og topp-3-en fra måneden før.
+    Feltene henger sammen og eies her, ikke av koordinatoren. Noen er timen som
+    går og hullene i målingen av den, noen er ankrene de to kildene måles fra,
+    og resten er måneden: dagsmaksene, månedsnavnet og topp-3-en fra måneden
+    før, med dagene den er regnet av så lenge den siste timen kan rettes.
     """
 
     def __init__(self, *, current_month: str) -> None:
@@ -343,9 +401,18 @@ class Timeregnskap:
         # enn timestart, mangler det måling i starten av timen, og da er
         # actual_kwh_this_hour et ufullstendig tall.
         self.dekket_fra: datetime | None = None
+        # Tiden i timen ingen kilde har målt, og siste tidspunkt effekten var
+        # lesbar. Et hull begynner der, ikke ved forrige tick: et tick uten
+        # lesbar effekt dekker ingenting.
+        self.maalehull: list[Hull] = []
+        self.siste_dekket_ts: datetime | None = None
         self.ventende_time: VentendeTime | None = None
         self.previous_month_top_3_snitt_kw: float | None = None
         self.previous_month_name: str | None = None
+        # Dagsmaksene topp-3-en over er regnet av, så lenge den ventende timen
+        # hører til den måneden. En sen måleravlesning for månedens siste time
+        # kan da fortsatt rette arkivet. None når det ikke er noe å rette.
+        self.previous_month_daily_max_kw: dict[date, float] | None = None
 
     # --- tick -------------------------------------------------------------
 
@@ -384,12 +451,20 @@ class Timeregnskap:
             self.current_hour_kwh = integrert.etter_timeskiftet_kwh
             self.estimert_siden_maaler_kwh = integrert.etter_timeskiftet_kwh
             self.dekket_fra = now if hull else time_start
+            self.maalehull = legg_til_hull([], time_start, now) if hull else []
         else:
             self.current_hour_kwh += integrert.etter_timeskiftet_kwh
             self.estimert_siden_maaler_kwh += integrert.etter_timeskiftet_kwh
             if hull or self.dekket_fra is None:
                 self.dekket_fra = now
+            if hull:
+                fra = time_start
+                if self.siste_dekket_ts is not None and timer_mellom(self.siste_dekket_ts, now) is not None:
+                    fra = max(time_start, self.siste_dekket_ts, key=tidslinje)
+                self.maalehull = legg_til_hull(self.maalehull, fra, now)
 
+        if power_kw is not None:
+            self.siste_dekket_ts = now
         if power_kw is None:
             # Uten en lesbar effekt vet vi ikke hva som skjedde, og et anker
             # herfra ville latt neste tick integrere over et hull vi ikke så.
@@ -416,9 +491,15 @@ class Timeregnskap:
         time_start = self.current_hour_start
         if time_start is None:
             return
+        if er_maalerglipp(energy_now=energy_now, forrige_avlesning=self.siste_maaler_kwh):
+            return
         maaler_ts = self._maaler_tidspunkt(raa=maaler_ts_raa, now=now)
-        delta = maalerdelta(energy_now=energy_now, forrige_avlesning=self.siste_maaler_kwh)
         vindu_fra = self.siste_maaler_ts
+        delta = maalerdelta(
+            energy_now=energy_now,
+            forrige_avlesning=self.siste_maaler_kwh,
+            timer=timer_mellom(vindu_fra, maaler_ts),
+        )
         if delta is None or vindu_fra is None or timer_mellom(vindu_fra, now) is None:
             # Første avlesning, nullstilt eller byttet måler, eller en stand uten
             # et tidspunkt å måle den mot. Det som alt er målt denne timen
@@ -461,8 +542,10 @@ class Timeregnskap:
             # Måleren har nå bekreftet tiden forbi timeskiftet, så timen før er
             # gjort opp og kan ikke ta imot mer.
             self.ventende_time = None
+            self.previous_month_daily_max_kw = None
 
         self._utvid_dekning(fra=vindu_fra, time_start=time_start)
+        self.maalehull = fyll_hull(self.maalehull, vindu_fra, maaler_ts)
         self.estimert_siden_maaler_kwh = 0.0
         self.siste_maaler_kwh = energy_now
         self.siste_maaler_ts = maaler_ts
@@ -471,21 +554,51 @@ class Timeregnskap:
         """Arkiver topp-3-en og begynn på ny måned hvis `now` har rullet over.
 
         Kalles etter måleravstemmingen med vilje: en avlesning som retter den
-        siste timen i måneden skal telle med i topp-3-en som arkiveres, ikke
-        lande i den ferske måneden.
+        siste timen i måneden i samme tick, skal telle med i topp-3-en som
+        arkiveres, ikke lande i den ferske måneden.
+
+        Kommer første tick etter midnatt før måleren, er den siste timen ennå
+        ikke gjort opp. Den holdes da ventende sammen med dagene den hører til,
+        og når avlesningen kommer, rettes arkivet i stedet for den nye måneden.
         """
         month_str = now.strftime("%Y-%m")
         if month_str == self.current_month:
             return
-        topp_3 = top_n_average(self.daily_max_kw, n=3)
+        self._arkiver(self.daily_max_kw, maaned=self.current_month)
+        ventende = self.ventende_time
+        if ventende is not None and ventende.hour_start.strftime("%Y-%m") == self.current_month:
+            self.previous_month_daily_max_kw = self.daily_max_kw
+        else:
+            self.ventende_time = None
+            self.previous_month_daily_max_kw = None
+        self.daily_max_kw = {}
+        self.current_month = month_str
+
+    def _arkiver(self, dager: dict[date, float], *, maaned: str) -> None:
+        """Skriv topp-3-en for en måned som er gjort opp."""
+        topp_3 = top_n_average(dager, n=3)
         if topp_3 is not None:
             self.previous_month_top_3_snitt_kw = round(topp_3, 3)
-            self.previous_month_name = self.current_month
-        self.daily_max_kw = {}
-        # Dagsverdiene er arkivert. En retting av den siste timen i forrige måned
-        # ville bare lagt dagen tilbake i en måned som er gjort opp.
-        self.ventende_time = None
-        self.current_month = month_str
+            self.previous_month_name = maaned
+
+    def umaalte_minutter(self) -> float:
+        """Hvor mange minutter av timen vi står i som verken effekt eller måler har dekket."""
+        sekunder = sum(
+            (tidslinje(slutt) - tidslinje(start)).total_seconds()
+            for start, slutt in self.maalehull
+            if (start.tzinfo is None) == (slutt.tzinfo is None)
+        )
+        return round(sekunder / 60, 1)
+
+    def har_maalehull(self) -> bool:
+        """Om så mye av timen mangler måling at projeksjonen ikke kan stoles på.
+
+        Et hull gjør projeksjonen for lav, aldri for høy: energien i det er
+        ukjent og telles som null. For lavt gir ingen risiko og ingen kutt, så
+        da er et ukjent svar ærligere enn et beroligende. Kortere hull enn det
+        trapesintegrasjonen ville bygget bro over, tåles.
+        """
+        return self.umaalte_minutter() * 60 > MAX_INTEGRATION_GAP_H * 3600
 
     def maalt_fra_minutt(self) -> int:
         """Hvilket minutt av timen vi har sammenhengende måling fra.
@@ -564,6 +677,9 @@ class Timeregnskap:
         hører til, og da forkastes den framfor å havne på feil dag.
         """
         hour_start = self.current_hour_start
+        # En ventende time fra forrige måned som erstattes her, er gjort opp med
+        # det den hadde, og arkivet trenger ikke dagene lenger.
+        self.previous_month_daily_max_kw = None
         if hour_start is None:
             self.ventende_time = None
         else:
@@ -579,10 +695,21 @@ class Timeregnskap:
         self.estimert_siden_maaler_kwh = 0.0
 
     def _laas_inn_time(self, time: VentendeTime) -> None:
-        """Skriv timen inn som dagsmaks hvis den er høyere enn det dagen alt hadde."""
+        """Skriv timen inn som dagsmaks hvis den er høyere enn det dagen alt hadde.
+
+        Hører timen til måneden som nettopp er arkivert, skrives den dit, og
+        arkivet regnes på nytt. Ellers ville rettingen enten forsvunnet eller
+        havnet i en måned den ikke hører til.
+        """
         hoyeste = max(time.dagsmaks_foer, round(time.kwh, 3))
-        if hoyeste > 0:
+        if hoyeste <= 0:
+            return
+        maaned = time.hour_start.strftime("%Y-%m")
+        if maaned == self.current_month:
             self.daily_max_kw[time.hour_start.date()] = hoyeste
+        elif self.previous_month_daily_max_kw is not None and maaned == self.previous_month_name:
+            self.previous_month_daily_max_kw[time.hour_start.date()] = hoyeste
+            self._arkiver(self.previous_month_daily_max_kw, maaned=maaned)
 
     # --- lagring ----------------------------------------------------------
 
@@ -601,6 +728,8 @@ class Timeregnskap:
             "siste_effekt_kw": self.siste_effekt_kw,
             "siste_effekt_ts": iso_eller_none(self.siste_effekt_ts),
             "dekket_fra": iso_eller_none(self.dekket_fra),
+            "maalehull": [[start.isoformat(), slutt.isoformat()] for start, slutt in self.maalehull],
+            "siste_dekket_ts": iso_eller_none(self.siste_dekket_ts),
             "ventende_time": (
                 None
                 if ventende is None
@@ -614,6 +743,11 @@ class Timeregnskap:
             ),
             "previous_month_top_3_snitt_kw": self.previous_month_top_3_snitt_kw,
             "previous_month_name": self.previous_month_name,
+            "previous_month_daily_max_kw": (
+                None
+                if self.previous_month_daily_max_kw is None
+                else {d.isoformat(): kw for d, kw in self.previous_month_daily_max_kw.items()}
+            ),
         }
 
     @classmethod
@@ -627,12 +761,7 @@ class Timeregnskap:
         omstart kommer med i topp-3-en.
         """
         regnskap = cls(current_month=now.strftime("%Y-%m"))
-        for date_str, kw in (rå.get("daily_max_kw") or {}).items():
-            try:
-                d = date.fromisoformat(date_str)
-                regnskap.daily_max_kw[d] = float(kw)
-            except (ValueError, TypeError):
-                continue
+        regnskap.daily_max_kw = _les_dager(rå.get("daily_max_kw"))
         regnskap.current_month = str(rå.get("current_month") or regnskap.current_month)
         regnskap.current_hour_kwh = stored_float(rå.get("current_hour_kwh"))
         regnskap.current_hour_start = parse_stored_datetime(rå.get("current_hour_start"))
@@ -648,10 +777,54 @@ class Timeregnskap:
         regnskap.siste_effekt_kw = stored_float(rå.get("siste_effekt_kw"))
         regnskap.siste_effekt_ts = parse_stored_datetime(rå.get("siste_effekt_ts"))
         regnskap.dekket_fra = parse_stored_datetime(rå.get("dekket_fra"))
+        regnskap.maalehull = _les_maalehull(rå, hour_start=regnskap.current_hour_start, dekket_fra=regnskap.dekket_fra)
+        regnskap.siste_dekket_ts = parse_stored_datetime(rå.get("siste_dekket_ts")) or regnskap.siste_effekt_ts
         regnskap.ventende_time = les_ventende_time(rå.get("ventende_time"))
         regnskap.previous_month_top_3_snitt_kw = rå.get("previous_month_top_3_snitt_kw")
         regnskap.previous_month_name = rå.get("previous_month_name")
+        # Lagring fra før feltet fantes har ingen dager å rette arkivet i, og da
+        # står arkivet slik det ble skrevet.
+        if isinstance(rå.get("previous_month_daily_max_kw"), dict):
+            regnskap.previous_month_daily_max_kw = _les_dager(rå["previous_month_daily_max_kw"])
         return regnskap
+
+
+def _les_maalehull(data: dict, *, hour_start: datetime | None, dekket_fra: datetime | None) -> list[Hull]:
+    """Hullene i timen fra Store.
+
+    Lagring fra før hullene ble ført, kjenner bare `dekket_fra`. Alt før den i
+    timen kan ha vært umålt, og det er det vi antar, framfor å stole på en time
+    vi ikke vet hvor mye av som er målt.
+    """
+    if "maalehull" not in data:
+        if hour_start is None or dekket_fra is None or timer_mellom(hour_start, dekket_fra) is None:
+            return []
+        return legg_til_hull([], hour_start, dekket_fra)
+    hull: list[Hull] = []
+    rå = data.get("maalehull")
+    if not isinstance(rå, list):
+        return hull
+    for par in rå:
+        if not isinstance(par, list | tuple) or len(par) != 2:
+            continue
+        start, slutt = parse_stored_datetime(par[0]), parse_stored_datetime(par[1])
+        if start is None or slutt is None or timer_mellom(start, slutt) is None:
+            continue
+        hull = legg_til_hull(hull, start, slutt)
+    return hull
+
+
+def _les_dager(rå: object) -> dict[date, float]:
+    """Dagsmakser fra Store. Datoer eller tall som ikke lar seg lese, hoppes over."""
+    dager: dict[date, float] = {}
+    if not isinstance(rå, dict):
+        return dager
+    for date_str, kw in rå.items():
+        try:
+            dager[date.fromisoformat(date_str)] = float(kw)
+        except (ValueError, TypeError):
+            continue
+    return dager
 
 
 def _les_siste_maalerstand(data: dict, *, current_hour_kwh: float) -> float | None:

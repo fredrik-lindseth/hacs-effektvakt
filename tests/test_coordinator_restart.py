@@ -78,9 +78,13 @@ def _lagret_time(
 
 
 async def _kjor_en_time_til_1445() -> EffektvaktCoordinator:
-    """En coordinator som har talt 2,5 kWh i timen 14, og lagret det."""
-    coord = _make_coordinator(datetime(2026, 5, 25, 14, 30))
-    await _tick(coord, datetime(2026, 5, 25, 14, 30), _states(energy_kwh="100.0"))
+    """En coordinator som har talt 2,5 kWh i timen 14, og lagret det.
+
+    Første avlesning er klokka 14, så måleren dekker hele timen. Startet den
+    midt i timen, ville starten av timen vært et hull og rådene ukjente.
+    """
+    coord = _make_coordinator(datetime(2026, 5, 25, 14, 0))
+    await _tick(coord, datetime(2026, 5, 25, 14, 0), _states(energy_kwh="100.0"))
     await _tick(coord, datetime(2026, 5, 25, 14, 45), _states(energy_kwh="102.5"))
     assert coord._regnskap.current_hour_kwh == pytest.approx(2.5)
     return coord
