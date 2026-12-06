@@ -14,18 +14,26 @@ To ting kan vaere galt med tabellen, og begge feilet stille foer september 2026:
    slutter paa `(inf, pris)`. Skriver brukeren bare tall, er alt over det
    hoeyeste av dem prisfritt land: terskelen blir uendelig og risikoen
    `god_margin` for alltid. Derfor kan oeverste terskel skrives som `null`.
+
+Tabellen avhenger ogsaa av datoen. Nettselskapene bytter tariff ved midnatt
+paa en gyldighetsdato, gjerne 1. januar, og `dso.py` har de kommende
+tariffene med. `les_trinn` velger den som gjelder paa datoen den faar.
 """
 
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from datetime import date
 from typing import TYPE_CHECKING, Any
 
 from .dso import KAPASITETSTRINN_PER_DSO
 
 if TYPE_CHECKING:
+    from .dso import DSOInfo, TariffVersjon
     from .modell import Trinn
+
+NVE_METODE = "TRE_DØGNMAX_MND"
 
 
 @dataclass(frozen=True)
@@ -44,13 +52,17 @@ class TrinnOppsett:
     # Egendefinerte trinn sier ikke hvor grensetreffet hører hjemme. Trinnet
     # over er det vanlige i fri-nettleie og det trygge å sikte under.
     terskel_inkludert: bool = True
+    # Datoen tariffen gjelder fra. None er tariffen som gjaldt da dso.py ble
+    # generert, og egendefinerte trinn, som ikke har noen dato.
+    gyldig_fra: str | None = None
 
 
-def les_trinn(*, dso_id: Any, custom: Any) -> TrinnOppsett:
-    """Trinn-tabellen for en config entry, med problemene den har.
+def les_trinn(*, dso_id: Any, custom: Any, paa: date | None = None) -> TrinnOppsett:
+    """Trinn-tabellen for en config entry paa en dato, med problemene den har.
 
     Egendefinerte trinn vinner over nettselskapet, slik coordinatoren alltid
-    har gjort det.
+    har gjort det. `paa` er den lokale kalenderdagen timen hoerer til. Uten
+    dato blir det tariffen som gjaldt da tabellen ble generert.
     """
     if custom:
         return _fra_custom(custom)
@@ -65,18 +77,39 @@ def les_trinn(*, dso_id: Any, custom: Any) -> TrinnOppsett:
             mangler_topptrinn=False,
             hoyeste_terskel_kw=None,
         )
+    versjon, gyldig_fra = _tariff_paa(info, paa)
+    metode = versjon["fastledd_metode"]
     return TrinnOppsett(
-        trinn=list(info["kapasitetstrinn"]) if info["fastledd_metode"] == "TRE_DØGNMAX_MND" else [],
-        fastledd_metode=info["fastledd_metode"],
+        trinn=list(versjon["kapasitetstrinn"]) if metode == NVE_METODE else [],
+        fastledd_metode=metode,
         kjent_fastledd_maks_kw=info.get("kjent_fastledd_maks_kw"),
         kjent_fastledd_maks_kw_inkludert=info.get("kjent_fastledd_maks_kw_inkludert", True),
-        terskel_inkludert=info["terskel_inkludert"],
-        metode_ikke_stoettet=info["fastledd_metode"] != "TRE_DØGNMAX_MND",
+        terskel_inkludert=versjon["terskel_inkludert"],
+        metode_ikke_stoettet=metode != NVE_METODE,
         dso_noekkel=noekkel,
         dso_ukjent=False,
         mangler_topptrinn=False,
         hoyeste_terskel_kw=None,
+        gyldig_fra=gyldig_fra,
     )
+
+
+def _tariff_paa(info: DSOInfo, paa: date | None) -> tuple[DSOInfo | TariffVersjon, str | None]:
+    """Den siste tariffen som har startet paa `paa`, og datoen den startet.
+
+    Feltene paa toppnivaa gjelder til den foerste kommende tariffen starter.
+    Er en tariff utloept uten at en ny er publisert, gjelder den forrige
+    fortsatt, slik tabellen oppfoerte seg foer den fikk datoer.
+    """
+    valgt: DSOInfo | TariffVersjon = info
+    gyldig_fra: str | None = None
+    if paa is None:
+        return valgt, gyldig_fra
+    for versjon in info.get("kommende_tariffer", []):
+        if date.fromisoformat(versjon["gyldig_fra"]) > paa:
+            break
+        valgt, gyldig_fra = versjon, versjon["gyldig_fra"]
+    return valgt, gyldig_fra
 
 
 def _fra_custom(custom: Any) -> TrinnOppsett:
