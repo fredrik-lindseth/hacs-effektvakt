@@ -21,6 +21,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - Mens et valgt månedsmål er aktivt, regner kostnadssensoren kroner fra måltrinnet, og vakten forsøker ikke å holde et billigere trinn enn det du har valgt. <!--kort-->
 - Mangler mer enn fem minutter av timen måling, for eksempel etter en lang omstart eller når integrasjonen settes opp midt i en time, er rådene ukjente til en energiavlesning har dekket hullet eller timen er over. Før ga hullet for lave råd som så gyldige ut. <!--kort-->
 - Kapasitetstrinnene følger tariffene fra 1. desember 2026. Føie, KE Nett, Linea, Modalen Kraftlag, R-Nett og Romsdalsnett har nye priser, og Norgesnett henter prisene fra Glitre Nett etter sammenslåingen. <!--kort-->
+- Kapasitetstrinnene følger datoen tariffen gjelder fra. Har nettselskapet publisert neste tariff, bytter sensorene til den ved midnatt på datoen, uten omstart. Midnatt følger tidssonen Home Assistant er satt opp med. BKKs priser fra 1. januar 2027 er med, og fra da regnes risiko og kostnad mot dem. Et dashbord som står åpent over skiftet, viser de gamle prisene i kortet til siden lastes på nytt. Et valgt månedsmål som ikke finnes i den nye tariffen, regnes som ugyldig, og vakten bruker standardmålet. <!--kort-->
 
 ### Rettet
 
@@ -31,6 +32,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - En energimåler som et øyeblikk viser en lavere stand, gir ikke lenger en falsk dagsmaks når den er tilbake på riktig stand. Avlesninger som krever mer effekt enn en bolig kan trekke, brukes heller ikke. <!--kort-->
 - Risikonivået blir ikke lenger hengende høyt når den rå risikoen spretter mellom to lavere nivåer. <!--kort-->
 - En sen måleravlesning for månedens siste time kommer med i forrige måneds topp-3 også når første oppdatering etter midnatt kom før måleren. <!--kort-->
+- Diagnostikkfilen inneholder ikke lenger entitets-ID-er, navnet på oppsettet, navnene du har gitt lastene eller navn fra andre integrasjoner. Entitetene står som aliaser som `sensor.alias_1` og `switch.alias_4`, med samme alias overalt i filen, så den kan legges ved en sak som den er. Filen kan også lastes ned når oppsettet ikke er lastet, og øverste kapasitetstrinn gir ikke lenger ugyldig JSON. <!--kort-->
 
 ### Dokumentasjon
 
@@ -46,6 +48,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - Manifestet oppgir kategorien `energy.meters_monitoring`, og hassfest godtar det.
 - Testene mot nyeste Home Assistant går nå mot 2026.10.4 (pytest-homeassistant-custom-component 0.13.375), som krever Python 3.14.2 eller nyere.
 - Testene mot ekte Home Assistant feiler hvis integrasjonen bruker API som Home Assistant melder som utdatert, både på minimumsversjonen og den nyeste.
+- Generatoren tar med tariffer med senere startdato fra fri-nettleie under `kommende_tariffer`, og stopper på to tariffer med samme startdato eller en kommende tariff uten kW-trinn.
 
 ## [0.4.0] - 2026-10-09
 
