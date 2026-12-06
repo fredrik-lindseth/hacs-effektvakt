@@ -15,6 +15,11 @@ Kjøringen er pinnet til en commit i `_meta.commit` og en tariff-dato i
 `_meta.tariff_dato`, slik at `--check` gir samme svar i dag som om et år. Nye
 satser tas inn ved å flytte de to feltene og kjøre scriptet på nytt.
 
+Tariffen som gjelder på tariff-datoen blir feltene på toppnivå, slik de alltid
+har vært. Har nettselskapet publisert en tariff som starter senere, skrives den
+i tillegg under `kommende_tariffer` med sin `gyldig_fra`. Integrasjonen bytter
+til den ved midnatt på datoen, så neste års tariff kan slippes på forhånd.
+
 Bruk:
     python3 scripts/generer_dso_fra_fri_nettleie.py            # regenerer
     python3 scripts/generer_dso_fra_fri_nettleie.py --check    # feiler ved diff
@@ -30,6 +35,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import itertools
 import json
 import math
 import os
@@ -112,6 +118,26 @@ def aktiv_tariff(data: dict[str, Any], paa: date, kundegruppe: str = "husholdnin
     return None
 
 
+def kommende_tariffer(data: dict[str, Any], etter: date, kundegruppe: str = "husholdning") -> list[dict[str, Any]]:
+    """Tariffene for en kundegruppe som starter etter en dato, eldste først.
+
+    To tariffer med samme startdato er en feil i kilden: vi kan ikke vite
+    hvilken av dem nettselskapet fakturerer etter.
+    """
+    kommende = sorted(
+        (
+            tariff
+            for tariff in data.get("tariffer", [])
+            if kundegruppe in tariff.get("kundegrupper", []) and date.fromisoformat(tariff["gyldig_fra"]) > etter
+        ),
+        key=lambda tariff: date.fromisoformat(tariff["gyldig_fra"]),
+    )
+    for forrige, neste in itertools.pairwise(kommende):
+        if forrige["gyldig_fra"] == neste["gyldig_fra"]:
+            raise Kildefeil(f"to {kundegruppe}stariffer gyldig fra {neste['gyldig_fra']}")
+    return kommende
+
+
 def kr_mnd(aar_eks_mva: float, mva: float) -> float:
     """kr/år eks. mva til kr/mnd inkl. mva, slik dso.py lagrer det.
 
@@ -157,6 +183,14 @@ def terskel_inkludert(tariff: dict[str, Any]) -> bool:
     return verdi
 
 
+def _med_dato(regn: Any, tariff: dict[str, Any], *args: Any) -> Any:
+    """Kall `regn` på en kommende tariff, og si hvilken tariff som feilet."""
+    try:
+        return regn(tariff, *args)
+    except Kildefeil as feil:
+        raise Kildefeil(f"tariff fra {tariff['gyldig_fra']}: {feil}") from feil
+
+
 def _trinn_literal(kw: float) -> str:
     return 'float("inf")' if math.isinf(kw) else f"{kw}"
 
@@ -171,7 +205,8 @@ def generer(meta: dict[str, Any], rader: dict[str, dict[str, Any]]) -> str:
         '"""Kapasitetstrinn per nettselskap.',
         "",
         f"Satser fra {meta['kilde']} (CC-BY-4.0),",
-        f"commit {meta['commit']}, tariff gyldig {meta['tariff_dato']}.",
+        f"commit {meta['commit']}, tariff gyldig {meta['tariff_dato']}",
+        "og tariffene som er publisert med senere startdato.",
         "",
         "Nøkler, navn og prisområde kommer fra scripts/dso_kilder.json.",
         '"""',
@@ -179,6 +214,15 @@ def generer(meta: dict[str, Any], rader: dict[str, dict[str, Any]]) -> str:
         "from __future__ import annotations",
         "",
         "from typing import Final, NotRequired, TypedDict",
+        "",
+        "",
+        "class TariffVersjon(TypedDict):",
+        '    """En tariff som starter senere enn den som gjaldt da tabellen ble generert."""',
+        "",
+        "    gyldig_fra: str  # ISO-dato, fra og med midnatt lokal tid",
+        "    fastledd_metode: str",
+        "    terskel_inkludert: bool",
+        "    kapasitetstrinn: list[tuple[float, float]]",
         "",
         "",
         "class DSOInfo(TypedDict):",
@@ -192,6 +236,8 @@ def generer(meta: dict[str, Any], rader: dict[str, dict[str, Any]]) -> str:
         "    # True: et topp-3-snitt på nøyaktig terskelen hører til trinnet over.",
         "    terskel_inkludert: bool",
         "    kapasitetstrinn: list[tuple[float, float]]  # (kW-terskel, kr/mnd)",
+        "    # Feltene over gjelder fram til den første av disse, eldste først.",
+        "    kommende_tariffer: NotRequired[list[TariffVersjon]]",
         "",
         "",
         "KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {",
@@ -211,6 +257,19 @@ def generer(meta: dict[str, Any], rader: dict[str, dict[str, Any]]) -> str:
         for kw, pris in rad["kapasitetstrinn"]:
             linjer.append(f"            ({_trinn_literal(kw)}, {pris}),")
         linjer.append("        ],")
+        if rad.get("kommende_tariffer"):
+            linjer.append('        "kommende_tariffer": [')
+            for versjon in rad["kommende_tariffer"]:
+                linjer.append("            {")
+                linjer.append(f'                "gyldig_fra": "{versjon["gyldig_fra"]}",')
+                linjer.append(f'                "fastledd_metode": "{versjon["fastledd_metode"]}",')
+                linjer.append(f'                "terskel_inkludert": {versjon["terskel_inkludert"]},')
+                linjer.append('                "kapasitetstrinn": [')
+                for kw, pris in versjon["kapasitetstrinn"]:
+                    linjer.append(f"                    ({_trinn_literal(kw)}, {pris}),")
+                linjer.append("                ],")
+                linjer.append("            },")
+            linjer.append("        ],")
         linjer.append("    },")
     linjer.append("}")
     linjer.append("")
@@ -239,12 +298,24 @@ def bygg_rader(
         try:
             trinn = trinn_fra_tariff(tariff, float(kilde["mva"]))
             inkludert = terskel_inkludert(tariff)
+            kommende = [
+                {
+                    "gyldig_fra": str(senere["gyldig_fra"]),
+                    "fastledd_metode": str((senere.get("fastledd") or {}).get("metode", "")),
+                    "terskel_inkludert": _med_dato(terskel_inkludert, senere),
+                    "kapasitetstrinn": _med_dato(trinn_fra_tariff, senere, float(kilde["mva"])),
+                }
+                for senere in kommende_tariffer(data, paa)
+            ]
         except Kildefeil as feil:
             utelatt.append(f"{nokkel}: {feil}")
             continue
         metode = str((tariff.get("fastledd") or {}).get("metode", ""))
         if metode != NVE_METODE:
             ikke_nve.append(f"{nokkel} ({metode})")
+        for versjon in kommende:
+            if versjon["fastledd_metode"] != NVE_METODE:
+                ikke_nve.append(f"{nokkel} fra {versjon['gyldig_fra']} ({versjon['fastledd_metode']})")
         rader[nokkel] = {
             "navn": kilde["navn"],
             "prisomrade": kilde["prisomrade"],
@@ -252,6 +323,8 @@ def bygg_rader(
             "fastledd_metode": metode,
             "terskel_inkludert": inkludert,
         }
+        if kommende:
+            rader[nokkel]["kommende_tariffer"] = kommende
         if "kjent_fastledd_maks_kw" in kilde:
             rader[nokkel]["kjent_fastledd_maks_kw"] = float(kilde["kjent_fastledd_maks_kw"])
         if "kjent_fastledd_maks_kw_inkludert" in kilde:

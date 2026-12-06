@@ -154,11 +154,10 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
         self._lastprofiler = Lastprofiler()
         self.profilhistorikk: Profilhistorikk | None = None
 
-        self.trinn_oppsett = les_trinn(
-            dso_id=entry.data.get(CONF_DSO),
-            custom=entry.data.get(CONF_KAPASITETSTRINN_CUSTOM),
-        )
-        self.kapasitetstrinn: list[tuple[float, float]] = self.trinn_oppsett.trinn
+        self.trinn_oppsett: TrinnOppsett
+        self.kapasitetstrinn: list[tuple[float, float]]
+        self._trinn_dato: date | None = None
+        self._velg_trinn(dt_util_now().date())
         _logg_trinnproblemer(self.trinn_oppsett)
 
         # Mutable state
@@ -174,6 +173,36 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
         self._kuttsporing: dict[str, KuttSporing] = {}
         self._store = Store(hass, STORAGE_VERSION, f"{DOMAIN}_{entry.entry_id}")
         self._store_loaded = False
+
+    def _velg_trinn(self, dato: date) -> None:
+        """Slaa opp trinn-tabellen som gjelder paa den lokale kalenderdagen `dato`.
+
+        Nettselskapene bytter tariff ved midnatt paa gyldighetsdatoen, som
+        regel 1. januar, mens Home Assistant kjoerer. Leste vi tabellen bare
+        ved oppstart, ville vakten regnet mot fjoraarets trinn til neste
+        omstart. Sensorene, diagnostikken og websocket-kommandoen for skiven
+        leser feltene her, saa de foelger med i samme tick.
+        """
+        if dato == self._trinn_dato:
+            return
+        ny = les_trinn(
+            dso_id=self.entry.data.get(CONF_DSO),
+            custom=self.entry.data.get(CONF_KAPASITETSTRINN_CUSTOM),
+            paa=dato,
+        )
+        if self._trinn_dato is not None and ny.gyldig_fra != self.trinn_oppsett.gyldig_fra:
+            _LOGGER.info("Ny tariff for «%s» gjelder fra %s.", ny.dso_noekkel, ny.gyldig_fra)
+            if ny.metode_ikke_stoettet:
+                _LOGGER.warning(
+                    "Tariffen for «%s» fra %s avregner kapasitetsleddet med %s, som Effektvakt ikke "
+                    "stoetter. Risiko og kostnad er ukjent til tariffen er avklart.",
+                    ny.dso_noekkel,
+                    ny.gyldig_fra,
+                    ny.fastledd_metode,
+                )
+        self._trinn_dato = dato
+        self.trinn_oppsett = ny
+        self.kapasitetstrinn = ny.trinn
 
     @property
     def _daily_max_kw(self) -> dict[date, float]:
@@ -249,6 +278,10 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
         # retter den siste timen i måneden skal telle med i topp-3-en som
         # arkiveres, ikke lande i den ferske måneden.
         self._regnskap.handle_month_rollover(now=now)
+        # Trinnene velges etter datoen timen vi står i hører til. Timen som
+        # nettopp ble avsluttet er alt låst inn som dagsmaks i sin egen måned,
+        # og topp-3 og gulvet er kW, ikke trinn, så de tåler nye grenser.
+        self._velg_trinn(now.date())
 
         avlesninger = self._les_laster()
         tilgjengelig_kutt_kw = compute_tilgjengelig_kutt_kw(avlesninger)

@@ -20,9 +20,11 @@ Standardmålet er billigste trinn måneden fortsatt kan ende på, med forrige m�
 
 Mangler mer enn fem minutter av timen måling, for eksempel etter førstegangsoppsett midt i en time eller en lengre omstart, blir rådene ukjente til en energiavlesning har dekket hullet eller timen er over. Uten energimåler varer det ut timen. Se [målehull](beregninger.md#målehull-i-timen).
 
-## DSO-data er statisk
+## Tariffene er de som var publisert da versjonen ble laget
 
-Innebygde tariffer følger versjonen av [fri-nettleie](https://github.com/kraftsystemet/fri-nettleie) som repoet har hentet. Nye priser krever oppdatering; egendefinerte trinn må du vedlikeholde selv. Se [tariffgrunnlaget](dso.md).
+Innebygde tariffer følger versjonen av [fri-nettleie](https://github.com/kraftsystemet/fri-nettleie) som repoet har hentet. En tariff som var publisert med senere startdato, slår inn av seg selv ved midnatt på datoen. Priser nettselskapet publiserer etterpå, krever en ny versjon av Effektvakt; egendefinerte trinn må du vedlikeholde selv. Se [tariffgrunnlaget](dso.md#tariffer-med-senere-startdato).
+
+Et dashbord som står åpent over skiftet, viser trinnbåndet på skiven med de gamle prisene til siden lastes på nytt. Sensorene bytter med en gang.
 
 ## HA-restart mister hysterese-pending-state
 

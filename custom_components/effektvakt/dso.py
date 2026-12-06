@@ -5,7 +5,8 @@
 """Kapasitetstrinn per nettselskap.
 
 Satser fra https://github.com/kraftsystemet/fri-nettleie (CC-BY-4.0),
-commit 42d18e8dc4bda4c38faf2ecff1ba6129c7712363, tariff gyldig 2026-12-01.
+commit 42d18e8dc4bda4c38faf2ecff1ba6129c7712363, tariff gyldig 2026-12-01
+og tariffene som er publisert med senere startdato.
 
 Nøkler, navn og prisområde kommer fra scripts/dso_kilder.json.
 """
@@ -13,6 +14,15 @@ Nøkler, navn og prisområde kommer fra scripts/dso_kilder.json.
 from __future__ import annotations
 
 from typing import Final, NotRequired, TypedDict
+
+
+class TariffVersjon(TypedDict):
+    """En tariff som starter senere enn den som gjaldt da tabellen ble generert."""
+
+    gyldig_fra: str  # ISO-dato, fra og med midnatt lokal tid
+    fastledd_metode: str
+    terskel_inkludert: bool
+    kapasitetstrinn: list[tuple[float, float]]
 
 
 class DSOInfo(TypedDict):
@@ -26,6 +36,8 @@ class DSOInfo(TypedDict):
     # True: et topp-3-snitt på nøyaktig terskelen hører til trinnet over.
     terskel_inkludert: bool
     kapasitetstrinn: list[tuple[float, float]]  # (kW-terskel, kr/mnd)
+    # Feltene over gjelder fram til den første av disse, eldste først.
+    kommende_tariffer: NotRequired[list[TariffVersjon]]
 
 
 KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
@@ -158,6 +170,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (75.0, 2650.0),
             (100.0, 3500.0),
             (float("inf"), 6900.0),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 200.0),
+                    (5.0, 325.0),
+                    (10.0, 550.0),
+                    (15.0, 1000.0),
+                    (20.0, 1350.0),
+                    (25.0, 1700.0),
+                    (50.0, 2050.0),
+                    (75.0, 3975.0),
+                    (100.0, 5950.0),
+                    (float("inf"), 9000.0),
+                ],
+            },
         ],
     },
     "bomlo_kraftnett": {
