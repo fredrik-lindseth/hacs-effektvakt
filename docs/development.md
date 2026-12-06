@@ -1,5 +1,22 @@
 # Utvikling
 
+## Misjon og avgrensning
+
+Effektvakt hjelper brukeren å holde nettuttaket innenfor et valgt kapasitetstrinn og unngå unødvendig høyt kapasitetsledd. Oppgaven er å regne ut hva timen tåler, gi pålitelige råd og håndtere egne lastkutt med trygg gjeninnkobling. Kapasitetsvakten fungerer uten elbil, lader, solceller, batteri eller kuttbare laster.
+
+| Effektvakt eier | Andre systemer eier |
+| --- | --- |
+| Timeregnskap, dagsmaks, topp-3 og tariffens terskler. | Ladeøkter, ønsket batterinivå og avreisetid. |
+| Månedsmål, projeksjon, margin, risiko og kapasitetskostnad. | Spotprisplanlegging, strømavregning, avgifter og støtteordninger. |
+| Målt tilgjengelig kutt og tydelig merkede lastanslag for kapasitetsråd. | Soloverskuddsstyring, batteridisponering og V2H. |
+| Hysterese, watchdog og vedvarende ansvar for egne lastkutt. | Beredskapsreserve, øydrift, nettfrakobling og elektriske vern. |
+
+Andre styringer kan bruke kapasitetsrådene gjennom dokumenterte HA-entiteter. De bestemmer når og hvordan lasten kjøres ut fra egne behov. Rådene beskriver tariffens timegjennomsnitt og effektendring resten av timen; de erstatter ikke momentan strøm- eller fasebegrensning. Bruk eksisterende attributter før et nytt grensesnitt innføres. [Sensorer og attributter](sensorer.md) beskriver enheter og betydning.
+
+Styring krever gyldig grunnlag; `unknown` og `null` betyr ukjent. To styringer skal ikke samtidig eie samme aktuator. Bruk av kapasitetsrådene må bevare lastvernets eierskap, frister, minste påtid og gjeninnkobling. Solproduksjon som allerede inngår i nettmålingen trekkes ikke fra igjen. Flyttet forbruk er ikke i seg selv spart energi eller dokumentert kostnadsbesparelse.
+
+En ny funksjon må bidra direkte til bedre kapasitetsberegning, råd eller håndtering av egne lastkutt. Funksjoner med egne mål, som å fylle et bilbatteri før avreise eller holde en beredskapsreserve, hører til en separat styring som kan bruke Effektvakts råd. Leverandørprotokoller og en generell energiplanlegger inngår ikke i Effektvakt.
+
 ## Repo-struktur
 
 | Område | Ansvar |

@@ -10,20 +10,30 @@ Endringer i datamodell og lagringsformat krever en testet migrering.
 
 ## Ansvarsområde
 
-Effektvakt hjelper brukeren å redusere strømforbruk og kostnader gjennom
-varsling, planlegging og styring av laster. Kapasitetsovervåking er grunnlaget
-for dagens funksjoner. Eventuell prisplanlegging hører hjemme her og må ta
-hensyn til kapasitet, komfort, lastens behov og frister.
+Misjonen er å hjelpe brukeren å holde nettuttaket innenfor et valgt
+kapasitetstrinn og unngå unødvendig høyt kapasitetsledd. Gjør én ting godt:
+regn ut hva timen tåler, gi pålitelige råd og håndter egne lastkutt med
+trygg gjeninnkobling.
 
-Nord Pool kan levere markedspriser. Strømkalkulator kan levere beregnede
-kostnader med norsk nettleie, avgifter og støtteordninger. Ikke kopier
-Strømkalkulators avregnings- og støtteregler inn i Effektvakt; hold et
-eventuelt samarbeid valgfritt og bruk tydelig merkede prisforutsetninger.
+Effektvakt eier timeregnskap, tariffens terskelmodell, månedsmål, risiko,
+kapasitetskostnad og vurdering av tilgjengelig kutt. Hysterese, watchdog og
+lastvern er del av denne oppgaven. Manglende grunnlag gir ukjent råd.
 
-Skill mellom spart energi (kWh), spart energikostnad (kr) og unngått
-kapasitetsledd (kr). Flytting av forbruk til rimeligere intervaller sparer
-ikke nødvendigvis energi. Planlegging må bevare hysterese, watchdog og
-reglene for gjeninnkobling av lastene.
+Ladeøkter, avreisetid, spotprisplanlegging, soloverskuddsstyring,
+batteridisponering, V2H og beredskap ligger utenfor ansvarsområdet.
+Effektvakt skal heller ikke beregne strømavregning, avgifter eller
+støtteordninger, eller overta elektriske vern og nettfrakobling.
+
+Andre styringer kan bruke Effektvakts kapasitetsråd gjennom dokumenterte
+HA-entiteter. De eier lastens behov, tidsplan og aktuatorstyring; to
+styringer skal ikke samtidig eie samme last. Et tariffbudsjett er ikke
+en momentan strøm- eller fasegrense. Bevar eksisterende oppsett,
+entitets-ID-er og lastvernets kontrakt.
+
+Kapasitetsvakten skal fungere uten elbil, lader, solceller, batteri eller
+kuttbare laster. Skill mellom spart energi, spart energikostnad og unngått
+kapasitetsledd. Full avgrensning og regelen for nye funksjoner står i
+[utviklerguiden](docs/development.md#misjon-og-avgrensning).
 
 Private arbeidsnotater og intern oppgavesporing skal ikke inn i offentlige
 filer, tester eller commit-meldinger.
