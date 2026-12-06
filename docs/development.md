@@ -164,4 +164,10 @@ Blueprintenes grensesnitt til vedvarende lastvern. Originaltilstand, eier, frist
 
 ## Diagnostics
 
-Last ned fra **Settings → Devices & Services → Effektvakt → Download diagnostics**. Filen inneholder oppsett, entitets-ID-er, coordinator-data, historikkgrunnlag, hysterese, tariff og lastvernets eierskap/frister. Les gjennom før deling.
+Last ned fra **Settings → Devices & Services → Effektvakt → Download diagnostics**. Filen er laget for å kunne legges ved en offentlig sak som den er.
+
+Den inneholder valgene i oppsettet, lastene med terskel og profil, coordinator-data, hysterese, kapasitetstrinn og lastvernets aktive kutt og frister. Entitets-ID-er og entry-tittelen står som aliaser som er stabile innenfor én nedlasting: `sensor.alias_1`, `switch.alias_3`, `automation.alias_5` og `tittel_1`. Samme entitet har samme alias i alle seksjonene, og domenet beholdes, så man ser at bryteren lastvernet holder er den samme som lasten i oppsettet. Lastene heter `last_1`, `last_2` i den rekkefølgen de står i oppsettet, og `last_alias` på en rad sier hvilken last den gjelder.
+
+Navnene brukeren har gitt lastene, friendly_name fra andre integrasjoner, meldingsteksten fra siste feil og ukjente felt i `entry.data` og `entry.options` er ikke med. Listen `utelatt_med_vilje` i filen sier det samme.
+
+`diagnostics.py` bygger alt fra tillatelseslister, både på nøklene og på strengverdiene. En streng som ikke er et kjent ord eller en ISO-dato, blir `<tekst utelatt>`. Får coordinatoren, en last eller lastvernet et nytt felt, feller `tests/test_diagnostics.py` til feltet er tatt med eller utelatt med en begrunnelse. Endrer du feltsettet, bump `DIAGNOSTICS_SCHEMA_VERSION` og legg det nye fingeravtrykket inn i testen. `tests_ha/test_diagnostics.py` laster ned filen gjennom HAs eget endepunkt med personnavn og målepunkt-ID i entitets-ID-er, tittel, lastnavn og enhetsnavn, og feller hvis noe av det står i filen.
