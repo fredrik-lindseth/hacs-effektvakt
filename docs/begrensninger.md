@@ -24,7 +24,7 @@ Mangler mer enn fem minutter av timen måling, for eksempel etter førstegangsop
 
 Innebygde tariffer følger versjonen av [fri-nettleie](https://github.com/kraftsystemet/fri-nettleie) som repoet har hentet. En tariff som var publisert med senere startdato, slår inn av seg selv ved midnatt på datoen. Priser nettselskapet publiserer etterpå, krever en ny versjon av Effektvakt; egendefinerte trinn må du vedlikeholde selv. Se [tariffgrunnlaget](dso.md#tariffer-med-senere-startdato).
 
-Et dashbord som står åpent over skiftet, viser trinnbåndet på skiven med de gamle prisene til siden lastes på nytt. Sensorene bytter med en gang.
+Et dashbord som står åpent over skiftet, viser trinnbåndet på skiven og trinnprisene i teksten under med de gamle prisene til siden lastes på nytt. Beløpet for hoppet til neste trinn kommer fra sensoren og er alt regnet med den nye tariffen, så de to stemmer ikke med hverandre før da. Sensorene bytter med en gang.
 
 ## HA-restart mister hysterese-pending-state
 
