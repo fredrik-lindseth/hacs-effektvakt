@@ -196,6 +196,7 @@ feil som overlevde fordi testene kodet inn samme antakelse som koden.
 | `custom_components/effektvakt/lastvern.py` | Vedvarende eierskap, fristslipp, minste påtid og retry for lastkutt-blueprintene |
 | `custom_components/effektvakt/services.py`   | `set_safety_buffer` og `reset_topp_3`, med skjema                                          |
 | `custom_components/effektvakt/reparasjoner.py` | Meldingene i Reparasjoner, og sletting av dem når oppsettet fjernes                      |
+| `custom_components/effektvakt/sensorvakt.py` | Sier fra når effekt- eller energisensoren ikke finnes lenger                               |
 | `custom_components/effektvakt/laster.py`     | Kuttbare laster fra config entry, `compute_tilgjengelig_kutt_kw` og migreringen fra strategi |
 | `custom_components/effektvakt/const.py`      | Risiko-nivåer og rangering, tick-intervaller, watchdog-terskler, legacy-mapping, klamper   |
 | `custom_components/effektvakt/config_flow.py`| Config flow og options flow, validering av effekt- og energisensor                         |

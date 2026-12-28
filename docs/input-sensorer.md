@@ -37,6 +37,10 @@ En manuell [lastprofil](lastprofiler.md) kan brukes uten effektsensor til planle
 
 Oppsettet kontrollerer at sensoren finnes, har godkjent enhet og viser et endelig tall. Ugyldig sensor blokkerer lagring; et peak/max/average-navn gir advarsel.
 
+## Når en sensor forsvinner
+
+Slettes effekt- eller energisensoren, eller får den en ny entitets-ID, kommer det en melding i Reparasjoner etter fem minutter. Meldingen sier hva du kan gjøre, og forsvinner når sensoren er tilbake. En sensor som finnes, men er `unavailable` eller `unknown`, gir ingen melding.
+
 ## Solceller
 
 Effektsensoren skal vise uttak fra nettet etter egenproduksjon, ikke husets bruttoforbruk. Er produksjonen allerede med i nettmålingen, skal den ikke trekkes fra igjen. Bruk en egen kumulativ importenergiteller for energiavstemmingen; en nettoteller som synker ved eksport passer ikke som `total_increasing`. Eksport på et annet tidspunkt opphever ikke månedens importtopper. Se [FAQ](faq.md#påvirker-solceller-dette).

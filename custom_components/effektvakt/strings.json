@@ -164,6 +164,14 @@
     }
   },
   "issues": {
+    "effektsensor_borte": {
+      "title": "Effektvakt finner ikke effektsensoren",
+      "description": "Oppsettet bruker {entity_id}, som ikke finnes i Home Assistant lenger. Den er slettet eller har fått en ny entitets-ID. Uten den er alle råd ukjente, og Effektvakt anbefaler ingen kutt.\n\nFinnes sensoren under et nytt navn, åpner du den og endrer entitets-ID-en tilbake til {entity_id}. Da beholder du månedens topper. Skal du bruke en annen sensor, må du slette Effektvakt-oppsettet og legge det inn på nytt, og da begynner registreringen av månedens topper på nytt.\n\nMeldingen forsvinner når sensoren er tilbake."
+    },
+    "energisensor_borte": {
+      "title": "Effektvakt finner ikke energisensoren",
+      "description": "Oppsettet bruker {entity_id}, som ikke finnes i Home Assistant lenger. Den er slettet eller har fått en ny entitets-ID. Effektvakt regner videre fra effektsensoren, men anslagene blir mindre nøyaktige, og hull i målingen blir ikke fylt.\n\nFinnes sensoren under et nytt navn, åpner du den og endrer entitets-ID-en tilbake til {entity_id}. Da beholder du månedens topper. Skal du bruke en annen sensor, må du slette Effektvakt-oppsettet og legge det inn på nytt, og da begynner registreringen av månedens topper på nytt.\n\nMeldingen forsvinner når sensoren er tilbake."
+    },
     "mangler_topptrinn": {
       "title": "Egendefinerte kapasitetstrinn mangler et øverste trinn",
       "description": "Det høyeste trinnet ditt slutter på {hoyeste_kw} kW. Effektvakt vet ikke hva et forbruk over det koster, og melder god margin uansett hvor høyt det går. Skriv øverste trinn med null som terskel, for eksempel [[2, 155], [5, 250], [null, 415]], så gjelder det uten øvre grense. Trinnene endres ved å fjerne oppsettet og legge det inn på nytt."

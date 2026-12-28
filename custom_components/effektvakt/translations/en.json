@@ -164,6 +164,14 @@
     }
   },
   "issues": {
+    "effektsensor_borte": {
+      "title": "Effektvakt cannot find the power sensor",
+      "description": "The configuration uses {entity_id}, which no longer exists in Home Assistant. It has been deleted or given a new entity ID. Without it all advice is unknown, and Effektvakt recommends no load cuts.\n\nIf the sensor exists under a new name, open it and change the entity ID back to {entity_id}. This keeps the peaks recorded this month. To use a different sensor, delete the Effektvakt configuration and add it again; recording of this month's peaks then starts over.\n\nThis message disappears when the sensor is back."
+    },
+    "energisensor_borte": {
+      "title": "Effektvakt cannot find the energy sensor",
+      "description": "The configuration uses {entity_id}, which no longer exists in Home Assistant. It has been deleted or given a new entity ID. Effektvakt keeps calculating from the power sensor, but the estimates are less accurate and gaps in the measurements are not filled.\n\nIf the sensor exists under a new name, open it and change the entity ID back to {entity_id}. This keeps the peaks recorded this month. To use a different sensor, delete the Effektvakt configuration and add it again; recording of this month's peaks then starts over.\n\nThis message disappears when the sensor is back."
+    },
     "mangler_topptrinn": {
       "title": "Custom capacity tiers have no top tier",
       "description": "Your highest tier ends at {hoyeste_kw} kW. Effektvakt has no idea what consumption above that costs, and reports good margin no matter how high it goes. Write the top tier with null as the threshold, for example [[2, 155], [5, 250], [null, 415]], to make it unbounded. Tiers are changed by removing the configuration and adding it again."

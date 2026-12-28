@@ -26,7 +26,8 @@ En ny funksjon må bidra direkte til bedre kapasitetsberegning, råd eller hånd
 | `modell.py`, `timeregnskap.py`, `hysterese.py` | Terskler, timeregnskap og risiko uten HA-import. |
 | `laster.py`, `lastprofil.py`, `profilestimat.py`, `lastprofiler.py` | Lastbidrag og profilanalyse. |
 | `profilhistorikk.py`, `lastvern.py` | Recorder-adapter og vedvarende kuttansvar. |
-| `services.py`, `reparasjoner.py` | Tjenestene for sikkerhetsmargin og topp-3, og meldingene i Reparasjoner. |
+| `services.py` | Tjenestene for sikkerhetsmargin og topp-3. |
+| `reparasjoner.py`, `sensorvakt.py` | Meldingene i Reparasjoner, også når en sensor er borte. |
 | `sensor.py`, `binary_sensor.py`, `switch.py` | Entiteter og attributter. |
 | `dso.py`, `oppsett.py`, `tid.py` | Tariffer, validering og faktisk tid. |
 | `faceplate.py`, `frontend.py`, `www/` | SVG-skive, HA-registrering og kort. |

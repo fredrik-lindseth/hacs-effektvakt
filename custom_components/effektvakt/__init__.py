@@ -25,6 +25,7 @@ from .reparasjoner import (
     sett_repair,
     slett_repairs,
 )
+from .sensorvakt import Sensorvakt
 from .services import async_setup_services
 
 if TYPE_CHECKING:
@@ -191,6 +192,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    Sensorvakt(hass, entry).start()
 
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
 

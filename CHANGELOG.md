@@ -12,6 +12,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - Valgfrie lastprofiler fra siste ukes historikk eller manuell nominell effekt og arbeidssyklus. En ny sensor viser estimert kuttenergi resten av timen; målt tilgjengelig kutt beholder kW. Profilgrunnlaget vises per last. Du kan velge å bruke det i kuttvurderingen for målte aktive laster; manuelle profiler uten måling gir bare planleggingsanslag. [Lastprofiler](docs/lastprofiler.md). <!--kort-->
 - Verktøy for å hente effekthistorikk fra Home Assistant, analysere lastenes målte påandel, effekt og sykluslengder og simulere lastkutt med utsatt forbruk som må inn igjen. De kjøres lokalt fra repoet og endrer ikke styringen i Home Assistant. [Eksport og analyse](docs/lastprofiler.md#eksporter-historikken-fra-home-assistant) og [sparepotensial og forutsetninger](docs/sparepotensial.md).
 - Historikkprofilene hentes fra recorder i bakgrunnen ved oppstart og hver time. Egne utkoblinger holdes utenfor læringen, også etter omstart. Profilene viser målevindu, datadekning og antall støttende sykluser; manglende historikk gir ukjent anslag.
+- Er effekt- eller energisensoren slettet eller har fått ny entitets-ID, får du beskjed i Reparasjoner med hva du kan gjøre. Før ble rådene bare ukjente. Meldingen kommer når sensoren har vært borte i fem minutter, og forsvinner når den er tilbake. [Når en sensor forsvinner](docs/input-sensorer.md#når-en-sensor-forsvinner).
 
 ### Endret
 

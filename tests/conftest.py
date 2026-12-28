@@ -46,6 +46,7 @@ _helpers_mod = MagicMock()
 sys.modules["homeassistant.helpers"] = _helpers_mod
 sys.modules["homeassistant.helpers.device_registry"] = MagicMock()
 sys.modules["homeassistant.helpers.event"] = MagicMock()
+sys.modules["homeassistant.helpers.start"] = MagicMock()
 sys.modules["homeassistant.helpers.storage"] = MagicMock()
 
 # entity_registry og issue_registry hentes som `from homeassistant.helpers import

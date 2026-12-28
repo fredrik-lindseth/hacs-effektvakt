@@ -20,7 +20,15 @@ if TYPE_CHECKING:
 ISSUE_UKJENT_DSO = "ukjent_dso"
 ISSUE_MANGLER_TOPPTRINN = "mangler_topptrinn"
 ISSUE_FASTLEDD_METODE = "fastledd_metode_ikke_stoettet"
-ALLE_ISSUES: tuple[str, ...] = (ISSUE_UKJENT_DSO, ISSUE_MANGLER_TOPPTRINN, ISSUE_FASTLEDD_METODE)
+ISSUE_EFFEKTSENSOR_BORTE = "effektsensor_borte"
+ISSUE_ENERGISENSOR_BORTE = "energisensor_borte"
+ALLE_ISSUES: tuple[str, ...] = (
+    ISSUE_UKJENT_DSO,
+    ISSUE_MANGLER_TOPPTRINN,
+    ISSUE_FASTLEDD_METODE,
+    ISSUE_EFFEKTSENSOR_BORTE,
+    ISSUE_ENERGISENSOR_BORTE,
+)
 
 
 def _knytt_til_oppsettet(entry: ConfigEntry) -> dict[str, Any]:
