@@ -2,7 +2,7 @@
 
 ## Verifiser en release
 
-HACS installerer `effektvakt.zip` fra releasen. En artifact-attestasjon binder ZIP-en til repo, kildecommit og workflow. Last ned filen fra [siste release](https://github.com/fredrik-lindseth/hacs-effektvakt/releases/latest) og kontroller med GitHub CLI:
+Marketplace, eller HACS før Home Assistant 2026.11, installerer `effektvakt.zip` fra releasen. En artifact-attestasjon binder ZIP-en til repo, kildecommit og workflow. Last ned filen fra [siste release](https://github.com/fredrik-lindseth/hacs-effektvakt/releases/latest) og kontroller med GitHub CLI:
 
 ```bash
 gh attestation verify effektvakt.zip --repo fredrik-lindseth/hacs-effektvakt

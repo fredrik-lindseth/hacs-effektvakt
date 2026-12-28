@@ -2,7 +2,7 @@
 
 Endringene i Effektvakt står her, både det brukeren merker og, under «Vedlikehold», det som bare angår utvikling og testing. Formatet er [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), og versjonene følger [SemVer](https://semver.org/).
 
-Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten, altså teksten HACS viser i oppdateringspanelet inne i Home Assistant. Resten står bare her. Overskriften får utgivelsesdatoen sin den dagen versjonen faktisk går ut; fram til da sier den «Ikke sluppet», og release-flyten nekter å slippe en versjon uten dato.
+Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten, altså teksten brukeren ser når oppdateringen åpnes i Home Assistant. Resten står bare her. Overskriften får utgivelsesdatoen sin den dagen versjonen faktisk går ut; fram til da sier den «Ikke sluppet», og release-flyten nekter å slippe en versjon uten dato.
 
 ## [0.5.0] - Ikke sluppet
 
@@ -22,6 +22,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - Mangler mer enn fem minutter av timen måling, for eksempel etter en lang omstart eller når integrasjonen settes opp midt i en time, er rådene ukjente til en energiavlesning har dekket hullet eller timen er over. Før ga hullet for lave råd som så gyldige ut. <!--kort-->
 - Kapasitetstrinnene følger tariffene fra 1. desember 2026. Føie, KE Nett, Linea, Modalen Kraftlag, R-Nett og Romsdalsnett har nye priser, og Norgesnett henter prisene fra Glitre Nett etter sammenslåingen. <!--kort-->
 - Kapasitetstrinnene følger datoen tariffen gjelder fra. Har nettselskapet publisert neste tariff, bytter sensorene til den ved midnatt på datoen, uten omstart. Midnatt følger tidssonen Home Assistant er satt opp med. BKKs priser fra 1. januar 2027 er med, og fra da regnes risiko og kostnad mot dem. Et dashbord som står åpent over skiftet, viser de gamle prisene i kortet til siden lastes på nytt. Et valgt månedsmål som ikke finnes i den nye tariffen, regnes som ugyldig, og vakten bruker standardmålet.
+- Hvert felt i oppsettet og under Konfigurer har fått en egen hjelpetekst på norsk og engelsk. Den sier hva feltet betyr, hva som er vanlig å velge, og hva som skjer om det står tomt.
 
 ### Rettet
 
@@ -36,6 +37,8 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 
 ### Dokumentasjon
 
+- README beskriver installasjon fra Marketplace, med HACS for Home Assistant eldre enn 2026.11.
+- Ny veiledning for [feilsøking](docs/feilsoking.md), blant annet når alle rådene er ukjente, og for hvordan du [fjerner Effektvakt](docs/fjerning.md) uten at en kuttet last blir stående av.
 - README lenker til riktig adresse for Strømkalkulator. Sensoroversikten forklarer at «Margin til neste trinn» betyr noe annet her enn i Strømkalkulator, og hvorfor topp-3-snittet de første dagene er lavere enn Strømkalkulators.
 - Dashbordeksemplet viser månedsmål og profilanslag, håndterer valgfrie sensorer og skiller manglende grunnlag fra øverste kapasitetstrinn. Blueprint-guiden presiserer aktivering og hovedbryter.
 - Veiledningene er forkortet, med bevarte formler, sensorattributter, blueprint-eksempler og styringsgrenser. Utviklerguiden, PR-malen og kortets ressursbeskrivelse følger dagens test- og registreringsflyt.
@@ -46,7 +49,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 
 - Kapasitetstrinnene er hentet fra fri-nettleie på commit 42d18e8 med tariffdato 1. desember 2026, og generatoren tar med `terskel_inkludert` per nettselskap.
 - Manifestet oppgir kategorien `energy.meters_monitoring`, og hassfest godtar det.
-- Testene mot nyeste Home Assistant går nå mot 2026.10.4 (pytest-homeassistant-custom-component 0.13.375), som krever Python 3.14.2 eller nyere.
+- Testene mot nyeste Home Assistant går nå mot 2026.12.4 med Home Assistants egen testpakke, pytest-homeassistant, og krever Python 3.14.2 eller nyere. Minimumsversjonen testes fortsatt med pytest-homeassistant-custom-component.
 - Testene mot ekte Home Assistant feiler hvis integrasjonen bruker API som Home Assistant melder som utdatert, både på minimumsversjonen og den nyeste.
 - Generatoren tar med tariffer med senere startdato fra fri-nettleie under `kommende_tariffer`, og stopper på to tariffer med samme startdato eller en kommende tariff uten kW-trinn.
 

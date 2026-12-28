@@ -48,10 +48,13 @@ ha-minimum = [
     # minimum-grenen skal la seg løse.
     "aiohasupervisor==0.2.2b5",
 ]
-# Current = nyeste HA vi har sett på. Låst eksplisitt, aldri flytende:
-# 0.13.375 pinner homeassistant==2026.10.4, som krever Python 3.14.2 eller nyere.
+# Current = nyeste HA vi har sett på. Låst eksplisitt, aldri flytende.
+# pytest-homeassistant er Home Assistants egen testpakke, med samme
+# versjonsnummer som HA-en den pinner. Den finnes ikke for 2025.1, så minimum
+# blir på den gamle. De to gir de samme fixturene og kan ikke stå i samme miljø;
+# tests_ha/testpakke.py importerer fra den som er installert.
 ha-current = [
-    "pytest-homeassistant-custom-component==0.13.375",
+    "pytest-homeassistant==2026.12.4",
 ]
 
 [tool.uv]

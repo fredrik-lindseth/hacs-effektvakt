@@ -2,13 +2,15 @@
 
 [Norsk](README.md) · English
 
+<!-- ha-marketplace:exclude-start -->
 <p align="center">
-  <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS"></a>
+  <a href="https://www.home-assistant.io/integrations/marketplace/"><img src="https://img.shields.io/badge/Marketplace-Add_from_link-41BDF5.svg" alt="Marketplace: Add from link"></a>
   <a href="https://github.com/fredrik-lindseth/hacs-effektvakt/releases/latest"><img src="https://img.shields.io/github/v/release/fredrik-lindseth/hacs-effektvakt" alt="Release"></a>
   <a href="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/ci.yml"><img src="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/validate.yml"><img src="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/validate.yml/badge.svg" alt="HACS Validation"></a>
   <a href="https://app.codecov.io/gh/fredrik-lindseth/hacs-effektvakt"><img src="https://codecov.io/gh/fredrik-lindseth/hacs-effektvakt/branch/main/graph/badge.svg" alt="Codecov"></a>
 </p>
+<!-- ha-marketplace:exclude-end -->
 
 Effektvakt projects your average consumption for the current hour and warns when it could push you into a more expensive grid capacity tier. It is a Home Assistant integration for electricity customers in Norway.
 
@@ -38,21 +40,31 @@ Setup, sensors and the card support Norwegian and English. Detailed guides are i
 
 Requires Home Assistant 2025.1.0 or newer.
 
-### HACS
+<!-- ha-marketplace:exclude-start -->
+### From the Marketplace
 
-Open Effektvakt in HACS with the button. If the repository has not been added yet, follow the steps below.
+Effektvakt is not in the Marketplace catalog, so you add it with a link. This requires the Marketplace to be connected to your GitHub account. Without that connection, you do not get updates either.
 
-[![Open Effektvakt in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=fredrik-lindseth&repository=hacs-effektvakt&category=integration)
+[![Open Effektvakt in the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=fredrik-lindseth&repository=hacs-effektvakt&category=integration)
 
-1. In HACS, open the menu and choose **Custom repositories**.
-2. Add `https://github.com/fredrik-lindseth/hacs-effektvakt` with type **Integration**.
-3. Download **Effektvakt** and restart Home Assistant.
+1. Use the button, or go to **Settings → Marketplace**, select **Add from link** and paste `https://github.com/fredrik-lindseth/hacs-effektvakt`.
+2. Connect GitHub if the Marketplace asks for it.
+3. Select **Install** on the Effektvakt page and restart Home Assistant.
+
+If your Home Assistant is older than 2026.11, use [HACS](https://www.hacs.xyz/). The same button works there, or you can add the address under **Custom repositories** with type **Integration**.
 
 ### Manual installation
 
 Download `effektvakt.zip` from the [latest release](https://github.com/fredrik-lindseth/hacs-effektvakt/releases/latest) and extract it into `/config/custom_components/effektvakt`. Restart Home Assistant.
 
-Add it under **Settings → Devices & Services → Add Integration → Effektvakt**, then choose your grid company and power sensor. [Setup](docs/oppsett.md).
+### Add the integration
+<!-- ha-marketplace:exclude-end -->
+
+Once Effektvakt is installed and Home Assistant has restarted, add it under **Settings → Devices & Services → Add Integration → Effektvakt**. Choose your grid company and power sensor. [Setup](docs/oppsett.md).
+
+[![Add Effektvakt](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=effektvakt)
+
+To remove it again, follow the order in [Removing Effektvakt](docs/fjerning.md).
 
 ## Dashboard and load control
 
@@ -66,7 +78,7 @@ Register [loads](docs/laster.md) under Configure and import [blueprints](docs/bl
 
 ## Quality and development
 
-CI tests the promised minimum and current Home Assistant versions, checks HACS and hassfest, and requires 95% combined test coverage. [Codecov](https://app.codecov.io/gh/fredrik-lindseth/hacs-effektvakt) publishes the reports. See the [development guide](docs/development.md) for environments and commands.
+CI tests the promised minimum and current Home Assistant versions, checks the package with hacs/action and hassfest, and requires 95% combined test coverage. [Codecov](https://app.codecov.io/gh/fredrik-lindseth/hacs-effektvakt) publishes the reports. See the [development guide](docs/development.md) for environments and commands.
 
 ## Documentation
 
@@ -88,6 +100,8 @@ CI tests the promised minimum and current Home Assistant versions, checks HACS a
 | [Limitations](docs/begrensninger.md) | Known limitations |
 | [DSO data](docs/dso.md) | Tariff data and updates |
 | [Development](docs/development.md) | Developer guide |
+| [Troubleshooting](docs/feilsoking.md) | Unknown advice and other problems |
+| [Removal](docs/fjerning.md) | Removing Effektvakt safely |
 | [FAQ](docs/faq.md) | Frequently asked questions |
 
 ## License

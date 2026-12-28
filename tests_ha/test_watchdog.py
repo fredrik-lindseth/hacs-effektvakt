@@ -19,7 +19,6 @@ from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 from homeassistant.const import STATE_UNKNOWN
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.effektvakt.const import (
     WATCHDOG_INTERVAL_SECONDS,
@@ -28,10 +27,12 @@ from custom_components.effektvakt.const import (
 from custom_components.effektvakt.coordinator import EffektvaktCoordinator
 
 from .conftest import LAST_SENSOR, POWER_SENSOR, SENSOR_IDS
+from .testpakke import async_fire_time_changed
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from .testpakke import MockConfigEntry
 
 # Sensorene som faktisk regner. Enum-sensoren er med: «vet ikke» er ikke et
 # risikonivaa, og et dashbord som viser «God margin» mens ingenting maales er

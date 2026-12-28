@@ -17,7 +17,6 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.effektvakt.const import (
     CONF_BRUK_LASTPROFILER,
@@ -38,6 +37,7 @@ from custom_components.effektvakt.const import (
 from custom_components.effektvakt.lastvern import DATA_LASTVERN
 
 from .conftest import lagre_maalt_time
+from .testpakke import MockConfigEntry
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, ServiceCall

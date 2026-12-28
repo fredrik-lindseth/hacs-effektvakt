@@ -1,12 +1,12 @@
 """Conftest for ekte-HA-testene.
 
-Dette treet kjoeres mot en ekte Home Assistant fra
-pytest-homeassistant-custom-component, i motsetning til ``tests/``, som stubber
-``homeassistant.*`` i ``sys.modules``. De to kan ikke dele miljoe: stubbene og
+Dette treet kjoeres mot en ekte Home Assistant, i motsetning til ``tests/``, som
+stubber ``homeassistant.*`` i ``sys.modules``. De to kan ikke dele miljoe: stubbene og
 den ekte pakken ville kollidert i samme ``sys.modules``. Derfor ligger de i
 hvert sitt katalogtre med hver sin conftest, og i hvert sitt virtuelle miljoe
 (``just test-unit`` mot gruppen ``unit``, ``just test-ha`` mot ``ha-minimum``
-eller ``ha-current``).
+eller ``ha-current``). Testpakken er ikke den samme i de to miljoeene, saa
+hjelperne derfra hentes gjennom ``testpakke.py``.
 
 Arbeidsdelingen mellom de to treene er med vilje skarp: ``tests/`` eier
 regnestykkene og alt som kan avgjoeres uten HA, og dette treet eier bare det
@@ -31,7 +31,8 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from .testpakke import MockConfigEntry
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -171,8 +172,21 @@ def pytest_collection_modifyitems(session, config, items: list) -> None:
 
 @pytest.fixture(autouse=True)
 def _enable_custom(enable_custom_integrations):
-    """Slaa paa lasting av custom_components/ for alle ekte-HA-tester."""
+    """Slaa paa lasting av custom_components/ for alle ekte-HA-tester.
+
+    pytest-homeassistant gjoer dette selv, men pakken minimum bruker krever det.
+    """
     yield
+
+
+@pytest.fixture
+def hass_config_dir(tmp_path: Path) -> str:
+    """Egen konfigurasjonsmappe per test.
+
+    Uten denne legger pytest-homeassistant filer i ``tests/testing_config`` i
+    repoet. Den eldre testpakken bruker ikke fixturen.
+    """
+    return str(tmp_path)
 
 
 def pytest_configure(config: pytest.Config) -> None:

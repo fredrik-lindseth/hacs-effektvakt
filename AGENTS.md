@@ -4,7 +4,8 @@ Home Assistant-integrasjon som projiserer time-snittet ditt og sier fra før
 timen dytter deg opp i et dyrere kapasitetstrinn i nettleien. Norske
 strømkunder, NVE-modellen for kapasitetsledd.
 
-Fra 0.4.0 distribueres integrasjonen som releasepakke gjennom HACS.
+Fra 0.4.0 distribueres integrasjonen som releasepakke gjennom Marketplace
+(HACS før Home Assistant 2026.11).
 Bevar eksisterende oppsett, entitets-id-er og lagret tilstand ved oppdatering.
 Endringer i datamodell og lagringsformat krever en testet migrering.
 
@@ -220,7 +221,7 @@ just test-unit               # tests/ med stubbet Home Assistant
 just check                   # ruff check, ruff format --check, mypy, vulture
 just test                    # begge, det som kreves før commit
 just test-ha minimum         # tests_ha/ mot ekte HA 2025.1.0, det hacs.json lover
-just test-ha current         # tests_ha/ mot ekte HA 2026.10.4
+just test-ha current         # tests_ha/ mot ekte HA 2026.12.4
 just coverage                # begge suitene slått sammen, feller under 95 %
 pre-commit run --files <filene dine>
 ```
@@ -353,7 +354,7 @@ merkes av folk som ikke sitter i denne økten.
 
 ## Release-noter for Home Assistant
 
-GitHub-release-bodyen er teksten brukerne leser i HACS inne i Home Assistant.
+GitHub-release-bodyen er teksten brukerne leser når de åpner oppdateringen i Home Assistant.
 Skriv for den flaten: korte punkter om funksjoner, synlige rettelser og hva
 brukeren må gjøre. Første release beskriver hva brukeren får; senere releaser
 beskriver forskjellen fra forrige versjon.
@@ -394,6 +395,8 @@ framfor å duplisere.
 | [docs/fysisk-panel.md](docs/fysisk-panel.md)     | ESP32-panel med ekte viser, ikke bygget  |
 | [docs/dso.md](docs/dso.md)                       | DSO-data og oppdatering                  |
 | [docs/begrensninger.md](docs/begrensninger.md)   | Kjente begrensninger                     |
+| [docs/feilsoking.md](docs/feilsoking.md)         | Ukjente råd og andre problemer           |
+| [docs/fjerning.md](docs/fjerning.md)             | Fjerne integrasjonen trygt               |
 | [docs/faq.md](docs/faq.md)                       | Ofte stilte spørsmål                     |
 
 ## Vanlige oppgaver

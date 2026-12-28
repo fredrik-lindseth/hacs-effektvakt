@@ -9,7 +9,7 @@
 #
 #   unit + kvalitet   tests/ med stubbet Home Assistant, Python 3.13
 #   ha-minimum        tests_ha/ mot ekte HA 2025.1.0 (Python 3.13)
-#   ha-current        tests_ha/ mot ekte HA 2026.10.4 (Python 3.14.2 eller nyere)
+#   ha-current        tests_ha/ mot ekte HA 2026.12.4 (Python 3.14.2 eller nyere)
 #
 # Gruppene står i pyproject.toml og er låst i uv.lock. tests/ og tests_ha/ kan
 # ikke dele miljø: tests/conftest.py stubber homeassistant.* i sys.modules, og
@@ -44,15 +44,17 @@ test-ha target="current" *args:
     # så prefikset strippes framfor å avvise skrivemåten docs bruker.
     target="{{target}}"; target="${target#target=}"
     case "$target" in
-        minimum) python=3.13 ;;
+        minimum) python=3.13; valg="" ;;
         # uv velger nyeste 3.14 det finner; gruppen krever minst 3.14.2.
-        current) python=3.14 ;;
+        # Home Assistant anbefaler å slå av pytest-pluginen til respx når
+        # pytest-homeassistant brukes. HTTP-mockene i pakken virker fortsatt.
+        current) python=3.14; valg="-p no:respx" ;;
         *) echo "Ukjent target '$target'. Bruk minimum eller current." >&2; exit 2 ;;
     esac
     # asyncio_mode står i pyproject, men fixture-loopens scope gjør det ikke,
     # og uten den advarer pytest-asyncio på hver kjøring.
     UV_PROJECT_ENVIRONMENT=".venv-ha-$target" uv run --frozen --python "$python" \
-        --group "ha-$target" pytest tests_ha -o asyncio_default_fixture_loop_scope=function {{args}}
+        --group "ha-$target" pytest tests_ha $valg -o asyncio_default_fixture_loop_scope=function {{args}}
 
 # Lint, formatsjekk, typer og død kode. Samme verktøyversjoner som hookene.
 # mypy er blokkerende: den var rådgivende med `|| true` fram til september

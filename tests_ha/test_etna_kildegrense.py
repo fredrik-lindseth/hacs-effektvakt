@@ -4,9 +4,10 @@ from datetime import date
 
 import pytest
 from homeassistant.const import STATE_UNKNOWN
-from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.effektvakt.const import DOMAIN, ENTRY_VERSION
+
+from .testpakke import MockConfigEntry
 
 
 @pytest.mark.parametrize("dso,gyldig_w,ukjent_w", [("etna_nett", 75000, 78000), ("nettselskapet", 74999, 75000)])

@@ -168,6 +168,17 @@ def test_lastskjemaet_har_etikett_for_hvert_felt(navn, steg):
 
 
 @pytest.mark.parametrize("navn", sorted(SPRAAK))
+def test_hvert_felt_har_hjelpetekst(navn):
+    """Etiketten alene sier ikke hva feltet betyr, eller hva som skjer om det staar tomt."""
+    filen = _last(SPRAAK[navn])
+    for flyt in ("config", "options"):
+        for steg, tekst in filen[flyt]["step"].items():
+            hjelp = tekst.get("data_description", {})
+            assert set(hjelp) == set(tekst.get("data", {})), f"{navn}: {flyt}.{steg}"
+            assert all(verdi.strip() for verdi in hjelp.values()), f"{navn}: tom hjelpetekst i {flyt}.{steg}"
+
+
+@pytest.mark.parametrize("navn", sorted(SPRAAK))
 def test_strategi_begrepet_er_borte_fra_oversettelsene(navn):
     """Ingen «strategi» og ingen VVB: lasten kan vaere hva som helst."""
     tekst = SPRAAK[navn].read_text(encoding="utf-8").lower()
