@@ -140,7 +140,7 @@ Lastattributter finnes på tilgjengelig-kutt-sensoren, kostnadsattributter på k
 
 ## Valgt månedsmål
 
-Utviklingsversjonen har `valgt_maal_kw` (terskel eller `null`), `maal_status` (`ikke_valgt`, `aktiv`, `tapt`, `ugyldig`) og `maal_kutt_anbefalt` (kan kuttet begrense en ny dagsmaks?). De to siste er `null` uten gyldig grunnlag. Målet gir ikke et eget sparebeløp. Mens målet er aktivt, regner kostnadsattributtene fra måltrinnet. Se [månedsmålet](sparepotensial.md#et-mål-for-måneden).
+Alle sensorene har `valgt_maal_kw` (terskel eller `null`), `maal_status` (`ikke_valgt`, `aktiv`, `tapt`, `ugyldig`) og `maal_kutt_anbefalt` (kan kuttet begrense en ny dagsmaks?). De to siste er `null` uten gyldig grunnlag. Målet gir ikke et eget sparebeløp. Mens målet er aktivt, regner kostnadsattributtene fra måltrinnet. Se [månedsmålet](sparepotensial.md#et-mål-for-måneden).
 
 ## Lastprofiler og estimert kuttenergi
 

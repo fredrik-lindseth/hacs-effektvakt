@@ -8,7 +8,7 @@ En profil anslår påandel, aktiv effekt og restvarighet. Siste uke brukes som b
 
 ## Profiler inne i Home Assistant
 
-Utviklingsversjonen har **Av**, **Historikk (siste sju dager)** og **Manuell** per last under Konfigurer.
+Velg **Av**, **Historikk (siste sju dager)** eller **Manuell** per last under Konfigurer.
 
 | Valg | Grunnlag |
 | --- | --- |
