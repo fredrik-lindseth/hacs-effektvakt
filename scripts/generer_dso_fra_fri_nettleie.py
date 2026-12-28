@@ -24,6 +24,11 @@ Flytter fri-nettleie et nettselskap til en annen fil fra en dato, settes
 `kommende_slug` med `slug` og `gyldig_fra` ved siden av `slug`. Nøkkelen er den
 samme, og prisene følger den nye filen fra datoen.
 
+Har nettselskapet publisert en tariff som mangler i fri-nettleie, føres den i
+`manuell_tariff` med `gyldig_fra`, `kilde` (prislisten), `kontrollert` og `trinn`.
+Når fri-nettleie får tariffen, sier scriptet fra at den kan fjernes. Er de to
+uenige, stopper det.
+
 Bruk:
     python3 scripts/generer_dso_fra_fri_nettleie.py            # regenerer
     python3 scripts/generer_dso_fra_fri_nettleie.py --check    # feiler ved diff
@@ -66,6 +71,10 @@ TARBALL = "https://codeload.github.com/kraftsystemet/fri-nettleie/tar.gz/{commit
 # det hele tatt; begge ville gitt tull i tabellen vår og holdes utenfor.
 NVE_METODE = "TRE_DØGNMAX_MND"
 KW_TRINN_METODER = frozenset({NVE_METODE, "MND_MAX", "UKJENT"})
+
+# Nettselskapene runder prislisten til hele kroner per måned, mens fri-nettleie
+# har kr/år eks. mva. Så mye kan de to skille uten å være uenige.
+AVRUNDING_KR_MND = Decimal("0.5")
 
 
 class Kildefeil(RuntimeError):
@@ -142,8 +151,107 @@ def kommende_tariffer(data: dict[str, Any], etter: date, kundegruppe: str = "hus
     return kommende
 
 
+def manuell_tariff(kilde: dict[str, Any]) -> dict[str, Any]:
+    """`manuell_tariff` fra dso_kilder.json i samme form som en tariff i fri-nettleie.
+
+    `trinn` er skrevet av fra prislisten som [øvre kW-grense, kr/mnd slik
+    husholdningen betaler det], altså med mva der kunden betaler mva. Øverste
+    grense er null. Uten `fastledd_metode` er den topp-3.
+    """
+    manuell = kilde["manuell_tariff"]
+    mangler = {"gyldig_fra", "kilde", "kontrollert", "trinn"} - set(manuell)
+    if mangler:
+        raise Kildefeil(f"manuell tariff mangler {', '.join(sorted(mangler))}")
+    if not str(manuell["kilde"]).startswith("https://"):
+        raise Kildefeil("manuell tariff må ha en https-lenke til prislisten i kilde")
+    for felt in ("gyldig_fra", "kontrollert"):
+        try:
+            date.fromisoformat(manuell[felt])
+        except ValueError as feil:
+            raise Kildefeil(f"manuell tariff har ugyldig dato i {felt}: {manuell[felt]}") from feil
+
+    grenser = [kw for kw, _ in manuell["trinn"]]
+    if not grenser or grenser[-1] is not None or None in grenser[:-1]:
+        raise Kildefeil("manuell tariff må ha null som øvre grense i siste trinn, og bare der")
+    nedre = [0, *grenser[:-1]]
+    if any(b <= a for a, b in itertools.pairwise(nedre)):
+        raise Kildefeil("manuell tariff har trinn som ikke stiger")
+
+    til_aar_eks_mva = 12 / (1 + Decimal(str(kilde["mva"])))
+    fastledd: dict[str, Any] = {
+        "metode": manuell.get("fastledd_metode", NVE_METODE),
+        "terskler": [
+            {"terskel": kw, "pris": Decimal(str(kr)) * til_aar_eks_mva}
+            for kw, (_, kr) in zip(nedre, manuell["trinn"], strict=True)
+        ],
+    }
+    if "terskel_inkludert" in manuell:
+        fastledd["terskel_inkludert"] = manuell["terskel_inkludert"]
+    return {"kundegrupper": ["husholdning"], "gyldig_fra": manuell["gyldig_fra"], "fastledd": fastledd}
+
+
+def _krev_enighet(manuell: dict[str, Any], fra_kilden: dict[str, Any], mva: float) -> None:
+    """Stopp når den manuelle tariffen og fri-nettleie sier forskjellige ting."""
+    hvor = f"manuell tariff og fri-nettleie er uenige fra {manuell['gyldig_fra']}"
+    metode = (fra_kilden.get("fastledd") or {}).get("metode")
+    if metode != manuell["fastledd"]["metode"]:
+        raise Kildefeil(f"{hvor}: fri-nettleie har metode {metode}")
+    vaare, deres = trinn_fra_tariff(manuell, mva), trinn_fra_tariff(fra_kilden, mva)
+    if [kw for kw, _ in vaare] != [kw for kw, _ in deres]:
+        raise Kildefeil(f"{hvor}: trinngrensene er ikke de samme")
+    for (kw, vaar), (_, deres_kr) in zip(vaare, deres, strict=True):
+        if abs(Decimal(str(vaar)) - Decimal(str(deres_kr))) > AVRUNDING_KR_MND:
+            raise Kildefeil(f"{hvor}: trinnet opp til {kw} kW koster {vaar} kr/mnd manuelt og {deres_kr} i kilden")
+    if terskel_inkludert(manuell) != terskel_inkludert(fra_kilden):
+        raise Kildefeil(f"{hvor}: terskel_inkludert er ikke den samme")
+
+
+def _husholdning_paa_dato(data: dict[str, Any], gyldig_fra: str) -> dict[str, Any] | None:
+    for tariff in data.get("tariffer", []):
+        if "husholdning" in tariff.get("kundegrupper", []) and str(tariff["gyldig_fra"]) == gyldig_fra:
+            return tariff
+    return None
+
+
 def tariffdata(kilde: dict[str, Any], tariffer: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """Tariffene for et nettselskap, også når en annen kildefil tar over fra en dato.
+    """Tariffene for et nettselskap, med den manuelle når kilden ikke har den.
+
+    Har fri-nettleie en tariff fra samme dato, brukes den, og den manuelle må
+    stemme med den. Har kilden bare en senere tariff, er datoen trolig feil i
+    en av dem, og noen må se på det.
+    """
+    data = _tariffer_fra_kilden(kilde, tariffer)
+    if "manuell_tariff" not in kilde:
+        return data
+    manuell = manuell_tariff(kilde)
+    fra = manuell["gyldig_fra"]
+    fra_kilden = _husholdning_paa_dato(data, fra)
+    if fra_kilden is not None:
+        _krev_enighet(manuell, fra_kilden, float(kilde["mva"]))
+        return data
+    senere = kommende_tariffer(data, date.fromisoformat(fra))
+    if senere:
+        raise Kildefeil(
+            f"manuell tariff gjelder fra {fra}, men fri-nettleie har en tariff fra {senere[0]['gyldig_fra']}"
+        )
+    foer = [{**tariff, "gyldig_til": min(str(tariff.get("gyldig_til", fra)), fra)} for tariff in data["tariffer"]]
+    return {"tariffer": [*foer, manuell]}
+
+
+def manuelle_som_kan_fjernes(nettselskap: dict[str, dict[str, Any]], tariffer: dict[str, dict[str, Any]]) -> list[str]:
+    """Manuelle tariffer fri-nettleie nå har selv, med samme dato og priser."""
+    funn: list[str] = []
+    for nokkel, kilde in sorted(nettselskap.items()):
+        if "manuell_tariff" not in kilde:
+            continue
+        fra = kilde["manuell_tariff"]["gyldig_fra"]
+        if _husholdning_paa_dato(_tariffer_fra_kilden(kilde, tariffer), fra) is not None:
+            funn.append(f"{nokkel}: fri-nettleie har tariffen fra {fra}")
+    return funn
+
+
+def _tariffer_fra_kilden(kilde: dict[str, Any], tariffer: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Tariffene i fri-nettleie, også når en annen kildefil tar over fra en dato.
 
     Uten `kommende_slug` er det filen som den står. Med den gjelder `slug` fram
     til datoen og den nye filen fra og med den, uansett hva filene ellers sier
@@ -295,7 +403,8 @@ def generer(meta: dict[str, Any], rader: dict[str, dict[str, Any]]) -> str:
         f"commit {meta['commit']}, tariff gyldig {meta['tariff_dato']}",
         "og tariffene som er publisert med senere startdato.",
         "",
-        "Nøkler, navn og prisområde kommer fra scripts/dso_kilder.json.",
+        "Nøkler, navn og prisområde kommer fra scripts/dso_kilder.json. Det gjør også",
+        "tariffer som mangler i kilden og er lest av nettselskapets prisliste eller hos NVE.",
         '"""',
         "",
         "from __future__ import annotations",
@@ -454,6 +563,12 @@ def main(argv: list[str] | None = None) -> int:
     if utloeper:
         print(f"ADVARSEL: {len(utloeper)} tariffer utløper uten etterfølger i kilden:", file=sys.stderr)
         for linje in utloeper:
+            print(f"  - {linje}", file=sys.stderr)
+
+    overfloedige = manuelle_som_kan_fjernes(nettselskap, tariffer)
+    if overfloedige:
+        print("ADVARSEL: fjern manuell_tariff fra dso_kilder.json for disse:", file=sys.stderr)
+        for linje in overfloedige:
             print(f"  - {linje}", file=sys.stderr)
 
     generert = generer(meta, rader)

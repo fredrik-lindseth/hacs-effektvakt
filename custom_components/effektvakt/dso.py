@@ -8,7 +8,8 @@ Satser fra https://github.com/kraftsystemet/fri-nettleie (CC-BY-4.0),
 commit f27b91c4be51885bd1bce5c747f8a60e43cea6c3, tariff gyldig 2026-12-01
 og tariffene som er publisert med senere startdato.
 
-Nøkler, navn og prisområde kommer fra scripts/dso_kilder.json.
+Nøkler, navn og prisområde kommer fra scripts/dso_kilder.json. Det gjør også
+tariffer som mangler i kilden og er lest av nettselskapets prisliste eller hos NVE.
 """
 
 from __future__ import annotations
@@ -519,6 +520,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (100.0, 2500.0),
             (float("inf"), 5000.0),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-02-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 290.0),
+                    (5.0, 350.0),
+                    (10.0, 510.0),
+                    (15.0, 750.0),
+                    (20.0, 937.5),
+                    (25.0, 1225.0),
+                    (50.0, 1937.5),
+                    (75.0, 3125.0),
+                    (100.0, 4125.0),
+                    (float("inf"), 6250.0),
+                ],
+            },
+        ],
     },
     "etna_nett": {
         "navn": "Etna Nett",
@@ -723,6 +743,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (75.0, 3060.0),
             (100.0, 4110.0),
             (float("inf"), 8150.0),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 335.0),
+                    (5.0, 510.0),
+                    (10.0, 765.0),
+                    (15.0, 1065.0),
+                    (20.0, 1360.0),
+                    (25.0, 1625.0),
+                    (50.0, 2565.0),
+                    (75.0, 4100.0),
+                    (100.0, 5505.0),
+                    (float("inf"), 10915.0),
+                ],
+            },
         ],
     },
     "haringnett": {
@@ -1913,6 +1952,22 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (25.0, 1078.75),
             (50.0, 1641.25),
             (float("inf"), 4687.5),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "UKJENT",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (5.0, 562.5),
+                    (10.0, 885.0),
+                    (15.0, 1207.5),
+                    (20.0, 1530.0),
+                    (25.0, 1853.75),
+                    (50.0, 2821.25),
+                    (float("inf"), 8057.5),
+                ],
+            },
         ],
     },
     "uvdal_kraftforsyning": {

@@ -20,6 +20,26 @@ Alle kommende tariffer for et nettselskap hentes fra kildefilen i `slug`. Samler
 
 Bytter en kommende tariff til en avregningsmetode Effektvakt ikke støtter, blir rådene ukjente fra den datoen, og loggen sier hvorfor. En tariff som utløper uten at en ny er publisert, gjelder videre til tabellen regenereres. Generatoren skriver en advarsel om hver av dem, også med `--check`. Advarselen feller ikke sjekken, men se etter en ny fil eller en manglende tariff i kilden før du slipper en versjon.
 
+### Tariff som mangler i fri-nettleie
+
+Har nettselskapet publisert en tariff som fri-nettleie ikke har ennå, føres den i `manuell_tariff` på nettselskapet i `scripts/dso_kilder.json`:
+
+```json
+"manuell_tariff": {
+  "gyldig_fra": "2027-01-01",
+  "kilde": "https://nettselskapet.example/prisliste",
+  "kontrollert": "2026-12-29",
+  "terskel_inkludert": true,
+  "trinn": [[2, 335], [5, 510], [null, 765]]
+}
+```
+
+`trinn` er øvre kW-grense og kr/mnd slik husholdningen betaler det, altså med mva der kunden betaler mva. Øverste grense er `null`. Utelat `terskel_inkludert` når prislisten ikke sier hvor et snitt på nøyaktig grensen hører hjemme. Uten `fastledd_metode` regnes tariffen som topp-3; bruk `UKJENT` når metoden ikke er bekreftet. Prisene skal komme fra nettselskapets egen prisliste, aldri fra et anslag.
+
+Tinfos publiserer ikke prisene selv. Der er kilden NVEs oversikt over tariffer nettselskapene har rapportert inn. Den oppgir kr/mnd både uten og med mva og har feil for andre nettselskap, så den brukes bare når prislisten mangler og tallene er kontrollert.
+
+Når fri-nettleie får en tariff fra samme dato, bruker generatoren den og skriver en advarsel om at `manuell_tariff` kan fjernes. Er de to uenige om metode, grenser, grensetreff eller mer enn 50 øre på et trinn, stopper generatoren. Det gjør den også når fri-nettleie bare har en tariff med senere dato. Femti øre er rommet for at prislister ofte er rundet til hele kroner.
+
 ## Oppdatere satsene
 
 1. Oppdater `_meta.commit`, `_meta.hentet` og `_meta.tariff_dato` i `scripts/dso_kilder.json`. Tariffdatoen kan stå: kommende tariffer kommer med uansett, og når datoen flyttes forbi en `gyldig_fra`, blir den tariffen toppnivået.

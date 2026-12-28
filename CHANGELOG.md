@@ -20,8 +20,9 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - Et topp-3-snitt på nøyaktig en trinngrense regnes slik nettselskapet gjør det. For de fleste koster 5,000 kW trinnet over, og vakten sikter da ett målesteg under grensen, så den som legger på nøyaktig det vakten sier timen tåler, holder seg i trinnet. <!--kort-->
 - Mens et valgt månedsmål er aktivt, regner kostnadssensoren kroner fra måltrinnet, og vakten forsøker ikke å holde et billigere trinn enn det du har valgt. <!--kort-->
 - Mangler mer enn fem minutter av timen måling, for eksempel etter en lang omstart eller når integrasjonen settes opp midt i en time, er rådene ukjente til en energiavlesning har dekket hullet eller timen er over. Før ga hullet for lave råd som så gyldige ut. <!--kort-->
-- Nye kapasitetstrinn fra 1. januar 2027 for 37 av 71 nettselskap, blant dem BKK, Elvia, Glitre Nett, Lnett, Tensio og Area Nett. Sensorene bytter til den nye tariffen ved midnatt, uten omstart, og risiko og kostnad regnes mot de nye prisene fra da. Føie, KE Nett, Linea, Modalen Kraftlag, R-Nett og Romsdalsnett har også fått nye priser for 2026, og Norgesnett følger Glitre Nett etter sammenslåingen. <!--kort-->
-- Griug har nye priser fra 1. januar 2027 og Enida fra 1. februar 2027, men de er ikke i datakilden ennå. Kunder der får kronebeløp etter 2026-prisene til de kommer i en senere versjon. Trinngrensene er de samme, så risiko og kutt blir riktige.
+- Nye kapasitetstrinn fra 1. januar 2027 for 39 av 71 nettselskap, blant dem BKK, Elvia, Glitre Nett, Lnett, Tensio og Area Nett, og fra 1. februar for Enida. Sensorene bytter til den nye tariffen ved midnatt, uten omstart, og risiko og kostnad regnes mot de nye prisene fra da. Føie, KE Nett, Linea, Modalen Kraftlag, R-Nett og Romsdalsnett har også fått nye priser for 2026, og Norgesnett følger Glitre Nett etter sammenslåingen. <!--kort-->
+- Tinfos har nye priser i tabellen, men gir fortsatt ingen råd, fordi avregningsmetoden ikke er bekreftet.
+- Klive har varslet høyere nettleie fra 1. januar 2027, men de nye prisene var ikke publisert 29. desember 2026. Kronebeløpene følger 2026-prisene til de kommer i en senere versjon.
 - Tariffskiftet følger tidssonen Home Assistant er satt opp med. Et dashbord som står åpent over skiftet, viser de gamle prisene i kortet til siden lastes på nytt. Et valgt månedsmål som ikke finnes i den nye tariffen, regnes som ugyldig, og vakten bruker standardmålet.
 - Etna Nett får råd også over 25 kW fra 1. januar 2027, fordi prislisten for 2027 oppgir trinnene helt opp. Grensen på 25 kW gjelder fortsatt for 2026-tariffen.
 
@@ -52,6 +53,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - Testene mot ekte Home Assistant feiler hvis integrasjonen bruker API som Home Assistant melder som utdatert, både på minimumsversjonen og den nyeste.
 - Generatoren tar med tariffer med senere startdato fra fri-nettleie under `kommende_tariffer`, og stopper på to tariffer med samme startdato eller en kommende tariff uten kW-trinn.
 - Generatoren støtter at et nettselskap bytter kildefil fra en dato, slik Area Nett gjør 1. januar 2027, og at den øvre kildegrensen bare gjelder tariffer før en dato. Den melder også om tariffer som utløper uten etterfølger.
+- En tariff nettselskapet har publisert, men som mangler i fri-nettleie, kan føres i `scripts/dso_kilder.json` med lenke til prislisten og kontrolldato. Griug og Enida er lagt inn slik fra egne prislister, og Tinfos fra NVEs tariffoversikt. Generatoren sier fra når fri-nettleie har tariffen, og stopper hvis de to er uenige.
 
 ## [0.4.0] - 2026-10-09
 
