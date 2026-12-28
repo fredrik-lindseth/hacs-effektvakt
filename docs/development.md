@@ -61,6 +61,8 @@ just fmt                   # skriver formatteringsendringer
 
 Miljøene er atskilt fordi `tests/conftest.py` stubber HA-moduler. Ekte HA i unit-miljøet ville kollidert med stubbene. Kvalitetsverktøy er pinnet til hook-versjonene.
 
+`ha-current` bruker `pytest-homeassistant`, Home Assistants egen testpakke. Den finnes ikke for minimumsversjonen, så `ha-minimum` bruker `pytest-homeassistant-custom-component`. Importer hjelpere som `MockConfigEntry` fra `tests_ha/testpakke.py`, så virker testen på begge.
+
 ### DSO-tabellen
 
 ```bash

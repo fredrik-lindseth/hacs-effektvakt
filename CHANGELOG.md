@@ -37,6 +37,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 
 ### Dokumentasjon
 
+- Ny veiledning for [feilsøking](docs/feilsoking.md), blant annet når alle rådene er ukjente, og for hvordan du [fjerner Effektvakt](docs/fjerning.md) uten at en kuttet last blir stående av.
 - README lenker til riktig adresse for Strømkalkulator. Sensoroversikten forklarer at «Margin til neste trinn» betyr noe annet her enn i Strømkalkulator, og hvorfor topp-3-snittet de første dagene er lavere enn Strømkalkulators.
 - Dashbordeksemplet viser månedsmål og profilanslag, håndterer valgfrie sensorer og skiller manglende grunnlag fra øverste kapasitetstrinn. Blueprint-guiden presiserer aktivering og hovedbryter.
 - Veiledningene er forkortet, med bevarte formler, sensorattributter, blueprint-eksempler og styringsgrenser. Utviklerguiden, PR-malen og kortets ressursbeskrivelse følger dagens test- og registreringsflyt.
