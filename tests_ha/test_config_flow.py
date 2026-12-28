@@ -55,7 +55,8 @@ INNSTILLINGER = {
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from .testpakke import MockConfigEntry
 
 
 async def _meny(hass: HomeAssistant, entry: MockConfigEntry, steg: str) -> dict:

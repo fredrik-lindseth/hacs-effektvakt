@@ -70,6 +70,13 @@ PORT_RECIPES = {
 
 HA_TARGETS = {"minimum", "current"}
 
+# Testpakken hvert mål bruker. Begge pinner homeassistant eksakt, og de gir de
+# samme fixturene, så de skal aldri stå i samme gruppe.
+TESTPAKKER = {
+    "minimum": "pytest-homeassistant-custom-component",
+    "current": "pytest-homeassistant",
+}
+
 # Det `just check` faktisk gjør. Vakten må se etter kommandoen, ikke etter at
 # oppskriften heter «check»: ellers kunne mypy eller vulture falle ut uten at
 # noe felte. Bredden står med, fordi en smalning til custom_components/ ville
@@ -152,8 +159,8 @@ def _ci_steg_kommandoer(ci: dict) -> list[tuple[str, str, str]]:
 def _ha_versjon_per_mal() -> dict[str, str]:
     """HA-versjonen hvert test-ha-mål faktisk kjører, slått opp i uv.lock.
 
-    Gruppa `ha-<mål>` pinner en plugin-versjon, og det er plugin-en som drar
-    inn homeassistant. Uten dette oppslaget kan hacs.json heves uten at
+    Gruppa `ha-<mål>` pinner en testpakke, og det er den som drar inn
+    homeassistant. Uten dette oppslaget kan hacs.json heves uten at
     `just test-ha minimum` tester noe annet enn før.
     """
     grupper = tomllib.loads(_les(PYPROJECT))["dependency-groups"]
@@ -161,12 +168,12 @@ def _ha_versjon_per_mal() -> dict[str, str]:
 
     per_mal: dict[str, str] = {}
     for mal in sorted(HA_TARGETS):
-        (pin,) = [krav for krav in grupper[f"ha-{mal}"] if krav.startswith("pytest-homeassistant-custom-component")]
-        assert "==" in pin, f"ha-{mal} pinner ikke plugin-versjonen eksakt: {pin!r}"
-        versjon = pin.split("==")[1]
-        (plugin,) = [
-            p for p in pakker if p["name"] == "pytest-homeassistant-custom-component" and p["version"] == versjon
-        ]
+        pinner = [krav for krav in grupper[f"ha-{mal}"] if krav.startswith("pytest-homeassistant")]
+        assert len(pinner) == 1, f"ha-{mal} skal ha nøyaktig én testpakke, fant {pinner}"
+        navn, skille, versjon = pinner[0].partition("==")
+        assert navn == TESTPAKKER[mal], f"ha-{mal} bruker {navn}, forventet {TESTPAKKER[mal]}"
+        assert skille, f"ha-{mal} pinner ikke testpakken eksakt: {pinner[0]!r}"
+        (plugin,) = [p for p in pakker if p["name"] == navn and p["version"] == versjon]
         (ha,) = [d for d in plugin["dependencies"] if d["name"] == "homeassistant"]
         per_mal[mal] = ha["version"]
     return per_mal

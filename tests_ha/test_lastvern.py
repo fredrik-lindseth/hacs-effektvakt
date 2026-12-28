@@ -11,9 +11,10 @@ import pytest
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.setup import async_setup_component
 from homeassistant.util import yaml
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
 from custom_components.effektvakt.lastvern import DATA_LASTVERN, async_setup_lastvern
+
+from .testpakke import async_fire_time_changed
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, ServiceCall

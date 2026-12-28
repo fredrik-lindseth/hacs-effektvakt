@@ -220,7 +220,7 @@ just test-unit               # tests/ med stubbet Home Assistant
 just check                   # ruff check, ruff format --check, mypy, vulture
 just test                    # begge, det som kreves før commit
 just test-ha minimum         # tests_ha/ mot ekte HA 2025.1.0, det hacs.json lover
-just test-ha current         # tests_ha/ mot ekte HA 2026.10.4
+just test-ha current         # tests_ha/ mot ekte HA 2026.12.4
 just coverage                # begge suitene slått sammen, feller under 95 %
 pre-commit run --files <filene dine>
 ```

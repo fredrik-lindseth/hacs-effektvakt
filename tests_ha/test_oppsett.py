@@ -26,7 +26,8 @@ from .conftest import ALLE_ENTITETER, BINARY_SENSOR_ID, SENSOR_IDS, SWITCH_ID, l
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from .testpakke import MockConfigEntry
 
 # Tjenestene er domenetjenester uten maal, registrert en gang for alle entries.
 TJENESTER = ("set_safety_buffer", "reset_topp_3")

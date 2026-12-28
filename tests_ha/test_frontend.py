@@ -31,7 +31,8 @@ from .conftest import lag_entry
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from .testpakke import MockConfigEntry
 
 KORT_URL = f"{FRONTEND_URL_BASE}/{FRONTEND_CARD_FILENAME}"
 KORTFIL = Path(__file__).resolve().parents[1] / "custom_components/effektvakt/www" / FRONTEND_CARD_FILENAME

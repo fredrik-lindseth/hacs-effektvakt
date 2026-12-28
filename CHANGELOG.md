@@ -46,7 +46,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 
 - Kapasitetstrinnene er hentet fra fri-nettleie på commit 42d18e8 med tariffdato 1. desember 2026, og generatoren tar med `terskel_inkludert` per nettselskap.
 - Manifestet oppgir kategorien `energy.meters_monitoring`, og hassfest godtar det.
-- Testene mot nyeste Home Assistant går nå mot 2026.10.4 (pytest-homeassistant-custom-component 0.13.375), som krever Python 3.14.2 eller nyere.
+- Testene mot nyeste Home Assistant går nå mot 2026.12.4 med Home Assistants egen testpakke, pytest-homeassistant, og krever Python 3.14.2 eller nyere. Minimumsversjonen testes fortsatt med pytest-homeassistant-custom-component.
 - Testene mot ekte Home Assistant feiler hvis integrasjonen bruker API som Home Assistant melder som utdatert, både på minimumsversjonen og den nyeste.
 - Generatoren tar med tariffer med senere startdato fra fri-nettleie under `kommende_tariffer`, og stopper på to tariffer med samme startdato eller en kommende tariff uten kW-trinn.
 

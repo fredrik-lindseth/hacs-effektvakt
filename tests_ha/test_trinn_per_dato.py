@@ -12,9 +12,8 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 from zoneinfo import ZoneInfo
 
-from pytest_homeassistant_custom_component.common import async_fire_time_changed
-
 from .conftest import ENERGY_SENSOR, LAST_SENSOR, POWER_SENSOR, lag_entry, lagre_maalt_time
+from .testpakke import async_fire_time_changed
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant

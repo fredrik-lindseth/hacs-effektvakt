@@ -6,9 +6,10 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.components.recorder.common import async_wait_recording_done
 
 from custom_components.effektvakt.profilhistorikk import Profilhistorikk
+
+from .testpakke import async_wait_recording_done
 
 
 @pytest.fixture

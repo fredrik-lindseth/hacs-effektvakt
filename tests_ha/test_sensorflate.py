@@ -25,7 +25,8 @@ from .conftest import BINARY_SENSOR_ID, SENSOR_IDS, SWITCH_ID
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from .testpakke import MockConfigEntry
 
 # kW-sensorene: samme device_class, enhet og state_class hele veien. Trekker
 # noen en av dem ut, er det her det vises, ikke i attributtlisten.
