@@ -87,6 +87,11 @@ def dt_util_now() -> datetime:
     return na
 
 
+def lag_store(hass: HomeAssistant, entry_id: str) -> Store:
+    """Lagringen til ett oppsett. Noekkelen er kontrakt: brukerne har data paa den."""
+    return Store(hass, STORAGE_VERSION, f"{DOMAIN}_{entry_id}")
+
+
 def _logg_trinnproblemer(oppsett: TrinnOppsett) -> None:
     """Si fra i loggen naar trinn-tabellen ikke er hel.
 
@@ -171,7 +176,7 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
         # Per last, noeklet paa effektsensoren: hvor bryteren stod forrige
         # tick, og om lasten staar kuttet av oss naa. Se `laster.py`.
         self._kuttsporing: dict[str, KuttSporing] = {}
-        self._store = Store(hass, STORAGE_VERSION, f"{DOMAIN}_{entry.entry_id}")
+        self._store = lag_store(hass, entry.entry_id)
         self._store_loaded = False
 
     def _velg_trinn(self, dato: date) -> None:

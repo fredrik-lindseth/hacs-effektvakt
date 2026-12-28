@@ -13,14 +13,15 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from homeassistant.helpers import issue_registry as ir
 
-from custom_components.effektvakt import (
+from custom_components.effektvakt import async_setup_entry
+from custom_components.effektvakt.dso import KAPASITETSTRINN_PER_DSO
+from custom_components.effektvakt.oppsett import les_trinn
+from custom_components.effektvakt.reparasjoner import (
     ISSUE_FASTLEDD_METODE,
     ISSUE_MANGLER_TOPPTRINN,
     ISSUE_UKJENT_DSO,
-    async_setup_entry,
+    sett_repair,
 )
-from custom_components.effektvakt.dso import KAPASITETSTRINN_PER_DSO
-from custom_components.effektvakt.oppsett import les_trinn
 from tests.conftest import make_entry
 
 # --- trinn-tabellen ---------------------------------------------------------
@@ -147,3 +148,26 @@ async def test_ikke_stoettet_fastledd_metode_gir_repair_melding():
     issue = _opprettede_issues()[f"{ISSUE_FASTLEDD_METODE}_abc"]
     assert issue["translation_placeholders"] == {"dso": "sor_aurdal_energi", "metode": "MND_MAX"}
     assert issue["is_fixable"] is False
+
+
+@pytest.mark.parametrize("stoettet", [True, False])
+def test_meldingen_knyttes_til_oppsettet_naar_ha_kan_det(monkeypatch, stoettet):
+    """HA 2026.11 tar config_entry_id. Eldre versjoner ville kastet TypeError."""
+    kall = []
+
+    def ny(hass, domain, issue_id, *, config_entry_id=None, **_kw):
+        kall.append(config_entry_id)
+
+    def gammel(hass, domain, issue_id, *, is_fixable, severity, translation_key, translation_placeholders):
+        kall.append(None)
+
+    monkeypatch.setattr(ir, "async_create_issue", ny if stoettet else gammel)
+    sett_repair(
+        MagicMock(),
+        make_entry(entry_id="abc"),
+        noekkel=ISSUE_UKJENT_DSO,
+        aktiv=True,
+        severity=ir.IssueSeverity.ERROR,
+        placeholders={},
+    )
+    assert kall == ["abc" if stoettet else None]
