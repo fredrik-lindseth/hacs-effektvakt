@@ -20,6 +20,10 @@ har vært. Har nettselskapet publisert en tariff som starter senere, skrives den
 i tillegg under `kommende_tariffer` med sin `gyldig_fra`. Integrasjonen bytter
 til den ved midnatt på datoen, så neste års tariff kan slippes på forhånd.
 
+Flytter fri-nettleie et nettselskap til en annen fil fra en dato, settes
+`kommende_slug` med `slug` og `gyldig_fra` ved siden av `slug`. Nøkkelen er den
+samme, og prisene følger den nye filen fra datoen.
+
 Bruk:
     python3 scripts/generer_dso_fra_fri_nettleie.py            # regenerer
     python3 scripts/generer_dso_fra_fri_nettleie.py --check    # feiler ved diff
@@ -138,6 +142,81 @@ def kommende_tariffer(data: dict[str, Any], etter: date, kundegruppe: str = "hus
     return kommende
 
 
+def tariffdata(kilde: dict[str, Any], tariffer: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Tariffene for et nettselskap, også når en annen kildefil tar over fra en dato.
+
+    Uten `kommende_slug` er det filen som den står. Med den gjelder `slug` fram
+    til datoen og den nye filen fra og med den, uansett hva filene ellers sier
+    om hverandres perioder.
+    """
+    slug = kilde["slug"]
+    if slug not in tariffer:
+        raise Kildefeil(f"fri-nettleie har ingen {slug}.yml")
+    data = tariffer[slug]
+    if "kommende_slug" not in kilde:
+        return data
+
+    ny_slug = kilde["kommende_slug"]["slug"]
+    skifte = date.fromisoformat(kilde["kommende_slug"]["gyldig_fra"])
+    if ny_slug not in tariffer:
+        raise Kildefeil(f"fri-nettleie har ingen {ny_slug}.yml")
+    if aktiv_tariff(tariffer[ny_slug], skifte) is None:
+        raise Kildefeil(f"{ny_slug}.yml har ingen husholdningstariff gyldig {skifte}")
+
+    foer = [
+        {**tariff, "gyldig_til": min(str(tariff.get("gyldig_til", skifte)), str(skifte))}
+        for tariff in data.get("tariffer", [])
+        if date.fromisoformat(tariff["gyldig_fra"]) < skifte
+    ]
+    etter = [
+        {**tariff, "gyldig_fra": max(str(tariff["gyldig_fra"]), str(skifte))}
+        for tariff in tariffer[ny_slug].get("tariffer", [])
+        if "gyldig_til" not in tariff or date.fromisoformat(tariff["gyldig_til"]) > skifte
+    ]
+    return {"tariffer": foer + etter}
+
+
+def utloeper_uten_etterfoelger(
+    nettselskap: dict[str, dict[str, Any]],
+    tariffer: dict[str, dict[str, Any]],
+    paa: date,
+) -> list[str]:
+    """Nettselskap der en tariff vi bruker, slutter uten at en ny tar over samme dag.
+
+    Integrasjonen regner videre med den siste tariffen den kjenner. Da er
+    prisene trolig feil fra den datoen, og kilden må sjekkes: enten mangler
+    neste tariff, eller så har nettselskapet fått en annen fil.
+    """
+    funn: list[str] = []
+    for nokkel, kilde in sorted(nettselskap.items()):
+        data = tariffdata(kilde, tariffer)
+        gjeldende = aktiv_tariff(data, paa)
+        for tariff in ([gjeldende] if gjeldende else []) + kommende_tariffer(data, paa):
+            if "gyldig_til" not in tariff:
+                continue
+            slutt = date.fromisoformat(tariff["gyldig_til"])
+            if aktiv_tariff(data, slutt) is None:
+                funn.append(f"{nokkel}: tariffen fra {tariff['gyldig_fra']} utløper {slutt} uten etterfølger")
+    return funn
+
+
+def kildegrense(kilde: dict[str, Any], tariff: dict[str, Any]) -> dict[str, Any]:
+    """Hvor høyt i kW prislisten er avklart for en tariff. Tomt svar uten grense.
+
+    Grensen i dso_kilder.json gjelder alle tariffene til nettselskapet, eller
+    bare dem som starter før `kjent_fastledd_maks_kw_til` når den er satt.
+    """
+    if "kjent_fastledd_maks_kw" not in kilde:
+        return {}
+    til = kilde.get("kjent_fastledd_maks_kw_til")
+    if til and date.fromisoformat(tariff["gyldig_fra"]) >= date.fromisoformat(til):
+        return {}
+    grense: dict[str, Any] = {"kjent_fastledd_maks_kw": float(kilde["kjent_fastledd_maks_kw"])}
+    if "kjent_fastledd_maks_kw_inkludert" in kilde:
+        grense["kjent_fastledd_maks_kw_inkludert"] = kilde["kjent_fastledd_maks_kw_inkludert"]
+    return grense
+
+
 def kr_mnd(aar_eks_mva: float, mva: float) -> float:
     """kr/år eks. mva til kr/mnd inkl. mva, slik dso.py lagrer det.
 
@@ -191,6 +270,14 @@ def _med_dato(regn: Any, tariff: dict[str, Any], *args: Any) -> Any:
         raise Kildefeil(f"tariff fra {tariff['gyldig_fra']}: {feil}") from feil
 
 
+def _kildegrense_linjer(rad: dict[str, Any], innrykk: str) -> list[str]:
+    return [
+        f'{innrykk}"{felt}": {rad[felt]},'
+        for felt in ("kjent_fastledd_maks_kw", "kjent_fastledd_maks_kw_inkludert")
+        if felt in rad
+    ]
+
+
 def _trinn_literal(kw: float) -> str:
     return 'float("inf")' if math.isinf(kw) else f"{kw}"
 
@@ -221,6 +308,8 @@ def generer(meta: dict[str, Any], rader: dict[str, dict[str, Any]]) -> str:
         "",
         "    gyldig_fra: str  # ISO-dato, fra og med midnatt lokal tid",
         "    fastledd_metode: str",
+        "    kjent_fastledd_maks_kw: NotRequired[float]",
+        "    kjent_fastledd_maks_kw_inkludert: NotRequired[bool]",
         "    terskel_inkludert: bool",
         "    kapasitetstrinn: list[tuple[float, float]]",
         "",
@@ -248,10 +337,7 @@ def generer(meta: dict[str, Any], rader: dict[str, dict[str, Any]]) -> str:
         linjer.append(f'        "navn": "{rad["navn"]}",')
         linjer.append(f'        "prisomrade": "{rad["prisomrade"]}",')
         linjer.append(f'        "fastledd_metode": "{rad["fastledd_metode"]}",')
-        if "kjent_fastledd_maks_kw" in rad:
-            linjer.append(f'        "kjent_fastledd_maks_kw": {rad["kjent_fastledd_maks_kw"]},')
-        if "kjent_fastledd_maks_kw_inkludert" in rad:
-            linjer.append(f'        "kjent_fastledd_maks_kw_inkludert": {rad["kjent_fastledd_maks_kw_inkludert"]},')
+        linjer.extend(_kildegrense_linjer(rad, " " * 8))
         linjer.append(f'        "terskel_inkludert": {rad["terskel_inkludert"]},')
         linjer.append('        "kapasitetstrinn": [')
         for kw, pris in rad["kapasitetstrinn"]:
@@ -263,6 +349,7 @@ def generer(meta: dict[str, Any], rader: dict[str, dict[str, Any]]) -> str:
                 linjer.append("            {")
                 linjer.append(f'                "gyldig_fra": "{versjon["gyldig_fra"]}",')
                 linjer.append(f'                "fastledd_metode": "{versjon["fastledd_metode"]}",')
+                linjer.extend(_kildegrense_linjer(versjon, " " * 16))
                 linjer.append(f'                "terskel_inkludert": {versjon["terskel_inkludert"]},')
                 linjer.append('                "kapasitetstrinn": [')
                 for kw, pris in versjon["kapasitetstrinn"]:
@@ -286,10 +373,10 @@ def bygg_rader(
     utelatt: list[str] = []
     ikke_nve: list[str] = []
     for nokkel, kilde in sorted(nettselskap.items()):
-        slug = kilde["slug"]
-        data = tariffer.get(slug)
-        if data is None:
-            utelatt.append(f"{nokkel}: fri-nettleie har ingen {slug}.yml")
+        try:
+            data = tariffdata(kilde, tariffer)
+        except Kildefeil as feil:
+            utelatt.append(f"{nokkel}: {feil}")
             continue
         tariff = aktiv_tariff(data, paa)
         if tariff is None:
@@ -304,6 +391,7 @@ def bygg_rader(
                     "fastledd_metode": str((senere.get("fastledd") or {}).get("metode", "")),
                     "terskel_inkludert": _med_dato(terskel_inkludert, senere),
                     "kapasitetstrinn": _med_dato(trinn_fra_tariff, senere, float(kilde["mva"])),
+                    **kildegrense(kilde, senere),
                 }
                 for senere in kommende_tariffer(data, paa)
             ]
@@ -322,13 +410,10 @@ def bygg_rader(
             "kapasitetstrinn": trinn,
             "fastledd_metode": metode,
             "terskel_inkludert": inkludert,
+            **kildegrense(kilde, tariff),
         }
         if kommende:
             rader[nokkel]["kommende_tariffer"] = kommende
-        if "kjent_fastledd_maks_kw" in kilde:
-            rader[nokkel]["kjent_fastledd_maks_kw"] = float(kilde["kjent_fastledd_maks_kw"])
-        if "kjent_fastledd_maks_kw_inkludert" in kilde:
-            rader[nokkel]["kjent_fastledd_maks_kw_inkludert"] = kilde["kjent_fastledd_maks_kw_inkludert"]
     return rader, utelatt, ikke_nve
 
 
@@ -365,6 +450,12 @@ def main(argv: list[str] | None = None) -> int:
         print("Nøklene ligger i brukernes config entries og kan ikke bare forsvinne.", file=sys.stderr)
         return 2
 
+    utloeper = utloeper_uten_etterfoelger(nettselskap, tariffer, paa)
+    if utloeper:
+        print(f"ADVARSEL: {len(utloeper)} tariffer utløper uten etterfølger i kilden:", file=sys.stderr)
+        for linje in utloeper:
+            print(f"  - {linje}", file=sys.stderr)
+
     generert = generer(meta, rader)
 
     if args.check:
@@ -382,7 +473,9 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Skrev {DSO_PY} ({len(rader)} nettselskap, tariff gyldig {paa}).")
     if ikke_nve:
         print(f"Annen fastledd-metode enn {NVE_METODE}: {', '.join(ikke_nve)}")
-    ukjente = sorted(set(tariffer) - {k["slug"] for k in nettselskap.values()})
+    brukte = {k["slug"] for k in nettselskap.values()}
+    brukte |= {k["kommende_slug"]["slug"] for k in nettselskap.values() if "kommende_slug" in k}
+    ukjente = sorted(set(tariffer) - brukte)
     if ukjente:
         print(f"I fri-nettleie, men ikke i dso_kilder.json: {', '.join(ukjente)}")
     return 0

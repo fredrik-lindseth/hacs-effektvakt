@@ -82,8 +82,8 @@ def les_trinn(*, dso_id: Any, custom: Any, paa: date | None = None) -> TrinnOpps
     return TrinnOppsett(
         trinn=list(versjon["kapasitetstrinn"]) if metode == NVE_METODE else [],
         fastledd_metode=metode,
-        kjent_fastledd_maks_kw=info.get("kjent_fastledd_maks_kw"),
-        kjent_fastledd_maks_kw_inkludert=info.get("kjent_fastledd_maks_kw_inkludert", True),
+        kjent_fastledd_maks_kw=versjon.get("kjent_fastledd_maks_kw"),
+        kjent_fastledd_maks_kw_inkludert=versjon.get("kjent_fastledd_maks_kw_inkludert", True),
         terskel_inkludert=versjon["terskel_inkludert"],
         metode_ikke_stoettet=metode != NVE_METODE,
         dso_noekkel=noekkel,

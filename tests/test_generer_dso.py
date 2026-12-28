@@ -7,13 +7,20 @@ betalt; de ekte tallene vokter `test_dso_data.py` og `just dso-sjekk`.
 
 from __future__ import annotations
 
+import json
 import math
 from datetime import date
 from typing import Any
 
 import pytest
 
-from scripts.generer_dso_fra_fri_nettleie import bygg_rader, generer, kommende_tariffer
+from scripts import generer_dso_fra_fri_nettleie as generator
+from scripts.generer_dso_fra_fri_nettleie import (
+    bygg_rader,
+    generer,
+    kommende_tariffer,
+    utloeper_uten_etterfoelger,
+)
 
 PAA = date(2026, 12, 1)
 META = {"kilde": "https://github.com/kraftsystemet/fri-nettleie", "commit": "abc123", "tariff_dato": "2026-12-01"}
@@ -101,6 +108,124 @@ def test_generert_fil_gir_samme_rader_tilbake(med_kommende):
     if med_kommende:
         tariffer.append(_tariff("2027-01-01", priser=(2400, 3600, 6000), terskel_inkludert=False))
     rader, _, _ = _rader(*tariffer)
+    navnerom: dict[str, Any] = {}
+    exec(compile(generer(META, rader), "dso.py", "exec"), navnerom)
+    assert navnerom["KAPASITETSTRINN_PER_DSO"] == rader
+
+
+# --- kildefil som tar over fra en dato -----------------------------------------
+
+BYTTE = {**KILDE, "slug": "gammel", "kommende_slug": {"slug": "felles", "gyldig_fra": "2027-01-01"}}
+
+
+def _bytte(gammel: list[dict[str, Any]], felles: list[dict[str, Any]], paa: date = PAA):
+    return bygg_rader({"testnett": BYTTE}, {"gammel": {"tariffer": gammel}, "felles": {"tariffer": felles}}, paa)
+
+
+def test_kildefilen_byttes_paa_datoen_og_noekkelen_er_den_samme():
+    fritid = _tariff("2026-01-01", "2027-01-01", priser=(9, 9, 9))
+    fritid["kundegrupper"] = ["fritid"]
+    rader, utelatt, _ = _bytte(
+        [_tariff("2026-01-01", "2027-01-01")], [fritid, _tariff("2027-01-01", priser=(2400, 3600, 6000))]
+    )
+    assert not utelatt
+    rad = rader["testnett"]
+    assert [kr for _, kr in rad["kapasitetstrinn"]] == [125.0, 250.0, 500.0]
+    (ny,) = rad["kommende_tariffer"]
+    assert ny["gyldig_fra"] == "2027-01-01"
+    assert [kr for _, kr in ny["kapasitetstrinn"]] == [250.0, 375.0, 625.0]
+
+
+def test_den_gamle_filen_gjelder_aldri_etter_byttet_selv_om_den_staar_aapen():
+    """Den gamle filen mangler sluttdato, og den nye startet før byttet for andre områder."""
+    gammel = [_tariff("2026-01-01"), _tariff("2027-07-01", priser=(1, 2, 3))]
+    felles = [_tariff("2026-06-01", priser=(2400, 3600, 6000))]
+    rader, utelatt, _ = _bytte(gammel, felles)
+    assert not utelatt
+    assert [v["gyldig_fra"] for v in rader["testnett"]["kommende_tariffer"]] == ["2027-01-01"]
+    assert rader["testnett"]["kapasitetstrinn"][0] == (2.0, 125.0)
+
+    etter, utelatt, _ = _bytte(gammel, felles, date(2027, 1, 1))
+    assert not utelatt
+    assert etter["testnett"]["kapasitetstrinn"][0] == (2.0, 250.0)
+
+
+def test_ny_fil_uten_tariff_paa_byttedatoen_stopper_generatoren():
+    gammel = [_tariff("2026-01-01", "2027-01-01")]
+    rader, utelatt, _ = _bytte(gammel, [_tariff("2027-02-01")])
+    assert not rader
+    assert utelatt == ["testnett: felles.yml har ingen husholdningstariff gyldig 2027-01-01"]
+
+    rader, utelatt, _ = bygg_rader({"testnett": BYTTE}, {"gammel": {"tariffer": gammel}}, PAA)
+    assert not rader
+    assert utelatt == ["testnett: fri-nettleie har ingen felles.yml"]
+
+
+# --- tariffer som utløper --------------------------------------------------------
+
+
+def _utloeper(*tariffer: dict[str, Any], kilde: dict[str, Any] = KILDE, **filer: list[dict[str, Any]]):
+    data = {"testnett": {"tariffer": list(tariffer)}, **{k: {"tariffer": v} for k, v in filer.items()}}
+    return utloeper_uten_etterfoelger({"testnett": kilde}, data, PAA)
+
+
+def test_tariff_som_utloeper_uten_etterfoelger_meldes():
+    assert _utloeper(_tariff("2026-01-01", "2027-01-01")) == [
+        "testnett: tariffen fra 2026-01-01 utløper 2027-01-01 uten etterfølger"
+    ]
+
+
+def test_etterfoelger_samme_dag_eller_aapen_tariff_meldes_ikke():
+    assert _utloeper(_tariff("2026-01-01")) == []
+    assert _utloeper(_tariff("2026-01-01", "2027-01-01"), _tariff("2027-01-01")) == []
+
+
+def test_hull_og_kommende_tariff_som_utloeper_meldes():
+    assert _utloeper(_tariff("2026-01-01", "2027-01-01"), _tariff("2027-02-01", "2027-07-01")) == [
+        "testnett: tariffen fra 2026-01-01 utløper 2027-01-01 uten etterfølger",
+        "testnett: tariffen fra 2027-02-01 utløper 2027-07-01 uten etterfølger",
+    ]
+
+
+def test_etterfoelger_i_ny_kildefil_teller():
+    filer = {"gammel": [_tariff("2026-01-01", "2027-01-01")], "felles": [_tariff("2027-01-01")]}
+    assert _utloeper(kilde=BYTTE, **filer) == []
+
+
+def test_kjoeringen_skriver_advarselen_uten_aa_felle_sjekken(tmp_path, monkeypatch, capsys):
+    katalog = tmp_path / "tariffer"
+    katalog.mkdir()
+    (katalog / "testnett.yml").write_text(
+        json.dumps({"tariffer": [_tariff("2026-01-01", "2027-01-01")]}), encoding="utf-8"
+    )
+    monkeypatch.setattr(generator, "les_kilder", lambda: (META, {"testnett": KILDE}))
+    monkeypatch.setattr(generator, "DSO_PY", tmp_path / "dso.py")
+    assert generator.main(["--kilde", str(tmp_path)]) == 0
+    capsys.readouterr()
+    assert generator.main(["--check", "--kilde", str(tmp_path)]) == 0
+    assert "testnett: tariffen fra 2026-01-01 utløper 2027-01-01 uten etterfølger" in capsys.readouterr().err
+
+
+# --- øvre kildegrense ------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "felt,ventet_2027",
+    [
+        ({"kjent_fastledd_maks_kw": 25, "kjent_fastledd_maks_kw_til": "2027-01-01"}, {}),
+        (
+            {"kjent_fastledd_maks_kw": 75, "kjent_fastledd_maks_kw_inkludert": False},
+            {"kjent_fastledd_maks_kw": 75.0, "kjent_fastledd_maks_kw_inkludert": False},
+        ),
+    ],
+)
+def test_kildegrensen_foelger_hver_tariff(felt, ventet_2027):
+    tariffer = [_tariff("2026-01-01", "2027-01-01"), _tariff("2027-01-01")]
+    rader, _, _ = bygg_rader({"testnett": {**KILDE, **felt}}, {"testnett": {"tariffer": tariffer}}, PAA)
+    rad = rader["testnett"]
+    (ny,) = rad["kommende_tariffer"]
+    assert rad["kjent_fastledd_maks_kw"] == felt["kjent_fastledd_maks_kw"]
+    assert {k: v for k, v in ny.items() if k.startswith("kjent_")} == ventet_2027
     navnerom: dict[str, Any] = {}
     exec(compile(generer(META, rader), "dso.py", "exec"), navnerom)
     assert navnerom["KAPASITETSTRINN_PER_DSO"] == rader

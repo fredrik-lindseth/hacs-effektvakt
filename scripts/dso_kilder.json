@@ -2,28 +2,40 @@
   "_meta": {
     "kilde": "https://github.com/kraftsystemet/fri-nettleie",
     "lisens": "CC-BY-4.0",
-    "commit": "42d18e8dc4bda4c38faf2ecff1ba6129c7712363",
-    "hentet": "2026-12-06",
+    "commit": "f27b91c4be51885bd1bce5c747f8a60e43cea6c3",
+    "hentet": "2026-12-29",
     "tariff_dato": "2026-12-01",
-    "kilde_merknad": "Norgesnett ble en del av Glitre Nett 12. oktober 2026, og fri-nettleie flyttet norgesnett.yml til old/ i https://github.com/kraftsystemet/fri-nettleie/pull/445. Norgesnetts siste tariff fra 1. oktober 2026 er lik Glitre Netts, så nøkkelen norgesnett henter fra glitre.yml."
+    "kilde_merknad": "Norgesnett ble en del av Glitre Nett 12. oktober 2026, og fri-nettleie flyttet norgesnett.yml til old/ i https://github.com/kraftsystemet/fri-nettleie/pull/445. Norgesnetts siste tariff fra 1. oktober 2026 er lik Glitre Netts, så nøkkelen norgesnett henter fra glitre.yml. Area Nett har én felles pris for husholdninger fra 1. januar 2027, og fri-nettleie samlet områdene i area-alle.yml i https://github.com/kraftsystemet/fri-nettleie/pull/524. De tre Area-nøklene bytter derfor fil den dagen."
   },
   "nettselskap": {
     "area_nett_omrade1": {
       "navn": "Area Nett Område 1 (Nordkapp, Måsøy)",
       "prisomrade": "NO4",
       "slug": "area-nettinord",
+      "kommende_slug": {
+        "slug": "area-alle",
+        "gyldig_fra": "2027-01-01"
+      },
       "mva": 0.0
     },
     "area_nett_omrade2": {
       "navn": "Area Nett Område 2 (Karasjok, Porsanger)",
       "prisomrade": "NO4",
       "slug": "area-luostejok",
+      "kommende_slug": {
+        "slug": "area-alle",
+        "gyldig_fra": "2027-01-01"
+      },
       "mva": 0.0
     },
     "area_nett_omrade3": {
       "navn": "Area Nett Område 3 (Gamvik, Lebesby)",
       "prisomrade": "NO4",
       "slug": "area-lega",
+      "kommende_slug": {
+        "slug": "area-alle",
+        "gyldig_fra": "2027-01-01"
+      },
       "mva": 0.0
     },
     "arva": {
@@ -109,7 +121,8 @@
       "prisomrade": "NO1",
       "slug": "etna",
       "mva": 0.25,
-      "kjent_fastledd_maks_kw": 25
+      "kjent_fastledd_maks_kw": 25,
+      "kjent_fastledd_maks_kw_til": "2027-01-01"
     },
     "everket": {
       "navn": "Everket",

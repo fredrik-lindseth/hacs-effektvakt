@@ -5,7 +5,7 @@
 """Kapasitetstrinn per nettselskap.
 
 Satser fra https://github.com/kraftsystemet/fri-nettleie (CC-BY-4.0),
-commit 42d18e8dc4bda4c38faf2ecff1ba6129c7712363, tariff gyldig 2026-12-01
+commit f27b91c4be51885bd1bce5c747f8a60e43cea6c3, tariff gyldig 2026-12-01
 og tariffene som er publisert med senere startdato.
 
 Nøkler, navn og prisområde kommer fra scripts/dso_kilder.json.
@@ -21,6 +21,8 @@ class TariffVersjon(TypedDict):
 
     gyldig_fra: str  # ISO-dato, fra og med midnatt lokal tid
     fastledd_metode: str
+    kjent_fastledd_maks_kw: NotRequired[float]
+    kjent_fastledd_maks_kw_inkludert: NotRequired[bool]
     terskel_inkludert: bool
     kapasitetstrinn: list[tuple[float, float]]
 
@@ -55,6 +57,22 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (25.0, 1102.5),
             (float("inf"), 1365.0),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 419.0),
+                    (5.0, 597.0),
+                    (10.0, 724.0),
+                    (15.0, 909.0),
+                    (20.0, 1022.0),
+                    (25.0, 1194.0),
+                    (float("inf"), 1477.0),
+                ],
+            },
+        ],
     },
     "area_nett_omrade2": {
         "navn": "Area Nett Område 2 (Karasjok, Porsanger)",
@@ -70,6 +88,22 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (25.0, 1102.0),
             (float("inf"), 1365.0),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 419.0),
+                    (5.0, 597.0),
+                    (10.0, 724.0),
+                    (15.0, 909.0),
+                    (20.0, 1022.0),
+                    (25.0, 1194.0),
+                    (float("inf"), 1477.0),
+                ],
+            },
+        ],
     },
     "area_nett_omrade3": {
         "navn": "Area Nett Område 3 (Gamvik, Lebesby)",
@@ -84,6 +118,22 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (20.0, 945.0),
             (25.0, 1102.0),
             (float("inf"), 1365.0),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 419.0),
+                    (5.0, 597.0),
+                    (10.0, 724.0),
+                    (15.0, 909.0),
+                    (20.0, 1022.0),
+                    (25.0, 1194.0),
+                    (float("inf"), 1477.0),
+                ],
+            },
         ],
     },
     "arva": {
@@ -103,6 +153,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (100.0, 3938.0),
             (float("inf"), 5945.0),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 88.0),
+                    (5.0, 209.0),
+                    (10.0, 414.0),
+                    (15.0, 619.0),
+                    (20.0, 824.0),
+                    (25.0, 1029.0),
+                    (50.0, 2051.0),
+                    (75.0, 3073.0),
+                    (100.0, 4096.0),
+                    (float("inf"), 6183.0),
+                ],
+            },
+        ],
     },
     "asker_nett": {
         "navn": "Asker Nett",
@@ -121,6 +190,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (100.0, 4200.0),
             (float("inf"), 7300.0),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 250.0),
+                    (5.0, 370.0),
+                    (10.0, 570.0),
+                    (15.0, 950.0),
+                    (20.0, 1250.0),
+                    (25.0, 1550.0),
+                    (50.0, 2450.0),
+                    (75.0, 3500.0),
+                    (100.0, 4830.0),
+                    (float("inf"), 8400.0),
+                ],
+            },
+        ],
     },
     "barents_nett": {
         "navn": "Barents Nett",
@@ -134,6 +222,21 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (15.0, 639.0),
             (20.0, 737.0),
             (float("inf"), 884.0),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 542.0),
+                    (5.0, 598.0),
+                    (10.0, 651.0),
+                    (15.0, 706.0),
+                    (20.0, 814.0),
+                    (float("inf"), 977.0),
+                ],
+            },
         ],
     },
     "bindal_kraftnett": {
@@ -208,6 +311,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (100.0, 4000.0),
             (float("inf"), 5000.0),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 230.0),
+                    (5.0, 360.0),
+                    (10.0, 515.0),
+                    (15.0, 750.0),
+                    (20.0, 980.0),
+                    (25.0, 1250.0),
+                    (50.0, 2000.0),
+                    (75.0, 3250.0),
+                    (100.0, 4375.0),
+                    (float("inf"), 6250.0),
+                ],
+            },
+        ],
     },
     "breheim_nett": {
         "navn": "Breheim Nett",
@@ -226,6 +348,26 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (150.0, 6800.0),
             (200.0, 9075.0),
             (float("inf"), 13613.0),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (5.0, 225.0),
+                    (10.0, 450.0),
+                    (15.0, 675.0),
+                    (20.0, 900.0),
+                    (25.0, 1137.5),
+                    (50.0, 2262.5),
+                    (75.0, 3400.0),
+                    (100.0, 4537.5),
+                    (150.0, 6800.0),
+                    (200.0, 9075.0),
+                    (float("inf"), 13612.5),
+                ],
+            },
         ],
     },
     "de_nett": {
@@ -284,6 +426,26 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (200.0, 11558.0),
             (float("inf"), 24468.0),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 353.0),
+                    (5.0, 527.0),
+                    (10.0, 805.0),
+                    (15.0, 1154.0),
+                    (20.0, 1501.0),
+                    (25.0, 1849.0),
+                    (50.0, 2893.0),
+                    (75.0, 4633.0),
+                    (100.0, 6373.0),
+                    (200.0, 12461.0),
+                    (float("inf"), 26380.0),
+                ],
+            },
+        ],
     },
     "elvenett": {
         "navn": "Elvenett",
@@ -320,6 +482,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (100.0, 3440.0),
             (float("inf"), 6800.0),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 175.0),
+                    (5.0, 290.0),
+                    (10.0, 480.0),
+                    (15.0, 670.0),
+                    (20.0, 865.0),
+                    (25.0, 1060.0),
+                    (50.0, 2010.0),
+                    (75.0, 2975.0),
+                    (100.0, 3940.0),
+                    (float("inf"), 7790.0),
+                ],
+            },
+        ],
     },
     "enida": {
         "navn": "Enida",
@@ -330,8 +511,8 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (2.0, 290.0),
             (5.0, 350.0),
             (10.0, 475.0),
-            (15.0, 569.0),
-            (20.0, 679.0),
+            (15.0, 568.75),
+            (20.0, 678.75),
             (25.0, 790.0),
             (50.0, 1250.0),
             (75.0, 1875.0),
@@ -353,6 +534,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (20.0, 1015.38),
             (float("inf"), 1269.25),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 455.0),
+                    (5.0, 543.75),
+                    (10.0, 701.25),
+                    (15.0, 956.25),
+                    (20.0, 1298.75),
+                    (25.0, 1575.0),
+                    (50.0, 2450.0),
+                    (75.0, 3771.25),
+                    (100.0, 4713.75),
+                    (float("inf"), 5657.5),
+                ],
+            },
+        ],
     },
     "everket": {
         "navn": "Everket",
@@ -372,6 +572,27 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (150.0, 3400.0),
             (200.0, 4500.0),
             (float("inf"), 6000.0),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 310.0),
+                    (5.0, 380.0),
+                    (10.0, 480.0),
+                    (15.0, 630.0),
+                    (20.0, 780.0),
+                    (25.0, 1000.0),
+                    (50.0, 1350.0),
+                    (75.0, 1850.0),
+                    (100.0, 2500.0),
+                    (150.0, 3400.0),
+                    (200.0, 4500.0),
+                    (float("inf"), 6000.0),
+                ],
+            },
         ],
     },
     "fagne": {
@@ -427,6 +648,27 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (200.0, 4668.75),
             (float("inf"), 5326.25),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 372.5),
+                    (5.0, 483.75),
+                    (10.0, 595.0),
+                    (15.0, 706.25),
+                    (20.0, 818.75),
+                    (25.0, 1562.5),
+                    (50.0, 2306.25),
+                    (75.0, 3050.0),
+                    (100.0, 3795.0),
+                    (150.0, 4538.75),
+                    (200.0, 5283.75),
+                    (float("inf"), 6027.5),
+                ],
+            },
+        ],
     },
     "glitre": {
         "navn": "Glitre Nett",
@@ -444,6 +686,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (75.0, 3075.0),
             (100.0, 4105.0),
             (float("inf"), 7190.0),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 185.0),
+                    (5.0, 312.5),
+                    (10.0, 525.0),
+                    (15.0, 890.0),
+                    (20.0, 1190.0),
+                    (25.0, 1475.0),
+                    (50.0, 2380.0),
+                    (75.0, 3550.0),
+                    (100.0, 4730.0),
+                    (float("inf"), 8290.0),
+                ],
+            },
         ],
     },
     "griug": {
@@ -481,6 +742,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (100.0, 5000.0),
             (float("inf"), 7500.0),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 275.0),
+                    (5.0, 375.0),
+                    (10.0, 575.0),
+                    (15.0, 875.0),
+                    (20.0, 1050.0),
+                    (25.0, 1250.0),
+                    (50.0, 2500.0),
+                    (75.0, 3750.0),
+                    (100.0, 5000.0),
+                    (float("inf"), 7500.0),
+                ],
+            },
+        ],
     },
     "havnett": {
         "navn": "Havnett",
@@ -511,6 +791,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (75.0, 2700.0),
             (100.0, 3500.0),
             (float("inf"), 7000.0),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 263.0),
+                    (5.0, 363.0),
+                    (10.0, 553.0),
+                    (15.0, 732.0),
+                    (20.0, 900.0),
+                    (25.0, 1200.0),
+                    (50.0, 2100.0),
+                    (75.0, 3000.0),
+                    (100.0, 4000.0),
+                    (float("inf"), 8000.0),
+                ],
+            },
         ],
     },
     "indre_hordaland": {
@@ -550,6 +849,27 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (200.0, 8555.0),
             (float("inf"), 10953.75),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 197.5),
+                    (5.0, 318.75),
+                    (10.0, 510.0),
+                    (15.0, 750.0),
+                    (20.0, 991.25),
+                    (25.0, 1231.25),
+                    (50.0, 1951.25),
+                    (75.0, 3152.5),
+                    (100.0, 4353.75),
+                    (150.0, 6156.25),
+                    (200.0, 8555.0),
+                    (float("inf"), 10953.75),
+                ],
+            },
+        ],
     },
     "ke_nett": {
         "navn": "KE Nett",
@@ -566,6 +886,24 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (75.0, 2637.5),
             (100.0, 3512.5),
             (float("inf"), 6750.0),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (5.0, 268.75),
+                    (10.0, 437.5),
+                    (15.0, 650.0),
+                    (20.0, 962.5),
+                    (25.0, 1162.5),
+                    (50.0, 2325.0),
+                    (75.0, 2962.5),
+                    (100.0, 3937.5),
+                    (float("inf"), 7487.5),
+                ],
+            },
         ],
     },
     "klive": {
@@ -666,6 +1004,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (100.0, 1790.0),
             (float("inf"), 2236.0),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 347.5),
+                    (5.0, 435.0),
+                    (10.0, 521.88),
+                    (15.0, 871.25),
+                    (20.0, 1045.0),
+                    (25.0, 1218.75),
+                    (50.0, 1741.25),
+                    (75.0, 1915.0),
+                    (100.0, 2088.75),
+                    (float("inf"), 2611.88),
+                ],
+            },
+        ],
     },
     "lnett": {
         "navn": "Lnett",
@@ -684,6 +1041,30 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (100.0, 4150.0),
             (float("inf"), 7000.0),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 165.0),
+                    (5.0, 275.0),
+                    (10.0, 440.0),
+                    (15.0, 715.0),
+                    (20.0, 990.0),
+                    (25.0, 1265.0),
+                    (50.0, 2365.0),
+                    (75.0, 3465.0),
+                    (100.0, 4565.0),
+                    (150.0, 7865.0),
+                    (200.0, 11165.0),
+                    (300.0, 15455.0),
+                    (400.0, 19745.0),
+                    (500.0, 24035.0),
+                    (float("inf"), 31545.0),
+                ],
+            },
+        ],
     },
     "lucerna": {
         "navn": "Lucerna",
@@ -700,6 +1081,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (50.0, 649.0),
             (75.0, 713.0),
             (float("inf"), 778.0),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 270.0),
+                    (5.0, 350.0),
+                    (10.0, 490.0),
+                    (15.0, 640.0),
+                    (20.0, 850.0),
+                    (25.0, 1090.0),
+                    (50.0, 1600.0),
+                    (75.0, 2400.0),
+                    (100.0, 3000.0),
+                    (float("inf"), 5200.0),
+                ],
+            },
         ],
     },
     "lysna": {
@@ -771,6 +1171,24 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (100.0, 3250.0),
             (float("inf"), 3750.0),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (5.0, 312.5),
+                    (10.0, 500.0),
+                    (15.0, 750.0),
+                    (20.0, 1125.0),
+                    (25.0, 1500.0),
+                    (50.0, 2250.0),
+                    (75.0, 3500.0),
+                    (100.0, 4375.0),
+                    (float("inf"), 6250.0),
+                ],
+            },
+        ],
     },
     "modalen_kraftlag": {
         "navn": "Modalen Kraftlag",
@@ -813,6 +1231,32 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (400.0, 17837.5),
             (500.0, 22675.0),
             (float("inf"), 27512.5),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "kjent_fastledd_maks_kw": 75.0,
+                "kjent_fastledd_maks_kw_inkludert": False,
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 212.5),
+                    (5.0, 375.0),
+                    (10.0, 637.5),
+                    (15.0, 937.5),
+                    (20.0, 1225.0),
+                    (25.0, 1550.0),
+                    (50.0, 2637.5),
+                    (75.0, 4150.0),
+                    (100.0, 5650.0),
+                    (150.0, 8162.5),
+                    (200.0, 11175.0),
+                    (300.0, 16187.5),
+                    (400.0, 22200.0),
+                    (500.0, 28225.0),
+                    (float("inf"), 34237.5),
+                ],
+            },
         ],
     },
     "noranett": {
@@ -898,6 +1342,35 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (200.0, 6560.0),
             (float("inf"), 7430.0),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 290.0),
+                    (4.0, 370.0),
+                    (6.0, 450.0),
+                    (8.0, 530.0),
+                    (10.0, 600.0),
+                    (15.0, 700.0),
+                    (20.0, 880.0),
+                    (25.0, 1050.0),
+                    (30.0, 1250.0),
+                    (35.0, 1430.0),
+                    (40.0, 1600.0),
+                    (45.0, 1770.0),
+                    (50.0, 1950.0),
+                    (75.0, 2450.0),
+                    (100.0, 3320.0),
+                    (125.0, 4230.0),
+                    (150.0, 5170.0),
+                    (175.0, 6100.0),
+                    (200.0, 7040.0),
+                    (float("inf"), 7980.0),
+                ],
+            },
+        ],
     },
     "nordvest_nett": {
         "navn": "Nordvest Nett",
@@ -934,6 +1407,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (100.0, 3725.0),
             (float("inf"), 5321.25),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 266.25),
+                    (5.0, 346.25),
+                    (10.0, 550.0),
+                    (15.0, 862.5),
+                    (20.0, 1210.0),
+                    (25.0, 1487.5),
+                    (50.0, 2421.25),
+                    (75.0, 3631.25),
+                    (100.0, 4842.5),
+                    (float("inf"), 6917.5),
+                ],
+            },
+        ],
     },
     "norgesnett": {
         "navn": "Norgesnett (Glitre Nett)",
@@ -951,6 +1443,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (75.0, 3075.0),
             (100.0, 4105.0),
             (float("inf"), 7190.0),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 185.0),
+                    (5.0, 312.5),
+                    (10.0, 525.0),
+                    (15.0, 890.0),
+                    (20.0, 1190.0),
+                    (25.0, 1475.0),
+                    (50.0, 2380.0),
+                    (75.0, 3550.0),
+                    (100.0, 4730.0),
+                    (float("inf"), 8290.0),
+                ],
+            },
         ],
     },
     "r_nett": {
@@ -986,6 +1497,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (75.0, 2600.0),
             (100.0, 3440.0),
             (float("inf"), 6800.0),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 175.0),
+                    (5.0, 290.0),
+                    (10.0, 480.0),
+                    (15.0, 670.0),
+                    (20.0, 865.0),
+                    (25.0, 1060.0),
+                    (50.0, 2010.0),
+                    (75.0, 2975.0),
+                    (100.0, 3940.0),
+                    (float("inf"), 7790.0),
+                ],
+            },
         ],
     },
     "rk_nett": {
@@ -1045,6 +1575,27 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (200.0, 7303.75),
             (float("inf"), 10340.0),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 298.75),
+                    (5.0, 415.0),
+                    (10.0, 598.75),
+                    (15.0, 828.75),
+                    (20.0, 1060.0),
+                    (25.0, 1291.25),
+                    (50.0, 1983.75),
+                    (75.0, 3136.25),
+                    (100.0, 4288.75),
+                    (150.0, 6021.25),
+                    (200.0, 8326.25),
+                    (float("inf"), 11787.5),
+                ],
+            },
+        ],
     },
     "sor_aurdal_energi": {
         "navn": "Sør Aurdal Energi",
@@ -1058,6 +1609,21 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (30.0, 900.0),
             (50.0, 1012.5),
             (float("inf"), 1375.0),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "MND_MAX",
+                "terskel_inkludert": False,
+                "kapasitetstrinn": [
+                    (5.0, 875.0),
+                    (8.0, 962.5),
+                    (15.0, 1087.5),
+                    (30.0, 1212.5),
+                    (50.0, 1325.0),
+                    (float("inf"), 1687.5),
+                ],
+            },
         ],
     },
     "stannum": {
@@ -1109,6 +1675,21 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (25.0, 873.0),
             (float("inf"), 1163.0),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (5.0, 373.75),
+                    (10.0, 430.0),
+                    (15.0, 635.0),
+                    (20.0, 746.88),
+                    (25.0, 1027.5),
+                    (float("inf"), 1326.25),
+                ],
+            },
+        ],
     },
     "straumnett": {
         "navn": "Straumnett",
@@ -1126,6 +1707,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (75.0, 920.0),
             (100.0, 1007.5),
             (float("inf"), 1095.0),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 447.5),
+                    (5.0, 537.5),
+                    (10.0, 582.5),
+                    (15.0, 627.5),
+                    (20.0, 671.25),
+                    (25.0, 783.75),
+                    (50.0, 851.25),
+                    (75.0, 940.0),
+                    (100.0, 1030.0),
+                    (float("inf"), 1120.0),
+                ],
+            },
         ],
     },
     "sygnir": {
@@ -1186,6 +1786,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (100.0, 1335.0),
             (float("inf"), 1381.0),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 264.67),
+                    (5.0, 344.0),
+                    (10.0, 423.42),
+                    (15.0, 582.17),
+                    (20.0, 740.92),
+                    (25.0, 899.75),
+                    (50.0, 1111.42),
+                    (75.0, 1323.17),
+                    (100.0, 1534.83),
+                    (float("inf"), 1587.75),
+                ],
+            },
+        ],
     },
     "tensio_tn": {
         "navn": "Tensio TN",
@@ -1209,6 +1828,30 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (500.0, 24759.0),
             (float("inf"), 30046.0),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 169.0),
+                    (5.0, 341.0),
+                    (10.0, 614.0),
+                    (15.0, 931.0),
+                    (20.0, 1249.0),
+                    (25.0, 1566.0),
+                    (50.0, 2729.0),
+                    (75.0, 4318.0),
+                    (100.0, 5905.0),
+                    (150.0, 8548.0),
+                    (200.0, 11724.0),
+                    (300.0, 17010.0),
+                    (400.0, 23360.0),
+                    (500.0, 29711.0),
+                    (float("inf"), 36055.0),
+                ],
+            },
+        ],
     },
     "tensio_ts": {
         "navn": "Tensio TS",
@@ -1231,6 +1874,30 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (400.0, 13925.0),
             (500.0, 17697.0),
             (float("inf"), 21473.0),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 162.0),
+                    (5.0, 289.0),
+                    (10.0, 492.0),
+                    (15.0, 725.0),
+                    (20.0, 961.0),
+                    (25.0, 1195.0),
+                    (50.0, 2052.0),
+                    (75.0, 3223.0),
+                    (100.0, 4395.0),
+                    (150.0, 6345.0),
+                    (200.0, 8684.0),
+                    (300.0, 12582.0),
+                    (400.0, 17267.0),
+                    (500.0, 21944.0),
+                    (float("inf"), 26627.0),
+                ],
+            },
         ],
     },
     "tinfos": {
@@ -1264,6 +1931,24 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (100.0, 7014.0),
             (float("inf"), 9791.0),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": False,
+                "kapasitetstrinn": [
+                    (5.0, 358.0),
+                    (10.0, 537.0),
+                    (15.0, 788.0),
+                    (20.0, 1504.0),
+                    (25.0, 2220.0),
+                    (50.0, 3294.0),
+                    (75.0, 5084.0),
+                    (100.0, 7232.0),
+                    (float("inf"), 10097.0),
+                ],
+            },
+        ],
     },
     "vang_energiverk": {
         "navn": "Vang Energiverk",
@@ -1278,6 +1963,22 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (18.0, 1106.25),
             (25.0, 1268.75),
             (float("inf"), 1456.25),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 625.0),
+                    (5.0, 762.5),
+                    (8.0, 907.5),
+                    (12.0, 1051.25),
+                    (18.0, 1223.75),
+                    (25.0, 1402.5),
+                    (float("inf"), 1608.75),
+                ],
+            },
         ],
     },
     "vestall": {
@@ -1296,6 +1997,25 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (75.0, 2970.0),
             (100.0, 4062.0),
             (float("inf"), 5879.0),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (2.0, 355.0),
+                    (5.0, 530.0),
+                    (10.0, 886.0),
+                    (15.0, 1251.0),
+                    (20.0, 1618.0),
+                    (25.0, 1968.0),
+                    (50.0, 3052.0),
+                    (75.0, 3447.0),
+                    (100.0, 4715.0),
+                    (float("inf"), 6820.0),
+                ],
+            },
         ],
     },
     "vestmar_nett": {
@@ -1341,6 +2061,32 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (400.0, 10206.25),
             (float("inf"), 20487.5),
         ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": False,
+                "kapasitetstrinn": [
+                    (2.0, 291.25),
+                    (5.0, 378.75),
+                    (10.0, 526.25),
+                    (15.0, 673.75),
+                    (20.0, 823.75),
+                    (25.0, 968.75),
+                    (30.0, 1116.25),
+                    (40.0, 1412.5),
+                    (50.0, 1805.0),
+                    (75.0, 2440.0),
+                    (100.0, 3177.5),
+                    (125.0, 3911.25),
+                    (150.0, 4648.75),
+                    (200.0, 6118.75),
+                    (300.0, 8470.0),
+                    (400.0, 11838.75),
+                    (float("inf"), 23765.0),
+                ],
+            },
+        ],
     },
     "viermie": {
         "navn": "Viermie",
@@ -1376,6 +2122,26 @@ KAPASITETSTRINN_PER_DSO: Final[dict[str, DSOInfo]] = {
             (150.0, 3050.0),
             (200.0, 3450.0),
             (float("inf"), 3950.0),
+        ],
+        "kommende_tariffer": [
+            {
+                "gyldig_fra": "2027-01-01",
+                "fastledd_metode": "TRE_DØGNMAX_MND",
+                "terskel_inkludert": True,
+                "kapasitetstrinn": [
+                    (5.0, 300.0),
+                    (10.0, 500.0),
+                    (15.0, 700.0),
+                    (20.0, 900.0),
+                    (25.0, 1100.0),
+                    (50.0, 1600.0),
+                    (75.0, 2100.0),
+                    (100.0, 2600.0),
+                    (150.0, 3100.0),
+                    (200.0, 3600.0),
+                    (float("inf"), 4100.0),
+                ],
+            },
         ],
     },
 }

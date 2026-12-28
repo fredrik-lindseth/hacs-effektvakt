@@ -96,3 +96,24 @@ async def test_lagrede_topper_utenfor_kilden_fortsetter_ukjent_etter_restart():
         data = await ny._async_update_data()
     assert not data["beregning_gyldig"]
     assert data["topp_3_snitt_denne_maned_kw"] == 26
+
+
+def test_grensen_gjelder_bare_2026_tariffen():
+    """Prislisten fra 1. januar 2027 viser videre til trinnene over 25 kW."""
+    assert les_trinn(dso_id="etna_nett", custom=None, paa=date(2026, 12, 31)).kjent_fastledd_maks_kw == 25
+    nyttaar = les_trinn(dso_id="etna_nett", custom=None, paa=date(2027, 1, 1))
+    assert nyttaar.kjent_fastledd_maks_kw is None
+    assert (50.0, 2450.0) in nyttaar.trinn
+
+
+@pytest.mark.asyncio
+async def test_coordinator_gir_raad_over_25_kw_fra_nyttaar():
+    coord = _make_coordinator({"sensor.power": make_state("30000", unit="W")}, {"dso": "etna_nett"})
+    coord._store_loaded = True
+    coord._regnskap.current_month = "2027-01"
+    coord._regnskap.daily_max_kw = {date(2027, 1, 1): 30, date(2027, 1, 2): 30}
+    with patch("custom_components.effektvakt.coordinator.dt_util_now", return_value=datetime(2027, 1, 9, 14)):
+        data = await coord._async_update_data()
+    assert data["beregning_gyldig"]
+    assert data["risiko_niva"] is not None
+    assert data["trinn_na_kr"] == 2450
