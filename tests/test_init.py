@@ -9,12 +9,15 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from custom_components.effektvakt import (
-    SERVICE_RESET_TOPP_3,
-    SERVICE_SET_SAFETY_BUFFER,
     async_setup_entry,
     async_unload_entry,
 )
 from custom_components.effektvakt.oppsett import les_trinn
+from custom_components.effektvakt.services import (
+    SERVICE_RESET_TOPP_3,
+    SERVICE_SET_SAFETY_BUFFER,
+    async_setup_services,
+)
 from tests.conftest import make_entry
 
 
@@ -27,12 +30,15 @@ class _FakeCoordinator:
         self.trinn_oppsett = les_trinn(dso_id="bkk", custom=None)
         self.laster = []
         self.safety_buffer_kw = 1.0
-        self._daily_max_kw = {"2026-06-15": 5.0}
+        self.daily_max_kw = {"2026-06-15": 5.0}
         self._last_successful_update = None
         self.refresh_count = 0
 
     async def async_config_entry_first_refresh(self) -> None:
         pass
+
+    def nullstill_topp_3(self) -> None:
+        self.daily_max_kw = {}
 
     async def async_request_refresh(self) -> None:
         self.refresh_count += 1
@@ -46,7 +52,7 @@ def _make_hass(entries: list | None = None):
 
     registered: dict[str, object] = {}
     hass.services.async_register = MagicMock(
-        side_effect=lambda _domain, service, handler: registered.__setitem__(service, handler)
+        side_effect=lambda _domain, service, handler, schema=None: registered.__setitem__(service, handler)
     )
     hass.services.async_remove = MagicMock(side_effect=lambda _domain, service: registered.pop(service, None))
     hass.services.has_service = MagicMock(side_effect=lambda _domain, service: service in registered)
@@ -68,7 +74,7 @@ def _patches():
 async def test_async_setup_entry_oppretter_coordinator():
     entry = make_entry()
     entry.runtime_data = None
-    hass, registered = _make_hass([entry])
+    hass, _registered = _make_hass([entry])
 
     track, frontend = _patches()
     with (
@@ -82,7 +88,6 @@ async def test_async_setup_entry_oppretter_coordinator():
 
     assert ok is True
     MockCoord.assert_called_once_with(hass, entry)
-    assert set(registered) == {SERVICE_SET_SAFETY_BUFFER, SERVICE_RESET_TOPP_3}
 
 
 @pytest.mark.asyncio
@@ -98,13 +103,13 @@ async def test_async_unload_entry():
 async def test_unload_gir_false_naar_plattformene_nekter():
     entry = make_entry()
     entry.runtime_data = MagicMock()
-    hass, registered = _make_hass([entry])
-    registered[SERVICE_SET_SAFETY_BUFFER] = object()
+    hass, _registered = _make_hass([entry])
     hass.config_entries.async_unload_platforms = AsyncMock(return_value=False)
 
+    koordinator = entry.runtime_data
     assert await async_unload_entry(hass, entry) is False
-    # Tjenesten staar igjen: entryen er fortsatt i drift.
-    assert SERVICE_SET_SAFETY_BUFFER in registered
+    # Entryen er fortsatt i drift, saa tjenestene maa finne koordinatoren.
+    assert entry.runtime_data is koordinator
 
 
 async def _sett_opp_to_entries():
@@ -114,6 +119,7 @@ async def _sett_opp_to_entries():
     entry_a.runtime_data = None
     entry_b.runtime_data = None
     hass, registered = _make_hass([entry_a, entry_b])
+    async_setup_services(hass)
     coord_a, coord_b = _FakeCoordinator(), _FakeCoordinator()
 
     track, frontend = _patches()
@@ -142,31 +148,30 @@ async def test_to_oppsett_registrerer_tjenestene_bare_en_gang():
 
 @pytest.mark.asyncio
 async def test_tjenestene_virker_paa_alle_oppsett():
-    _hass, registered, _entry_a, _entry_b, coord_a, coord_b = await _sett_opp_to_entries()
+    hass, registered, _entry_a, _entry_b, coord_a, coord_b = await _sett_opp_to_entries()
 
-    call = MagicMock()
+    call = MagicMock(hass=hass)
     call.data = {"kw": 2.5}
     await registered[SERVICE_SET_SAFETY_BUFFER](call)
     assert coord_a.safety_buffer_kw == 2.5
     assert coord_b.safety_buffer_kw == 2.5
 
-    await registered[SERVICE_RESET_TOPP_3](MagicMock())
-    assert coord_a._daily_max_kw == {}
-    assert coord_b._daily_max_kw == {}
+    await registered[SERVICE_RESET_TOPP_3](MagicMock(hass=hass))
+    assert coord_a.daily_max_kw == {}
+    assert coord_b.daily_max_kw == {}
     assert coord_a.refresh_count == 2
     assert coord_b.refresh_count == 2
 
 
 @pytest.mark.asyncio
-async def test_tjenestene_ryddes_foerst_naar_siste_entry_lastes_ut():
+async def test_tjenestene_staar_naar_alle_oppsett_er_lastet_ut():
     hass, registered, entry_a, entry_b, _coord_a, _coord_b = await _sett_opp_to_entries()
 
     assert await async_unload_entry(hass, entry_a) is True
     assert set(registered) == {SERVICE_SET_SAFETY_BUFFER, SERVICE_RESET_TOPP_3}
 
     assert await async_unload_entry(hass, entry_b) is True
-    assert registered == {}
-    assert hass.services.async_remove.call_count == 2
+    assert set(registered) == {SERVICE_SET_SAFETY_BUFFER, SERVICE_RESET_TOPP_3}
 
 
 def test_config_schema_er_definert_paa_modulnivaa():

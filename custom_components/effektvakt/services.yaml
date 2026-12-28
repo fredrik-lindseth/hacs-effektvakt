@@ -1,6 +1,6 @@
 set_safety_buffer:
   name: Sett sikkerhetsmargin
-  description: Endre sikkerhetsmarginen uten å laste integrasjonen på nytt.
+  description: Endre sikkerhetsmarginen fram til neste gang integrasjonen lastes. Da gjelder verdien fra oppsettet igjen.
   fields:
     kw:
       name: kW

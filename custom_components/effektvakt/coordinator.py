@@ -204,19 +204,9 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
         self.trinn_oppsett = ny
         self.kapasitetstrinn = ny.trinn
 
-    @property
-    def _daily_max_kw(self) -> dict[date, float]:
-        """Dagsmaksene, der reset-topp-3-tjenesten i __init__.py skriver dem tomme.
-
-        Den siste delegasjonen til timeregnskapet. Resten av pakken går på
-        `_regnskap` direkte; denne står til tjenesten får en egen metode å
-        kalle framfor å sette et felt utenfra.
-        """
-        return self._regnskap.daily_max_kw
-
-    @_daily_max_kw.setter
-    def _daily_max_kw(self, verdi: dict[date, float]) -> None:
-        self._regnskap.daily_max_kw = verdi
+    def nullstill_topp_3(self) -> None:
+        """Glem dagsmaksene for inneværende måned. Neste tick skriver det til disk."""
+        self._regnskap.daily_max_kw = {}
 
     # --- Store-I/O --------------------------------------------------------
 

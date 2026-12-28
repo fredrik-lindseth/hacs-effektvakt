@@ -260,20 +260,17 @@ class Lastvern:
             domain = entity_id.split(".")[0]
             if domain not in ("switch", "climate"):
                 raise ServiceValidationError(
-                    "Lastvern støtter bare switch og climate",
                     translation_domain=DOMAIN,
                     translation_key="lastvern_ugyldig_last",
                 )
             if not eier.startswith("automation."):
                 raise ServiceValidationError(
-                    "Eier må være automasjonen som ber om kuttet",
                     translation_domain=DOMAIN,
                     translation_key="lastvern_ugyldig_eier",
                 )
             kutt = self.kutt.get(entity_id)
             if kutt is not None and kutt.eier != eier:
                 raise ServiceValidationError(
-                    f"{entity_id} styres allerede av {kutt.eier}",
                     translation_domain=DOMAIN,
                     translation_key="lastvern_opptatt",
                     translation_placeholders={"entity_id": entity_id, "eier": kutt.eier},

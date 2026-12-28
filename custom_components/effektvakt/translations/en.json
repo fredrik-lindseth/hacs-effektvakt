@@ -206,7 +206,7 @@
   "services": {
     "set_safety_buffer": {
       "name": "Set safety buffer",
-      "description": "Change the safety buffer without reloading the integration.",
+      "description": "Change the safety buffer until the integration is next loaded. The configured value then applies again.",
       "fields": {
         "kw": {
           "name": "kW",
@@ -254,6 +254,9 @@
     }
   },
   "exceptions": {
+    "ingen_oppsett_lastet": {
+      "message": "No Effektvakt configuration is loaded. Check the integration for errors under Devices & services, then try again."
+    },
     "lastvern_ugyldig_last": {
       "message": "The restoration guard supports only switch and climate entities."
     },

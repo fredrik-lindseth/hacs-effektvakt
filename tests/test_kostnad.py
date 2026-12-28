@@ -143,7 +143,7 @@ async def test_coordinator_eksponerer_kostnadsnoklene():
     coord._store = MagicMock()
     coord._store.async_load = AsyncMock(return_value=None)
     coord._store.async_save = AsyncMock()
-    coord._daily_max_kw = {D1: 9.0, D2: 9.5}
+    coord._regnskap.daily_max_kw = {D1: 9.0, D2: 9.5}
     maalt_fra_timestart(coord, datetime(2026, 6, 3, 18, 30, 0))
 
     with patch(

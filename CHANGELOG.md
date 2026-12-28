@@ -33,9 +33,12 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - Risikonivået blir ikke lenger hengende høyt når den rå risikoen spretter mellom to lavere nivåer. <!--kort-->
 - En sen måleravlesning for månedens siste time kommer med i forrige måneds topp-3 også når første oppdatering etter midnatt kom før måleren. <!--kort-->
 - Diagnostikkfilen inneholder ikke lenger entitets-ID-er, navnet på oppsettet, navnene du har gitt lastene eller navn fra andre integrasjoner. Entitetene står som aliaser som `sensor.alias_1` og `switch.alias_4`, med samme alias overalt i filen, så den kan legges ved en sak som den er. Filen kan også lastes ned når oppsettet ikke er lastet, og øverste kapasitetstrinn gir ikke lenger ugyldig JSON.
+- «Sett sikkerhetsmargin» godtar bare tall fra 0,1 til 5 kW. Negative tall og «nan» ble før tatt i bruk og ga feil risikonivå.
+- «Sett sikkerhetsmargin» og «Nullstill topp-3-buffer» forsvinner ikke lenger når oppsettet er lastet ut, men svarer at ingen oppsett er lastet. Feilmeldingene fra lastkutt følger språket i Home Assistant.
 
 ### Dokumentasjon
 
+- [Handlinger](docs/handlinger.md) beskriver de tre handlingene for den som lager egne automasjoner, og sier at en endret sikkerhetsmargin gjelder til integrasjonen lastes på nytt.
 - README lenker til riktig adresse for Strømkalkulator. Sensoroversikten forklarer at «Margin til neste trinn» betyr noe annet her enn i Strømkalkulator, og hvorfor topp-3-snittet de første dagene er lavere enn Strømkalkulators.
 - Dashbordeksemplet viser månedsmål og profilanslag, håndterer valgfrie sensorer og skiller manglende grunnlag fra øverste kapasitetstrinn. Blueprint-guiden presiserer aktivering og hovedbryter.
 - Veiledningene er forkortet, med bevarte formler, sensorattributter, blueprint-eksempler og styringsgrenser. Utviklerguiden, PR-malen og kortets ressursbeskrivelse følger dagens test- og registreringsflyt.

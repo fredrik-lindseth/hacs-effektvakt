@@ -21,11 +21,12 @@ En ny funksjon må bidra direkte til bedre kapasitetsberegning, råd eller hånd
 
 | Område | Ansvar |
 | --- | --- |
-| `__init__.py`, `config_flow.py` | Oppsett, migrering, tjenester og watchdog. |
+| `__init__.py`, `config_flow.py` | Oppsett, migrering og watchdog. |
 | `coordinator.py`, `avlesning.py` | Hente målinger, kjøre domenelogikk og lagre tilstand. |
 | `modell.py`, `timeregnskap.py`, `hysterese.py` | Terskler, timeregnskap og risiko uten HA-import. |
 | `laster.py`, `lastprofil.py`, `profilestimat.py`, `lastprofiler.py` | Lastbidrag og profilanalyse. |
 | `profilhistorikk.py`, `lastvern.py` | Recorder-adapter og vedvarende kuttansvar. |
+| `services.py` | Tjenestene for sikkerhetsmargin og topp-3. |
 | `sensor.py`, `binary_sensor.py`, `switch.py` | Entiteter og attributter. |
 | `dso.py`, `oppsett.py`, `tid.py` | Tariffer, validering og faktisk tid. |
 | `faceplate.py`, `frontend.py`, `www/` | SVG-skive, HA-registrering og kort. |
@@ -136,31 +137,9 @@ HA er produksjon. Ta tidsstemplet backup før endring; ikke opprett testdashbord
 
 Codecov-opplasting er rådgivende; lokal coverage-port er blokkerende. `validate.yml` gjentar HACS/hassfest nattlig. [Releaseflyt](release-notes.md).
 
-## Services
+## Tjenester
 
-Tjenestene er tilgjengelige mens minst ett oppsett er lastet.
-
-### `effektvakt.set_safety_buffer`
-
-Juster sikkerhetsbuffer uten omstart:
-
-```yaml
-service: effektvakt.set_safety_buffer
-data:
-  kw: 1.5
-```
-
-### `effektvakt.reset_topp_3`
-
-Nullstill lokale registrerte dagsmaks for måneden. Det endrer ikke nettselskapets fakturagrunnlag.
-
-```yaml
-service: effektvakt.reset_topp_3
-```
-
-### `effektvakt.styr_last`
-
-Blueprintenes grensesnitt til vedvarende lastvern. Originaltilstand, eier, frist og minste påtid lagres før kutt. [Tjenestefelter](../custom_components/effektvakt/services.yaml) og [vernets kontrakt](blueprints.md#gjeninnkoblingsvern).
+`services.py` registrerer `set_safety_buffer` og `reset_topp_3` i `async_setup`, og `lastvern.py` registrerer `styr_last`. Alle tre finnes så lenge Home Assistant kjører, også når oppsettet er lastet ut. Uten lastet oppsett svarer de to første med `ServiceValidationError`. Bruken står i [handlinger](handlinger.md), feltene i [services.yaml](../custom_components/effektvakt/services.yaml), og vernets kontrakt i [blueprints](blueprints.md#gjeninnkoblingsvern).
 
 ## Diagnostics
 

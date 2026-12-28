@@ -121,7 +121,7 @@ Fire lag. Filnavnene under er kartet, og `docs/development.md` har
 repo-strukturen i sin helhet.
 
 - **Entry-livssyklus og frontend**: `__init__.py` (setup, watchdog,
-  tjenesteregistrering, opplasting), `frontend.py` (serverer kortet på
+  opplasting), `services.py` (tjenestene), `frontend.py` (serverer kortet på
   `/effektvakt-static`, melder URL-en inn i Lovelace sitt ressursregister,
   websocket-kommandoen som leverer skiven), `config_flow.py` (config flow og
   options flow, sensorvalidering).
@@ -186,7 +186,7 @@ feil som overlevde fordi testene kodet inn samme antakelse som koden.
 
 | Fil                                          | Innhold                                                                                   |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `custom_components/effektvakt/__init__.py`   | Entry-setup og -unload, watchdog-timer, de to tjenestene, `CONFIG_SCHEMA`                  |
+| `custom_components/effektvakt/__init__.py`   | Entry-setup og -unload, watchdog-timer, `CONFIG_SCHEMA`                                     |
 | `custom_components/effektvakt/coordinator.py`| Ticket: leser config entry, kaller domenefilene, setter tick-intervall, persisterer til `Store` |
 | `custom_components/effektvakt/avlesning.py`  | Effekt-, energi- og tidsstempelavlesning fra `hass.states`, med enhet og klamp             |
 | `custom_components/effektvakt/timeregnskap.py`| `Timeregnskap`: integrasjon, måleravstemming, ventende time, dagsmaks, månedsrullering, lagringsformat |
@@ -194,6 +194,7 @@ feil som overlevde fordi testene kodet inn samme antakelse som koden.
 | `custom_components/effektvakt/hysterese.py`  | `HystereseState` og `apply_hysteresis`, se regel 4                                         |
 | `custom_components/effektvakt/oppsett.py`     | Trinn-tabellen en config entry får, ukjent DSO-nøkkel og manglende topptrinn                |
 | `custom_components/effektvakt/lastvern.py` | Vedvarende eierskap, fristslipp, minste påtid og retry for lastkutt-blueprintene |
+| `custom_components/effektvakt/services.py`   | `set_safety_buffer` og `reset_topp_3`, med skjema                                          |
 | `custom_components/effektvakt/laster.py`     | Kuttbare laster fra config entry, `compute_tilgjengelig_kutt_kw` og migreringen fra strategi |
 | `custom_components/effektvakt/const.py`      | Risiko-nivåer og rangering, tick-intervaller, watchdog-terskler, legacy-mapping, klamper   |
 | `custom_components/effektvakt/config_flow.py`| Config flow og options flow, validering av effekt- og energisensor                         |
@@ -294,9 +295,9 @@ Check-jobben feller ved sprik, så bump begge i samme commit.
 5. **Registreringen er idempotent med vilje.** `async_register_frontend` kalles
    både fra `async_setup` og fra `async_setup_entry`, fordi `async_setup` aldri
    kjører igjen hvis brukeren fjerner og legger til oppsettet uten omstart.
-6. **Tjenestene er domenetjenester uten mål**, registrert én gang og fjernet
-   først når siste entry er lastet ut. `entry.runtime_data` nulles i
-   `async_unload_entry` nettopp fordi `_loaded_coordinators` teller på den.
+6. **Tjenestene er domenetjenester uten mål**, registrert i `async_setup`
+   og aldri fjernet. `entry.runtime_data` nulles i `async_unload_entry` fordi
+   `services.py` finner lastede oppsett på den.
 7. **Månedsrulleringen kommer etter måleravstemmingen.** En avlesning som
    retter den siste timen i måneden skal inn i topp-3-en som arkiveres, ikke
    lande i den ferske måneden. Rekkefølgen står i `_async_update_data` i
@@ -390,6 +391,7 @@ framfor å duplisere.
 | [docs/oppsett.md](docs/oppsett.md)               | Konfigurasjonsflyten steg for steg       |
 | [docs/laster.md](docs/laster.md)                 | Kuttbare laster og tilgjengelig kutt     |
 | [docs/blueprints.md](docs/blueprints.md)         | Import, input, failsafe-garantien        |
+| [docs/handlinger.md](docs/handlinger.md)         | De tre tjenestene, for brukeren          |
 | [docs/dashboard-kort.md](docs/dashboard-kort.md) | Lovelace-kortet, stiler og merker        |
 | [docs/fysisk-panel.md](docs/fysisk-panel.md)     | ESP32-panel med ekte viser, ikke bygget  |
 | [docs/dso.md](docs/dso.md)                       | DSO-data og oppdatering                  |
@@ -411,6 +413,6 @@ framfor å duplisere.
 - **Endre ikonet**: rediger `images/icon.svg`, kjør
   `python3 scripts/generate_brand_images.py`, og døm resultatet i 24 og 48
   piksler i både lys og mørk bakgrunn før du tror på det.
-- **Legge til en tjeneste**: handler i `_async_register_services` i
-  `__init__.py`, felt i `services.yaml`, og husk at den virker på alle lastede
-  entries.
+- **Legge til en tjeneste**: handler og skjema i `services.py`, felt i
+  `services.yaml`, tekst i `docs/handlinger.md`, og husk at den virker på alle
+  lastede entries.
