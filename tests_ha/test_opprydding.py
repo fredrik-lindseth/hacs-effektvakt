@@ -80,6 +80,8 @@ async def test_ignorert_reparasjon_er_fortsatt_ignorert_etter_omlasting(hass: Ho
     sak = ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
     assert sak is not None and sak.active
     assert sak.dismissed_version is not None
+    # Feltet finnes fra HA 2026.11, og skjuler meldingen mens oppsettet er deaktivert.
+    assert getattr(sak, "config_entry_id", entry.entry_id) == entry.entry_id
 
 
 async def test_lastvernets_ansvar_overlever_at_oppsettet_slettes(
