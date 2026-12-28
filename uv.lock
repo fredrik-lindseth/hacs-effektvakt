@@ -1591,6 +1591,7 @@ default-groups = []
 
 [package.dev-dependencies]
 ha-current = [
+    { name = "pytest-cov", version = "7.1.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.14.2'" },
     { name = "pytest-homeassistant", marker = "python_full_version >= '3.14.2'" },
 ]
 ha-minimum = [
@@ -1623,7 +1624,10 @@ ha-minimum = ">=3.13,<3.14"
 [package.metadata]
 
 [package.metadata.requires-dev]
-ha-current = [{ name = "pytest-homeassistant", marker = "python_full_version >= '3.14.2'", specifier = "==2026.12.4" }]
+ha-current = [
+    { name = "pytest-cov", marker = "python_full_version >= '3.14.2'" },
+    { name = "pytest-homeassistant", marker = "python_full_version >= '3.14.2'", specifier = "==2026.12.4" },
+]
 ha-minimum = [
     { name = "aiohasupervisor", marker = "python_full_version == '3.13.*'", specifier = "==0.2.2b5" },
     { name = "pytest-homeassistant-custom-component", marker = "python_full_version == '3.13.*'", specifier = "==0.13.201" },

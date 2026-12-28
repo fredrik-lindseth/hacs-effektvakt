@@ -55,6 +55,9 @@ ha-minimum = [
 # tests_ha/testpakke.py importerer fra den som er installert.
 ha-current = [
     "pytest-homeassistant==2026.12.4",
+    # Den gamle pluginen tok med pytest-cov. Denne gjør det ikke, og
+    # coverage-ha trenger den.
+    "pytest-cov",
 ]
 
 [tool.uv]
