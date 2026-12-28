@@ -100,6 +100,7 @@ CI tests the promised minimum and current Home Assistant versions, checks the pa
 | [Limitations](docs/begrensninger.md) | Known limitations |
 | [DSO data](docs/dso.md) | Tariff data and updates |
 | [Development](docs/development.md) | Developer guide |
+| [Actions](docs/handlinger.md) | Actions for your own automations |
 | [Troubleshooting](docs/feilsoking.md) | Unknown advice and other problems |
 | [Removal](docs/fjerning.md) | Removing Effektvakt safely |
 | [FAQ](docs/faq.md) | Frequently asked questions |

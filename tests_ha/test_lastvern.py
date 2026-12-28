@@ -212,7 +212,7 @@ async def test_nytt_manuelt_setpunkt_beholdes(hass, vern):
 
 async def test_to_automasjoner_kan_ikke_overta_samme_aktive_kutt(hass, vern):
     await styr(hass)
-    with pytest.raises(ServiceValidationError, match="styres allerede") as feil:
+    with pytest.raises(ServiceValidationError) as feil:
         await styr(hass, False, eier="automation.annen")
     assert feil.value.translation_domain == "effektvakt"
     assert feil.value.translation_key == "lastvern_opptatt"

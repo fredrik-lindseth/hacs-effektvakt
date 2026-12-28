@@ -77,6 +77,9 @@ LEGACY_RISIKO_MAPPING: Final[dict[str, str]] = {
 # Default values
 DEFAULT_DSO: Final[str] = "bkk"
 DEFAULT_SAFETY_BUFFER_KW: Final[float] = 1.0
+# Samme grenser som i oppsettet og i services.yaml.
+MIN_SAFETY_BUFFER_KW: Final[float] = 0.1
+MAX_SAFETY_BUFFER_KW: Final[float] = 5.0
 DEFAULT_MIN_RISIKO_FOR_KUTT: Final[str] = RISIKO_LIKE_UNDER
 DEFAULT_RISIKO_HOLDETID_MINUTTER: Final[int] = 5
 

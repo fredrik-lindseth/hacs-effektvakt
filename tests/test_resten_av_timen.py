@@ -146,7 +146,7 @@ async def test_coordinator_legger_ut_resten_av_timen_og_topp_3_dagene():
         }
     )
     coord = _coordinator(hass, make_entry())
-    coord._daily_max_kw = {D1: 9.0, D2: 9.5, D3: 2.0}
+    coord._regnskap.daily_max_kw = {D1: 9.0, D2: 9.5, D3: 2.0}
     maalt_fra_timestart(coord, datetime(2026, 6, 4, 18, 45, 0))
 
     data = await _tick(coord, datetime(2026, 6, 4, 18, 45, 0))

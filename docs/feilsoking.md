@@ -21,7 +21,7 @@ Var Home Assistant nede i mer enn fem minutter, vet ikke Effektvakt hva du brukt
 
 ## Sensoren er omdøpt eller borte
 
-Effektvakt følger entitets-ID-en. Endres den på effekt- eller energisensoren, får ikke Effektvakt lenger målingene. Gi sensoren tilbake den gamle ID-en under **Settings → Devices & Services → Entities**. Da beholder du dagsmaksene for måneden. Det andre valget er å slette oppsettet og legge det inn på nytt med den nye sensoren, men da starter måneden på nytt i Effektvakt.
+Effektvakt følger entitets-ID-en. Endres den på effekt- eller energisensoren, får ikke Effektvakt lenger målingene. Etter fem minutter kommer det en melding under **Settings → System → Repairs**. Gi sensoren tilbake den gamle ID-en under **Settings → Devices & Services → Entities**. Da beholder du dagsmaksene for måneden. Det andre valget er å slette oppsettet og legge det inn på nytt med den nye sensoren, men da starter måneden på nytt i Effektvakt.
 
 Dette kan skje når en annen integrasjon må settes opp på nytt. Tibber-oppsett fra før Home Assistant 2026.1 som aldri er logget inn på nytt, [må slettes og legges til igjen](https://github.com/home-assistant/core/pull/199015) fra 2027.1. Sjekk ID-ene etterpå.
 

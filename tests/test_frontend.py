@@ -32,6 +32,13 @@ def _lastvern_har_egne_ha_tester():
         yield
 
 
+@pytest.fixture(autouse=True)
+def _opprydding_av_lagring_har_egne_ha_tester():
+    with patch("custom_components.effektvakt.lag_store") as lag_store:
+        lag_store.return_value.async_remove = AsyncMock()
+        yield
+
+
 PAKKE = Path(__file__).parent.parent / "custom_components/effektvakt"
 MANIFEST = json.loads((PAKKE / "manifest.json").read_text())
 

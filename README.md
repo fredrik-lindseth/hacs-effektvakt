@@ -100,6 +100,7 @@ CI tester lovet minimum og aktuell Home Assistant-versjon, kontrollerer pakken m
 | [docs/begrensninger.md](docs/begrensninger.md)     | Kjente begrensninger               |
 | [docs/dso.md](docs/dso.md)                         | DSO-data og oppdatering            |
 | [docs/development.md](docs/development.md)         | Utvikler-guide                     |
+| [docs/handlinger.md](docs/handlinger.md)           | Handlinger for egne automasjoner   |
 | [docs/feilsoking.md](docs/feilsoking.md)           | Ukjente råd og andre problemer     |
 | [docs/fjerning.md](docs/fjerning.md)               | Fjerne Effektvakt trygt            |
 | [docs/faq.md](docs/faq.md)                         | Ofte stilte spørsmål               |

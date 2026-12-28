@@ -13,18 +13,27 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_track_time_interval
 
 from .const import DOMAIN, ENTRY_VERSION, WATCHDOG_INTERVAL_SECONDS
-from .coordinator import EffektvaktCoordinator, dt_util_now, is_coordinator_stale
+from .coordinator import EffektvaktCoordinator, dt_util_now, is_coordinator_stale, lag_store
 from .frontend import async_register_frontend, async_unregister_frontend
 from .laster import migrer_til_laster
 from .lastvern import DATA_LASTVERN, async_setup_lastvern
 from .profilhistorikk import Profilhistorikk
+from .reparasjoner import (
+    ISSUE_FASTLEDD_METODE,
+    ISSUE_MANGLER_TOPPTRINN,
+    ISSUE_UKJENT_DSO,
+    sett_repair,
+    slett_repairs,
+)
+from .sensorvakt import Sensorvakt
+from .services import async_setup_services
 
 if TYPE_CHECKING:
     from asyncio import Task
     from datetime import datetime
 
     from homeassistant.config_entries import ConfigEntry
-    from homeassistant.core import HomeAssistant, ServiceCall
+    from homeassistant.core import HomeAssistant
     from homeassistant.helpers.typing import ConfigType
 
     from .oppsett import TrinnOppsett
@@ -33,44 +42,9 @@ _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SWITCH]
 
-# Repair-meldinger. Noekkelen er ogsaa translation_key i strings.json, og
-# issue_id-en henger paa entry_id saa to oppsett kan ha hver sin.
-ISSUE_UKJENT_DSO = "ukjent_dso"
-ISSUE_MANGLER_TOPPTRINN = "mangler_topptrinn"
-ISSUE_FASTLEDD_METODE = "fastledd_metode_ikke_stoettet"
-
-SERVICE_SET_SAFETY_BUFFER = "set_safety_buffer"
-SERVICE_RESET_TOPP_3 = "reset_topp_3"
-SERVICES: tuple[str, ...] = (SERVICE_SET_SAFETY_BUFFER, SERVICE_RESET_TOPP_3)
-
 # Effektvakt settes bare opp gjennom config entries, ingen YAML. Uten denne
 # sier hassfest fra om at en integrasjon med async_setup maa ha et skjema.
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-
-
-def _sett_repair(
-    hass: HomeAssistant,
-    entry: ConfigEntry,
-    *,
-    noekkel: str,
-    aktiv: bool,
-    severity: object,
-    placeholders: dict[str, str],
-) -> None:
-    """Opprett eller rydd bort en repair-melding, avhengig av om problemet finnes."""
-    issue_id = f"{noekkel}_{entry.entry_id}"
-    if not aktiv:
-        ir.async_delete_issue(hass, DOMAIN, issue_id)
-        return
-    ir.async_create_issue(
-        hass,
-        DOMAIN,
-        issue_id,
-        is_fixable=False,
-        severity=severity,
-        translation_key=noekkel,
-        translation_placeholders=placeholders,
-    )
 
 
 def _meld_oppsettsproblemer(hass: HomeAssistant, entry: ConfigEntry, oppsett: TrinnOppsett) -> None:
@@ -81,7 +55,7 @@ def _meld_oppsettsproblemer(hass: HomeAssistant, entry: ConfigEntry, oppsett: Tr
     fikse med en knapp: trinnene velges i oppsettsflyten, saa meldingen sier
     hva brukeren skal gjoere.
     """
-    _sett_repair(
+    sett_repair(
         hass,
         entry,
         noekkel=ISSUE_UKJENT_DSO,
@@ -89,7 +63,7 @@ def _meld_oppsettsproblemer(hass: HomeAssistant, entry: ConfigEntry, oppsett: Tr
         severity=ir.IssueSeverity.ERROR,
         placeholders={"dso": oppsett.dso_noekkel},
     )
-    _sett_repair(
+    sett_repair(
         hass,
         entry,
         noekkel=ISSUE_MANGLER_TOPPTRINN,
@@ -98,7 +72,7 @@ def _meld_oppsettsproblemer(hass: HomeAssistant, entry: ConfigEntry, oppsett: Tr
         placeholders={"hoyeste_kw": _kw_tekst(oppsett.hoyeste_terskel_kw)},
     )
 
-    _sett_repair(
+    sett_repair(
         hass,
         entry,
         noekkel=ISSUE_FASTLEDD_METODE,
@@ -121,6 +95,7 @@ async def async_setup(hass: HomeAssistant, _config: ConfigType) -> bool:
     Kortet serveres og meldes inn i Lovelace her, saa det ligger paa plass
     ogsaa naar HA starter uten at noen entry er satt opp enda.
     """
+    async_setup_services(hass)
     await async_register_frontend(hass)
     await async_setup_lastvern(hass)
     return True
@@ -146,45 +121,6 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.config_entries.async_update_entry(entry, data=migrer_til_laster(entry.data), version=2)
         _LOGGER.info("Effektvakt-oppsettet er migrert til lasteliste (entry-versjon 2)")
     return True
-
-
-def _loaded_coordinators(hass: HomeAssistant) -> list[EffektvaktCoordinator]:
-    """Alle coordinators som er lastet akkurat naa, paa tvers av entries."""
-    coordinators = []
-    for entry in hass.config_entries.async_entries(DOMAIN):
-        coordinator = getattr(entry, "runtime_data", None)
-        if coordinator is not None:
-            coordinators.append(coordinator)
-    return coordinators
-
-
-def _async_register_services(hass: HomeAssistant) -> None:
-    """Registrer tjenestene en gang, ikke en gang per entry.
-
-    Tjenestene er domenetjenester uten maal, saa to oppsett ville ellers
-    registrert hver sin handler og latt det siste overstyre det foerste. De
-    virker derfor paa alle lastede entries.
-    """
-
-    async def _set_safety_buffer(call: ServiceCall) -> None:
-        kw = float(call.data["kw"])
-        for coordinator in _loaded_coordinators(hass):
-            coordinator.safety_buffer_kw = kw
-            await coordinator.async_request_refresh()
-
-    async def _reset_topp_3(_call: ServiceCall) -> None:
-        for coordinator in _loaded_coordinators(hass):
-            coordinator._daily_max_kw = {}
-            await coordinator.async_request_refresh()
-
-    hass.services.async_register(DOMAIN, SERVICE_SET_SAFETY_BUFFER, _set_safety_buffer)
-    hass.services.async_register(DOMAIN, SERVICE_RESET_TOPP_3, _reset_topp_3)
-
-
-def _async_unregister_services(hass: HomeAssistant) -> None:
-    """Fjern tjenestene naar siste entry er lastet ut."""
-    for service in SERVICES:
-        hass.services.async_remove(DOMAIN, service)
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -257,8 +193,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
-    if not hass.services.has_service(DOMAIN, SERVICE_SET_SAFETY_BUFFER):
-        _async_register_services(hass)
+    Sensorvakt(hass, entry).start()
 
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
 
@@ -271,23 +206,25 @@ async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> Non
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Avregistrer platforms, og tjenestene naar dette var siste entry."""
+    """Ta ned plattformene. Tjenestene staar, se `services.py`."""
     unload_ok: bool = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if not unload_ok:
         return False
 
-    # Ryddes her fordi _loaded_coordinators teller paa runtime_data: uten
-    # dette ville entryen vi nettopp lastet ut fortsatt telle som lastet, og
-    # tjenestene ville aldri blitt fjernet.
+    # Tjenestene finner lastede oppsett paa runtime_data. Uten dette ville de
+    # skrevet til koordinatoren vi nettopp lastet ut, uten aa si fra.
     entry.runtime_data = None
-    if not _loaded_coordinators(hass):
-        _async_unregister_services(hass)
-
     return True
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Ta kortet ut av Lovelace-ressursene naar siste oppsett er fjernet.
+    """Rydd etter et oppsett brukeren sletter.
+
+    Reparasjonene og timeregnskapet hoerer til entry_id-en og kan aldri brukes
+    igjen. Lagringen til lastvernet roeres ikke: den kan ha ansvar for en last
+    som skal kobles inn igjen, og vernet lever videre uten oppsettet.
+
+    Kortet tas ut av Lovelace-ressursene naar siste oppsett er fjernet.
 
     Ressursregisteret er brukerens eget og deles med HACS, saa det vi la inn
     der skal ryddes ut igjen. Har brukeren flere Effektvakt-oppsett, blir
@@ -299,6 +236,9 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     ment at det staar et oppsett igjen paa den eldste versjonen og latt
     oppfoeringen bli liggende for alltid.
     """
+    slett_repairs(hass, entry)
+    await lag_store(hass, entry.entry_id).async_remove()
+
     if [e for e in hass.config_entries.async_entries(DOMAIN) if e.entry_id != entry.entry_id]:
         return
     await async_unregister_frontend(hass)

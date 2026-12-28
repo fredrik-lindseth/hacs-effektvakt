@@ -12,6 +12,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - Valgfrie lastprofiler fra siste ukes historikk eller manuell nominell effekt og arbeidssyklus. En ny sensor viser estimert kuttenergi resten av timen; målt tilgjengelig kutt beholder kW. Profilgrunnlaget vises per last. Du kan velge å bruke det i kuttvurderingen for målte aktive laster; manuelle profiler uten måling gir bare planleggingsanslag. [Lastprofiler](docs/lastprofiler.md). <!--kort-->
 - Verktøy for å hente effekthistorikk fra Home Assistant, analysere lastenes målte påandel, effekt og sykluslengder og simulere lastkutt med utsatt forbruk som må inn igjen. De kjøres lokalt fra repoet og endrer ikke styringen i Home Assistant. [Eksport og analyse](docs/lastprofiler.md#eksporter-historikken-fra-home-assistant) og [sparepotensial og forutsetninger](docs/sparepotensial.md).
 - Historikkprofilene hentes fra recorder i bakgrunnen ved oppstart og hver time. Egne utkoblinger holdes utenfor læringen, også etter omstart. Profilene viser målevindu, datadekning og antall støttende sykluser; manglende historikk gir ukjent anslag.
+- Er effekt- eller energisensoren slettet eller har fått ny entitets-ID, får du beskjed i Reparasjoner med hva du kan gjøre. Før ble rådene bare ukjente. Meldingen kommer når sensoren har vært borte i fem minutter, og forsvinner når den er tilbake. [Når en sensor forsvinner](docs/input-sensorer.md#når-en-sensor-forsvinner).
 
 ### Endret
 
@@ -37,9 +38,14 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - Risikonivået blir ikke lenger hengende høyt når den rå risikoen spretter mellom to lavere nivåer. <!--kort-->
 - En sen måleravlesning for månedens siste time kommer med i forrige måneds topp-3 også når første oppdatering etter midnatt kom før måleren. <!--kort-->
 - Diagnostikkfilen inneholder ikke lenger entitets-ID-er, navnet på oppsettet, navnene du har gitt lastene eller navn fra andre integrasjoner. Entitetene står som aliaser som `sensor.alias_1` og `switch.alias_4`, med samme alias overalt i filen, så den kan legges ved en sak som den er. Filen kan også lastes ned når oppsettet ikke er lastet, og øverste kapasitetstrinn gir ikke lenger ugyldig JSON.
+- «Sett sikkerhetsmargin» godtar bare tall fra 0,1 til 5 kW. Negative tall og «nan» ble før tatt i bruk og ga feil risikonivå.
+- «Sett sikkerhetsmargin» og «Nullstill topp-3-buffer» forsvinner ikke lenger når oppsettet er lastet ut, men svarer at ingen oppsett er lastet. Feilmeldingene fra lastkutt følger språket i Home Assistant.
+- Sletter du oppsettet, forsvinner meldingene i Reparasjoner og den lagrede målehistorikken med det samme. Før ble meldingen stående til Home Assistant startet på nytt. En last som er kuttet, kobles fortsatt inn igjen.
+- En avslått hovedbryter slår seg ikke lenger på når du endrer entitets-ID-en dens i Home Assistant eldre enn 2026.11.
 
 ### Dokumentasjon
 
+- [Handlinger](docs/handlinger.md) beskriver de tre handlingene for den som lager egne automasjoner, og sier at en endret sikkerhetsmargin gjelder til integrasjonen lastes på nytt.
 - README beskriver installasjon fra Marketplace, med HACS for Home Assistant eldre enn 2026.11.
 - Ny veiledning for [feilsøking](docs/feilsoking.md), blant annet når alle rådene er ukjente, og for hvordan du [fjerner Effektvakt](docs/fjerning.md) uten at en kuttet last blir stående av.
 - README lenker til riktig adresse for Strømkalkulator. Sensoroversikten forklarer at «Margin til neste trinn» betyr noe annet her enn i Strømkalkulator, og hvorfor topp-3-snittet de første dagene er lavere enn Strømkalkulators.

@@ -18,4 +18,4 @@ Har du alt startet på nytt mens en last var kuttet, må du slå den på selv. F
 - Ta Effektvakt-kortet ut av dashbordene.
 - Fjern linjen med `/effektvakt-static/effektvakt-card.js` hvis du har Lovelace-ressurser i `configuration.yaml`. Ellers forsvinner ressursen når det siste oppsettet slettes.
 
-Lagrede data blir liggende i `/config/.storage` i filer som begynner med `effektvakt_`. De brukes ikke uten integrasjonen. Et nytt oppsett starter uten dagsmaksene fra det gamle.
+Dagsmaksene og meldingene i Reparasjoner slettes sammen med oppsettet, så et nytt oppsett starter uten dagsmaksene fra det gamle. Lastvernets egen fil i `/config/.storage` blir liggende, fordi den trengs hvis en last er kuttet. Den brukes ikke uten integrasjonen.

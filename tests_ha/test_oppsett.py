@@ -108,8 +108,8 @@ async def test_tjenestene_registreres_og_kan_kalles(hass: HomeAssistant, oppsett
     await hass.async_block_till_done()
 
 
-async def test_unload_tar_med_seg_entiteter_og_tjenester(hass: HomeAssistant, oppsett: MockConfigEntry) -> None:
-    """Siste entry ut slukker lyset: ingen entiteter, ingen tjenester igjen."""
+async def test_unload_tar_med_seg_entitetene_men_ikke_tjenestene(hass: HomeAssistant, oppsett: MockConfigEntry) -> None:
+    """Entitetene slutter aa svare. Tjenestene staar, se test_tjenester.py."""
     assert await hass.config_entries.async_unload(oppsett.entry_id)
     await hass.async_block_till_done()
 
@@ -121,13 +121,11 @@ async def test_unload_tar_med_seg_entiteter_og_tjenester(hass: HomeAssistant, op
         # med et tall ingen lenger regner ut.
         assert tilstand is not None and tilstand.state == STATE_UNAVAILABLE, entity_id
     for tjeneste in TJENESTER:
-        assert not hass.services.has_service(DOMAIN, tjeneste), tjeneste
+        assert hass.services.has_service(DOMAIN, tjeneste), tjeneste
 
 
-async def test_tjenestene_overlever_at_ett_av_to_oppsett_lastes_ut(
-    hass: HomeAssistant, oppsett: MockConfigEntry
-) -> None:
-    """Tjenestene er domenetjenester: de ryddes foerst naar siste entry er ute."""
+async def test_tjenestene_treffer_bare_oppsett_som_er_lastet(hass: HomeAssistant, oppsett: MockConfigEntry) -> None:
+    """Med ett av to oppsett lastet ut gjelder kallet det som staar igjen."""
     andre = lag_entry(power_sensor="sensor.hytte_effekt")
     hass.states.async_set("sensor.hytte_effekt", "800", {"unit_of_measurement": "W", "device_class": "power"})
     andre.add_to_hass(hass)
@@ -136,11 +134,9 @@ async def test_tjenestene_overlever_at_ett_av_to_oppsett_lastes_ut(
 
     assert await hass.config_entries.async_unload(oppsett.entry_id)
     await hass.async_block_till_done()
-    assert hass.services.has_service(DOMAIN, "set_safety_buffer")
 
-    assert await hass.config_entries.async_unload(andre.entry_id)
-    await hass.async_block_till_done()
-    assert not hass.services.has_service(DOMAIN, "set_safety_buffer")
+    await hass.services.async_call(DOMAIN, "set_safety_buffer", {"kw": 2.5}, blocking=True)
+    assert andre.runtime_data.safety_buffer_kw == 2.5
 
 
 async def test_endrede_innstillinger_laster_oppsettet_paa_nytt(hass: HomeAssistant, oppsett: MockConfigEntry) -> None:
