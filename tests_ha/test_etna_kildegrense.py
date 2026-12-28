@@ -36,3 +36,22 @@ async def test_risiko_og_kutt_er_unknown_utenfor_kilden(hass, freezer, dso, gyld
             state = hass.states.get(entity_id)
             assert state is not None
             assert (state.state == STATE_UNKNOWN) is ukjent
+
+
+async def test_etna_gir_raad_over_25_kw_fra_nyttaar(hass, freezer):
+    freezer.move_to("2027-01-09T14:00:00+00:00")
+    hass.states.async_set("sensor.etna_power", "30000", {"unit_of_measurement": "W"})
+    entry = MockConfigEntry(
+        domain=DOMAIN, version=ENTRY_VERSION, data={"dso": "etna_nett", "power_sensor": "sensor.etna_power"}
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    coordinator = entry.runtime_data
+    coordinator._regnskap.daily_max_kw = {date(2027, 1, 1): 30, date(2027, 1, 2): 30}
+    coordinator.async_set_updated_data(await coordinator._async_update_data())
+    await hass.async_block_till_done()
+    assert coordinator.data["beregning_gyldig"]
+    state = hass.states.get("sensor.effektvakt_risiko_niva")
+    assert state is not None
+    assert state.state != STATE_UNKNOWN

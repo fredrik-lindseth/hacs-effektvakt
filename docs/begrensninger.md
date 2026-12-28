@@ -22,7 +22,7 @@ Mangler mer enn fem minutter av timen måling, for eksempel etter førstegangsop
 
 ## Tariffene er de som var publisert da versjonen ble laget
 
-Innebygde tariffer følger versjonen av [fri-nettleie](https://github.com/kraftsystemet/fri-nettleie) som repoet har hentet. En tariff som var publisert med senere startdato, slår inn av seg selv ved midnatt på datoen. Priser nettselskapet publiserer etterpå, krever en ny versjon av Effektvakt; egendefinerte trinn må du vedlikeholde selv. Se [tariffgrunnlaget](dso.md#tariffer-med-senere-startdato).
+Innebygde tariffer følger versjonen av [fri-nettleie](https://github.com/kraftsystemet/fri-nettleie) som repoet har hentet, og for noen få nettselskap deres egen prisliste eller NVEs tariffoversikt. En tariff som var publisert med senere startdato, slår inn av seg selv ved midnatt på datoen. Versjon 0.5.0 har 2027-tariffen for 43 av 71 nettselskap. For de andre fant vi ingen nye priser 29. desember 2026, og de beholder prisene de har til en ny versjon av Effektvakt. Klive har varslet høyere nettleie fra 1. januar 2027 uten å oppgi prisene, så kronebeløpene der blir feil fra den datoen. Egendefinerte trinn må du vedlikeholde selv. Se [tariffgrunnlaget](dso.md#tariffer-med-senere-startdato).
 
 Et dashbord som står åpent over skiftet, viser trinnbåndet på skiven og trinnprisene i teksten under med de gamle prisene til siden lastes på nytt. Beløpet for hoppet til neste trinn kommer fra sensoren og er alt regnet med den nye tariffen, så de to stemmer ikke med hverandre før da. Sensorene bytter med en gang.
 

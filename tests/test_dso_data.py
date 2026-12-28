@@ -8,6 +8,8 @@ import math
 from datetime import date
 from pathlib import Path
 
+import pytest
+
 from custom_components.effektvakt.dso import KAPASITETSTRINN_PER_DSO
 
 KILDER = Path(__file__).resolve().parent.parent / "scripts" / "dso_kilder.json"
@@ -129,3 +131,61 @@ def test_bkk_2027_stemmer_med_prislisten():
     assert [kw for kw, _ in versjon["kapasitetstrinn"]] == [
         kw for kw, _ in KAPASITETSTRINN_PER_DSO["bkk"]["kapasitetstrinn"]
     ]
+
+
+# Kroner per måned fra nettselskapenes egne prislister fra 1. januar 2027, hentet
+# 29. desember 2026. Etna er regnet fra prisen uten mva, fordi listen runder
+# beløpet med mva til nærmeste ti øre.
+PRISLISTER_2027 = {
+    # https://www.elvia.no/siteassets/dokumenter/priser/2027/tariffblad-1_0-privat-standard-2027.pdf
+    "elvia": [175, 290, 480, 670, 865, 1060, 2010, 2975, 3940, 7790],
+    # https://www.tensio.no/no/kunde/nettleie/nettleiepriser-for-privat
+    "tensio_ts": [162, 289, 492, 725, 961, 1195, 2052, 3223, 4395, 6345, 8684, 12582, 17267, 21944, 26627],
+    "tensio_tn": [169, 341, 614, 931, 1249, 1566, 2729, 4318, 5905, 8548, 11724, 17010, 23360, 29711, 36055],
+    # https://www.l-nett.no/getfile.php/131580868-1796104684/Tariffhefte%20fra%201.%20januar%202027.pdf
+    "lnett": [165, 275, 440, 715, 990, 1265, 2365, 3465, 4565, 7865, 11165, 15455, 19745, 24035, 31545],
+    # https://www.glitrenett.no/kunde/nettleie-og-priser/nettleiepriser-privatkunde
+    "glitre": [185, 312.5, 525, 890, 1190, 1475, 2380, 3550, 4730, 8290],
+    "norgesnett": [185, 312.5, 525, 890, 1190, 1475, 2380, 3550, 4730, 8290],
+    # https://www.griug.no/nettleie/priser-nettleie/nettleiepriser-2027/nettleie-for-husholdning-og-fritidsbolig/
+    "griug": [335, 510, 765, 1065, 1360, 1625, 2565, 4100, 5505, 10915],
+    # https://etna.no/uploads/Etna-Nett-NETTLEIEPRISER-GJELDENE-FRA-1-JANUAR-2027.pdf
+    "etna_nett": [455, 543.75, 701.25, 956.25, 1298.75, 1575, 2450, 3771.25, 4713.75, 5657.5],
+    # https://www.area.no/getfile.php/133651-1797406645/Dokumenter/2027%20Prisliste%20inkl%20enovaavgift-V3.pdf
+    "area_nett_omrade1": [419, 597, 724, 909, 1022, 1194, 1477],
+    "area_nett_omrade2": [419, 597, 724, 909, 1022, 1194, 1477],
+    "area_nett_omrade3": [419, 597, 724, 909, 1022, 1194, 1477],
+}
+
+
+@pytest.mark.parametrize("dso_id", sorted(PRISLISTER_2027))
+def test_2027_stemmer_med_prislisten(dso_id):
+    (versjon,) = KAPASITETSTRINN_PER_DSO[dso_id]["kommende_tariffer"]
+    assert versjon["gyldig_fra"] == "2027-01-01"
+    assert [kr for _, kr in versjon["kapasitetstrinn"]] == PRISLISTER_2027[dso_id]
+
+
+def test_tinfos_2027_er_nves_tall_med_mva_og_fortsatt_ukjent_metode():
+    """Tinfos publiserer ikke prisene selv. NVE oppgir 450, 708, 966, 1224, 1483, 2257 og 6446 kr/mnd uten mva."""
+    tinfos = KAPASITETSTRINN_PER_DSO["tinfos"]
+    (versjon,) = tinfos["kommende_tariffer"]
+    assert versjon["gyldig_fra"] == "2027-01-01"
+    assert tinfos["fastledd_metode"] == versjon["fastledd_metode"] == "UKJENT"
+    uten_mva = [450, 708, 966, 1224, 1483, 2257, 6446]
+    assert [kr for _, kr in versjon["kapasitetstrinn"]] == [kr * 1.25 for kr in uten_mva]
+    assert [kw for kw, _ in versjon["kapasitetstrinn"]] == [kw for kw, _ in tinfos["kapasitetstrinn"]]
+
+
+def test_enida_stemmer_med_prislisten_fra_februar():
+    """https://enida.no/uploads/Tariffhefte-01.02.2027.pdf, kolonnen med mva, hentet 29. desember 2026."""
+    (versjon,) = KAPASITETSTRINN_PER_DSO["enida"]["kommende_tariffer"]
+    assert versjon["gyldig_fra"] == "2027-02-01"
+    assert [kr for _, kr in versjon["kapasitetstrinn"]] == [
+        290, 350, 510, 750, 937.5, 1225, 1937.5, 3125, 4125, 6250,
+    ]  # fmt: skip
+
+
+def test_area_beholder_egne_2026_priser_per_omraade():
+    """Områdene får felles pris først 1. januar 2027."""
+    foerste = [KAPASITETSTRINN_PER_DSO[f"area_nett_omrade{n}"]["kapasitetstrinn"][0] for n in (1, 2, 3)]
+    assert foerste == [(2.0, 525.0), (2.0, 390.0), (2.0, 358.0)]

@@ -33,10 +33,10 @@ Registrer effektmåling, terskel og eventuell aktuator under **Legg til en kuttb
 
 ## Mål for måneden
 
-Utviklingsversjonen har et valgfritt månedsmål: velg kapasitetsterskel eller **Av**. Et mål kan gi tidligere og flere kutt, men overtas av vanlig vurdering hvis registrerte topper gjør det umulig. Valget beholdes til neste måned. Se [månedsmålet](sparepotensial.md#et-mål-for-måneden).
+Månedsmålet er valgfritt: velg kapasitetsterskel eller **Av**. Et mål kan gi tidligere og flere kutt, men overtas av vanlig vurdering hvis registrerte topper gjør det umulig. Valget beholdes til neste måned. Se [månedsmålet](sparepotensial.md#et-mål-for-måneden).
 
 ## Lastprofil per last
 
-I utviklingsversjonen velger du **Av**, **Historikk (siste sju dager)** eller **Manuell** ved oppretting/redigering av last. Historikk krever effektsensor i recorder. Manuell krever navn, nominell effekt og arbeidssyklus; typisk påtid er valgfri. Uten effektmåling er profilen bare et planleggingsanslag.
+Velg **Av**, **Historikk (siste sju dager)** eller **Manuell** ved oppretting/redigering av last. Historikk krever effektsensor i recorder. Manuell krever navn, nominell effekt og arbeidssyklus; typisk påtid er valgfri. Uten effektmåling er profilen bare et planleggingsanslag.
 
 Sett maksimal kuttvarighet etter lasten og blueprinten. **Bruk lastprofiler i kuttvurderingen** er av som standard; på bruker energi-estimatet for målte aktive laster. Se [lastprofiler](lastprofiler.md#profiler-inne-i-home-assistant).

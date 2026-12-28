@@ -22,7 +22,7 @@ Elbil, solceller og komfortkrav er omtalt i [FAQ](faq.md#hvor-mye-sparer-jeg-ege
 
 ## Et mål for måneden
 
-I utviklingsversjonen velger du **Mål for måneden** under **Konfigurer**, for eksempel 5 kW. Målet forsvares fra første dag og kan gi tidligere og flere kutt, også før timen låser inn dyrere nettleie. **Av** bruker standardvurderingen.
+Velg **Mål for måneden** under **Konfigurer**, for eksempel 5 kW. Målet forsvares fra første dag og kan gi tidligere og flere kutt, også før timen låser inn dyrere nettleie. **Av** bruker standardvurderingen.
 
 Når låste døgnmaks gjør at måneden ikke lenger kan holde seg i måltrinnet, får det status `tapt` og vanlig vurdering overtar. Valget beholdes til neste måned. `maal_kutt_anbefalt` beskriver bidraget til målet. Mens målet er aktivt, regner kostnadssensoren kroner fra måltrinnet: en time koster først når den drar måneden over målet, og vakten forsøker ikke å holde et billigere trinn enn det du har valgt. Se [sensorene](sensorer.md#valgt-månedsmål) og behold blueprintenes tidsgrenser.
 

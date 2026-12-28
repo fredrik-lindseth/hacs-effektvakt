@@ -35,7 +35,7 @@ En manuell [lastprofil](lastprofiler.md) kan brukes uten effektsensor til planle
 
 ## Validering ved oppsett
 
-Oppsettet kontrollerer at sensoren finnes, har godkjent enhet og viser et endelig tall. Ugyldig sensor blokkerer lagring; et peak/max/average-navn gir advarsel.
+Oppsettet kontrollerer at sensoren finnes og har godkjent enhet, ellers kan det ikke lagres. Et peak/max/average-navn gir en advarsel du må bekrefte. Verdien kontrolleres ikke: en sensor som er `unknown` eller `unavailable`, kan velges, og rådene er ukjente til den viser et tall.
 
 ## Solceller
 

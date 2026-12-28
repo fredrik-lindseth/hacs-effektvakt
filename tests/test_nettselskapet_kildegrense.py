@@ -33,4 +33,8 @@ async def test_nettselskapet_raad_og_kostnad_folger_kildegrensen(kw, gyldig):
 
 def test_kataloggrensen_beholdes_men_custom_er_brukerens_egen_tariff():
     assert les_trinn(dso_id="nettselskapet", custom=None).kjent_fastledd_maks_kw == 75
+    # Prislisten for 2027 stopper også på 50 til 75 kW.
+    nyttaar = les_trinn(dso_id="nettselskapet", custom=None, paa=date(2027, 1, 1))
+    assert nyttaar.kjent_fastledd_maks_kw == 75
+    assert nyttaar.kjent_fastledd_maks_kw_inkludert is False
     assert les_trinn(dso_id="nettselskapet", custom=[[50, 100], [None, 200]]).kjent_fastledd_maks_kw is None

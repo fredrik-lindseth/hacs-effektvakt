@@ -47,7 +47,7 @@ Vanligvis registreres kortressursen automatisk. Bruker du Lovelace-ressurser i `
 ```yaml
 lovelace:
   resources:
-    - url: /effektvakt-static/effektvakt-card.js?v=0.4.0
+    - url: /effektvakt-static/effektvakt-card.js?v=0.5.0
       type: module
 ```
 
