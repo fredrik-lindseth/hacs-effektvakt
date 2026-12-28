@@ -4,25 +4,36 @@
     "step": {
       "user": {
         "title": "Select grid company",
-        "description": "Effektvakt uses your grid company's capacity tiers to predict tier crossings. Built-in tables use household tariffs. If your holiday home has a different tariff, select Custom and enter the grid company’s top-three capacity tiers.",
+        "description": "Effektvakt uses your grid company's capacity tiers to warn you before the hour moves you into a more expensive tier.",
         "data": {
           "dso": "Grid company"
+        },
+        "data_description": {
+          "dso": "The built-in tiers are for households. If your holiday home has a different tariff, or your grid company is missing from the list, select Custom and enter the tiers in the last step. The grid company must use the average of the three highest daily peaks."
         }
       },
       "sensors": {
         "title": "Select sensors",
-        "description": "Effektvakt needs a power sensor (instantaneous power in W or kW) and ideally an energy sensor (cumulative Wh or kWh).",
+        "description": "Select the sensors that measure the electricity you draw from the grid.",
         "data": {
           "power_sensor": "Power sensor (instant)",
           "energy_sensor": "Energy sensor (cumulative, optional but recommended)",
           "confirm_peak_sensor": "I confirm the sensor reports instantaneous power"
+        },
+        "data_description": {
+          "power_sensor": "Power right now in W or kW, ideally from the electricity meter and updated every 2 to 10 seconds. If you have solar panels, select the power drawn from the grid, not the total consumption of the house. If the latest reading is more than two minutes old, the advice becomes unknown.",
+          "energy_sensor": "A counter in Wh or kWh that only goes up, such as imported energy from the electricity meter. It corrects the hour after a restart and other gaps in the readings. If left empty, the hour is calculated from power only, and a gap of more than five minutes makes the advice unknown for the rest of the hour.",
+          "confirm_peak_sensor": "The sensor's name suggests a peak or an average, and such sensors give wrong advice. Confirm only if it shows the power right now. Otherwise, select another sensor."
         }
       },
       "pricing": {
         "title": "Custom capacity tiers",
-        "description": "Enter your own kW thresholds and monthly prices, lowest first. Write the top tier with null as the threshold to make it unbounded: [[2, 155], [5, 250], [null, 415]]. Leave it out and Effektvakt has no idea what consumption above the highest number costs.",
+        "description": "Enter the tiers from your grid company's price list. Effektvakt uses the average of the three highest daily peaks.",
         "data": {
-          "kapasitetstrinn_custom": "Capacity tiers (JSON, e.g. [[2, 130], [5, 230], [null, 400]])"
+          "kapasitetstrinn_custom": "Capacity tiers (JSON)"
+        },
+        "data_description": {
+          "kapasitetstrinn_custom": "Upper limit in kW and price in NOK per month for each tier, lowest first: [[2, 155], [5, 250], [null, 415]]. Write the top tier with null as the limit. Without it, Effektvakt does not know what consumption above the highest number costs. To change the tiers later, you must delete the entry and add it again."
         }
       }
     },
@@ -54,17 +65,23 @@
       },
       "innstillinger": {
         "title": "Effektvakt settings",
-        "description": "Change these once you have seen how Effektvakt behaves in your home. The fields show what is in effect now. With load profiles enabled, measured active loads are assessed using expected remaining energy. Profiles without a live power measurement provide planning estimates only. The default assessment is used while this option is off.",
+        "description": "Start with the default values, and change them once you have seen how Effektvakt behaves in your home. The fields show what is in effect now.",
         "data": {
           "safety_buffer_kw": "Safety buffer (kW)",
           "min_risiko_for_kutt": "Cut from this level and up",
           "risiko_holdetid_minutter": "Risk sensor hold-time on de-escalation (min)",
           "bruk_lastprofiler": "Use load profiles when assessing reductions"
+        },
+        "data_description": {
+          "safety_buffer_kw": "How close to the threshold the hour can get before the risk rises. 1 kW is a common value, and a higher value warns earlier. The margin alone does not give high risk in an hour that costs nothing extra.",
+          "min_risiko_for_kutt": "The lowest risk that gives a recommendation to cut. “Just under the threshold” is the default. “Approaching the threshold” can give cuts in hours that do not make the grid charge more expensive. “Over the threshold” waits until the hour is on course to pass the limit.",
+          "risiko_holdetid_minutter": "How long the risk must stay lower before it is reduced by one level. 5 minutes is a common value. A higher value gives less switching but longer cuts. Increases take effect immediately.",
+          "bruk_lastprofiler": "Uses the expected energy for the rest of the hour for loads that are measured and on. Profiles without a measurement only give planning estimates. Off is the default, and loads are then assumed to stay on for the rest of the hour."
         }
       },
       "legg_til_last": {
         "title": "New cuttable load",
-        "description": "Choose Off for the existing assessment, History for a rolling seven-day profile, or Manual for an assumption. Manual profiles require active power and duty cycle; without a power sensor, also enter a unique name. Link the switch or climate entity used by the blueprint to exclude our own reductions from learning. The estimate maximum off-time must match your blueprint; this field does not change its limits.",
+        "description": "Register something that can be off for a while, such as the water heater. The cut itself needs an automation created from a blueprint.",
         "data": {
           "effekt_sensor": "Power sensor",
           "navn": "Name (optional, the sensor's own name is used otherwise)",
@@ -75,6 +92,17 @@
           "arbeidssyklus_pct": "Duty cycle (%)",
           "typisk_paa_minutter": "Typical active period (minutes)",
           "maks_kutt_minutter": "Maximum off-time used by the estimate (minutes)"
+        },
+        "data_description": {
+          "effekt_sensor": "A sensor in W or kW that measures only this load. Two loads cannot share a sensor. If left empty, the load needs a manual profile and its own name, and is then used for planning estimates only.",
+          "navn": "The name in notifications and on the dashboard. If left empty, the name of the power sensor is used. Without a power sensor, enter a name no other load has.",
+          "bryter": "The switch or thermostat the automation controls. It lets Effektvakt see when the load is cut and keep its own cuts out of the history. If left empty, the load still counts, but cuts are not shown.",
+          "terskel_w": "The load counts as on when it draws more than this. Choose a number above standby and below normal power. 100 W is the default. A 2000 W water heater can use 1000 W.",
+          "profil": "Estimates how much energy a cut removes from the rest of the hour. Off is the default. History learns from the last seven days and needs a power sensor with history in Home Assistant. Manual uses the active power and duty cycle you enter below.",
+          "nominell_w": "What the load draws when it is on, for example 2000 W for a water heater. Required for a manual profile, and can otherwise be left empty.",
+          "arbeidssyklus_pct": "How much of the time the load is normally on. 25% means a quarter of an hour per hour. Required for a manual profile, and can otherwise be left empty.",
+          "typisk_paa_minutter": "How long the load is normally on at a time. Optional. If left empty, the estimate is unknown while a measured load with a manual profile is on.",
+          "maks_kutt_minutter": "Enter the same time as in the blueprint. The field only limits the estimate, not how long the load can actually stay off. If left empty, 60 minutes is used."
         }
       },
       "velg_last": {
@@ -82,11 +110,14 @@
         "description": "Which of the cuttable loads do you want to change?",
         "data": {
           "effekt_sensor": "Load"
+        },
+        "data_description": {
+          "effekt_sensor": "The load opens in the next step, where you can edit or remove it."
         }
       },
       "rediger_last": {
         "title": "Edit {navn}",
-        "description": "Choose Off for the existing assessment, History for a rolling seven-day profile, or Manual for an assumption. Manual profiles require active power and duty cycle; without a power sensor, also enter a unique name. Link the switch or climate entity used by the blueprint to exclude our own reductions from learning. The estimate maximum off-time must match your blueprint; this field does not change its limits.",
+        "description": "Changes take effect as soon as you save. The automation that cuts the load is edited separately.",
         "data": {
           "effekt_sensor": "Power sensor",
           "navn": "Name (optional, the sensor's own name is used otherwise)",
@@ -98,13 +129,28 @@
           "arbeidssyklus_pct": "Duty cycle (%)",
           "typisk_paa_minutter": "Typical active period (minutes)",
           "maks_kutt_minutter": "Maximum off-time used by the estimate (minutes)"
+        },
+        "data_description": {
+          "effekt_sensor": "A sensor in W or kW that measures only this load. Two loads cannot share a sensor. If left empty, the load needs a manual profile and its own name, and is then used for planning estimates only.",
+          "navn": "The name in notifications and on the dashboard. If left empty, the name of the power sensor is used. Without a power sensor, enter a name no other load has.",
+          "bryter": "The switch or thermostat the automation controls. It lets Effektvakt see when the load is cut and keep its own cuts out of the history. If left empty, the load still counts, but cuts are not shown.",
+          "terskel_w": "The load counts as on when it draws more than this. Choose a number above standby and below normal power. 100 W is the default. A 2000 W water heater can use 1000 W.",
+          "slett": "Removes the load from Effektvakt when you save. You must delete automations that control it yourself.",
+          "profil": "Estimates how much energy a cut removes from the rest of the hour. Off is the default. History learns from the last seven days and needs a power sensor with history in Home Assistant. Manual uses the active power and duty cycle you enter below.",
+          "nominell_w": "What the load draws when it is on, for example 2000 W for a water heater. Required for a manual profile, and can otherwise be left empty.",
+          "arbeidssyklus_pct": "How much of the time the load is normally on. 25% means a quarter of an hour per hour. Required for a manual profile, and can otherwise be left empty.",
+          "typisk_paa_minutter": "How long the load is normally on at a time. Optional. If left empty, the estimate is unknown while a measured load with a manual profile is on.",
+          "maks_kutt_minutter": "Enter the same time as in the blueprint. The field only limits the estimate, not how long the load can actually stay off. If left empty, 60 minutes is used."
         }
       },
       "maaltrinn": {
         "title": "Prioritise a lower capacity tier",
-        "description": "Choose a monthly target. Effektvakt can then recommend cuts earlier and more often, even before an hour increases the bill. You still control maximum off-time in your blueprints. Available power is an estimate and deferred heating can create new peaks. Turning this off restores the standard advice. A target already lost in the recorded history is no longer pursued.",
+        "description": "A target can give cuts earlier and more often, even before the hour increases the bill. You still decide in the blueprints how long a load can stay off. Deferred heating can create new peaks.",
         "data": {
           "valgt_maal_kw": "Monthly capacity target"
+        },
+        "data_description": {
+          "valgt_maal_kw": "The tier you want to stay in, shown with its upper limit and monthly price. Off is the default and gives the standard advice. If the target is lost for this month, the standard advice is used until next month. A target that does not exist in a new tariff must be selected again."
         }
       }
     },

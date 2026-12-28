@@ -22,6 +22,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - Mangler mer enn fem minutter av timen måling, for eksempel etter en lang omstart eller når integrasjonen settes opp midt i en time, er rådene ukjente til en energiavlesning har dekket hullet eller timen er over. Før ga hullet for lave råd som så gyldige ut. <!--kort-->
 - Kapasitetstrinnene følger tariffene fra 1. desember 2026. Føie, KE Nett, Linea, Modalen Kraftlag, R-Nett og Romsdalsnett har nye priser, og Norgesnett henter prisene fra Glitre Nett etter sammenslåingen. <!--kort-->
 - Kapasitetstrinnene følger datoen tariffen gjelder fra. Har nettselskapet publisert neste tariff, bytter sensorene til den ved midnatt på datoen, uten omstart. Midnatt følger tidssonen Home Assistant er satt opp med. BKKs priser fra 1. januar 2027 er med, og fra da regnes risiko og kostnad mot dem. Et dashbord som står åpent over skiftet, viser de gamle prisene i kortet til siden lastes på nytt. Et valgt månedsmål som ikke finnes i den nye tariffen, regnes som ugyldig, og vakten bruker standardmålet.
+- Hvert felt i oppsettet og under Konfigurer har fått en egen hjelpetekst på norsk og engelsk. Den sier hva feltet betyr, hva som er vanlig å velge, og hva som skjer om det står tomt.
 
 ### Rettet
 

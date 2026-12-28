@@ -4,25 +4,36 @@
     "step": {
       "user": {
         "title": "Velg nettselskap",
-        "description": "Effektvakt bruker kapasitetstrinn fra ditt nettselskap for å forutse trinn-overskridelser. De innebygde tabellene bruker husholdningstariff. Har fritidsboligen en annen tariff, velg Egendefinert og legg inn nettselskapets topp-3-trinn.",
+        "description": "Effektvakt bruker kapasitetstrinnene til nettselskapet ditt for å varsle før timen flytter deg opp i et dyrere trinn.",
         "data": {
           "dso": "Nettselskap"
+        },
+        "data_description": {
+          "dso": "De innebygde trinnene gjelder husholdninger. Har fritidsboligen en annen tariff, eller mangler nettselskapet i listen, velg Egendefinert og skriv inn trinnene i siste steg. Nettselskapet må bruke snittet av de tre høyeste døgnmaksene."
         }
       },
       "sensors": {
         "title": "Velg sensorer",
-        "description": "Effektvakt trenger en effektsensor (øyeblikkelig effekt i W eller kW) og helst en energisensor (kumulativ Wh eller kWh).",
+        "description": "Velg sensorene som måler strømmen du henter fra nettet.",
         "data": {
           "power_sensor": "Effektsensor (øyeblikkelig effekt)",
           "energy_sensor": "Energisensor (kumulativ, valgfri men anbefalt)",
           "confirm_peak_sensor": "Jeg bekrefter at sensoren rapporterer øyeblikkelig effekt"
+        },
+        "data_description": {
+          "power_sensor": "Effekten akkurat nå i W eller kW, helst fra strømmåleren og oppdatert hvert 2. til 10. sekund. Har du solceller, velg uttaket fra nettet og ikke husets samlede forbruk. Er siste måling eldre enn to minutter, blir rådene ukjente.",
+          "energy_sensor": "En teller i Wh eller kWh som bare stiger, for eksempel importert energi fra strømmåleren. Den retter opp timen etter omstart og andre hull i målingen. Står feltet tomt, regnes timen bare fra effekten, og et hull på mer enn fem minutter gir ukjente råd resten av timen.",
+          "confirm_peak_sensor": "Navnet på sensoren tyder på en topp eller et gjennomsnitt, og slike sensorer gir feil råd. Bekreft bare hvis den viser effekten akkurat nå. Ellers velger du en annen sensor."
         }
       },
       "pricing": {
         "title": "Egendefinerte kapasitetstrinn",
-        "description": "Skriv inn dine egne kW-terskler og priser per måned, sortert lavest først. Øverste trinn skrives med null som terskel, for da gjelder det uten øvre grense: [[2, 155], [5, 250], [null, 415]]. Sløyfer du det, vet ikke Effektvakt hva et forbruk over det høyeste tallet koster.",
+        "description": "Skriv inn trinnene fra prislisten til nettselskapet. Effektvakt regner med snittet av de tre høyeste døgnmaksene.",
         "data": {
-          "kapasitetstrinn_custom": "Kapasitetstrinn (JSON, f.eks. [[2, 130], [5, 230], [null, 400]])"
+          "kapasitetstrinn_custom": "Kapasitetstrinn (JSON)"
+        },
+        "data_description": {
+          "kapasitetstrinn_custom": "Øvre grense i kW og pris i kroner per måned for hvert trinn, lavest først: [[2, 155], [5, 250], [null, 415]]. Det øverste trinnet skrives med null som grense. Uten det vet ikke Effektvakt hva forbruk over det høyeste tallet koster. Skal trinnene endres senere, må oppsettet slettes og legges inn på nytt."
         }
       }
     },
@@ -54,17 +65,23 @@
       },
       "innstillinger": {
         "title": "Effektvakt-innstillinger",
-        "description": "Endre disse når du har sett hvordan Effektvakt oppfører seg hos deg. Feltene viser det som gjelder nå. Når lastprofiler er på, vurderes målte aktive laster med forventet gjenværende energi. Profiler uten aktuell effektmåling gir bare planleggingsanslag. Av beholder vanlig vurdering.",
+        "description": "Begynn med standardverdiene, og endre dem når du har sett hvordan Effektvakt oppfører seg hos deg. Feltene viser det som gjelder nå.",
         "data": {
           "safety_buffer_kw": "Sikkerhetsmargin (kW)",
           "min_risiko_for_kutt": "Kutt fra og med dette nivået",
           "risiko_holdetid_minutter": "Holdetid på risiko-sensor ved nedgang (min)",
           "bruk_lastprofiler": "Bruk lastprofiler i kuttvurderingen"
+        },
+        "data_description": {
+          "safety_buffer_kw": "Hvor nær terskelen timen kan komme før risikoen stiger. Vanlig verdi er 1 kW, og en høyere verdi varsler tidligere. Marginen alene gir ikke høy risiko i en time som ikke koster noe.",
+          "min_risiko_for_kutt": "Den laveste risikoen som gir anbefaling om kutt. «Like under terskelen» er standard. «Nærmer seg terskelen» kan gi kutt i timer som ikke gjør nettleien dyrere. «Over terskelen» venter til timen ligger an til å passere grensen.",
+          "risiko_holdetid_minutter": "Hvor lenge risikoen må holde seg lavere før den settes ned ett nivå. Vanlig verdi er 5 minutter. En høyere verdi gir færre av- og påslag, men lengre kutt. Oppgang skjer med en gang.",
+          "bruk_lastprofiler": "Bruker forventet energi resten av timen for laster som måles og er på. Profiler uten måling gir bare planleggingsanslag. Av er standard, og da regnes det som om lastene ville stått på ut timen."
         }
       },
       "legg_til_last": {
         "title": "Ny kuttbar last",
-        "description": "Velg Av for vanlig vurdering, Historikk for en profil fra siste sju dager eller Manuell for et anslag. Manuell profil krever aktiveffekt og arbeidssyklus; uten effektsensor må du også skrive et unikt navn. Koble til bryteren eller climate-enheten blueprinten styrer, så egne kutt holdes utenfor læringen. Maksimal utkobling i anslaget må samsvare med blueprinten; feltet endrer ikke grensene der.",
+        "description": "Registrer noe som kan slås av en stund, for eksempel varmtvannsberederen. Selve kuttet krever en automasjon laget fra en blueprint.",
         "data": {
           "effekt_sensor": "Effektsensor",
           "navn": "Navn (valgfritt, ellers brukes sensorens eget navn)",
@@ -75,6 +92,17 @@
           "arbeidssyklus_pct": "Arbeidssyklus (%)",
           "typisk_paa_minutter": "Typisk påperiode (minutter)",
           "maks_kutt_minutter": "Maksimal utkobling i profilanslaget (minutter)"
+        },
+        "data_description": {
+          "effekt_sensor": "Sensor i W eller kW som bare måler denne lasten. To laster kan ikke dele sensor. Står feltet tomt, må lasten ha manuell profil og eget navn, og da brukes den bare i planleggingsanslag.",
+          "navn": "Navnet i varsler og på dashbordet. Står feltet tomt, brukes navnet på effektsensoren. Uten effektsensor må du skrive et navn ingen andre laster har.",
+          "bryter": "Bryteren eller termostaten som automasjonen styrer. Med den ser Effektvakt når lasten er kuttet, og holder egne kutt utenfor historikken. Står feltet tomt, telles lasten fortsatt med, men kuttene vises ikke.",
+          "terskel_w": "Lasten regnes som på når den trekker mer enn dette. Velg et tall over standby og under vanlig effekt. 100 W er standard. En bereder på 2000 W kan ha 1000 W.",
+          "profil": "Anslår hvor mye energi et kutt tar bort resten av timen. Av er standard. Historikk lærer av de siste sju dagene og krever effektsensor med historikk i Home Assistant. Manuell bruker effekten og arbeidssyklusen du skriver under.",
+          "nominell_w": "Hva lasten trekker når den er på, for eksempel 2000 W for en bereder. Må fylles ut for manuell profil, og kan ellers stå tomt.",
+          "arbeidssyklus_pct": "Hvor stor del av tiden lasten vanligvis er på. 25 % tilsvarer et kvarter i timen. Må fylles ut for manuell profil, og kan ellers stå tomt.",
+          "typisk_paa_minutter": "Hvor lenge lasten vanligvis er på om gangen. Valgfritt. Står feltet tomt, blir anslaget ukjent når en målt last med manuell profil er på.",
+          "maks_kutt_minutter": "Skriv samme tid som i blueprinten. Feltet begrenser bare anslaget, ikke hvor lenge lasten faktisk kan stå av. Står det tomt, brukes 60 minutter."
         }
       },
       "velg_last": {
@@ -82,11 +110,14 @@
         "description": "Hvilken av de kuttbare lastene vil du endre?",
         "data": {
           "effekt_sensor": "Last"
+        },
+        "data_description": {
+          "effekt_sensor": "Lasten åpnes i neste steg, der du kan endre eller fjerne den."
         }
       },
       "rediger_last": {
         "title": "Endre {navn}",
-        "description": "Velg Av for vanlig vurdering, Historikk for en profil fra siste sju dager eller Manuell for et anslag. Manuell profil krever aktiveffekt og arbeidssyklus; uten effektsensor må du også skrive et unikt navn. Koble til bryteren eller climate-enheten blueprinten styrer, så egne kutt holdes utenfor læringen. Maksimal utkobling i anslaget må samsvare med blueprinten; feltet endrer ikke grensene der.",
+        "description": "Endringene gjelder med en gang du lagrer. Automasjonen som kutter lasten, endres for seg.",
         "data": {
           "effekt_sensor": "Effektsensor",
           "navn": "Navn (valgfritt, ellers brukes sensorens eget navn)",
@@ -98,13 +129,28 @@
           "arbeidssyklus_pct": "Arbeidssyklus (%)",
           "typisk_paa_minutter": "Typisk påperiode (minutter)",
           "maks_kutt_minutter": "Maksimal utkobling i profilanslaget (minutter)"
+        },
+        "data_description": {
+          "effekt_sensor": "Sensor i W eller kW som bare måler denne lasten. To laster kan ikke dele sensor. Står feltet tomt, må lasten ha manuell profil og eget navn, og da brukes den bare i planleggingsanslag.",
+          "navn": "Navnet i varsler og på dashbordet. Står feltet tomt, brukes navnet på effektsensoren. Uten effektsensor må du skrive et navn ingen andre laster har.",
+          "bryter": "Bryteren eller termostaten som automasjonen styrer. Med den ser Effektvakt når lasten er kuttet, og holder egne kutt utenfor historikken. Står feltet tomt, telles lasten fortsatt med, men kuttene vises ikke.",
+          "terskel_w": "Lasten regnes som på når den trekker mer enn dette. Velg et tall over standby og under vanlig effekt. 100 W er standard. En bereder på 2000 W kan ha 1000 W.",
+          "slett": "Fjerner lasten fra Effektvakt når du lagrer. Automasjoner som styrer den, må du slette selv.",
+          "profil": "Anslår hvor mye energi et kutt tar bort resten av timen. Av er standard. Historikk lærer av de siste sju dagene og krever effektsensor med historikk i Home Assistant. Manuell bruker effekten og arbeidssyklusen du skriver under.",
+          "nominell_w": "Hva lasten trekker når den er på, for eksempel 2000 W for en bereder. Må fylles ut for manuell profil, og kan ellers stå tomt.",
+          "arbeidssyklus_pct": "Hvor stor del av tiden lasten vanligvis er på. 25 % tilsvarer et kvarter i timen. Må fylles ut for manuell profil, og kan ellers stå tomt.",
+          "typisk_paa_minutter": "Hvor lenge lasten vanligvis er på om gangen. Valgfritt. Står feltet tomt, blir anslaget ukjent når en målt last med manuell profil er på.",
+          "maks_kutt_minutter": "Skriv samme tid som i blueprinten. Feltet begrenser bare anslaget, ikke hvor lenge lasten faktisk kan stå av. Står det tomt, brukes 60 minutter."
         }
       },
       "maaltrinn": {
         "title": "Prioriter et lavere nettleietrinn",
-        "description": "Velg et mål for måneden. Effektvakt kan da anbefale lastkutt tidligere og oftere, også før timen øker regningen. Lengste avtid bestemmer du fortsatt i blueprintene. Tilgjengelig effekt er et anslag, og utsatt oppvarming kan lage nye topper. Slår du dette av, brukes de vanlige rådene. Et mål som allerede er tapt i den lagrede historikken, forfølges ikke videre.",
+        "description": "Et mål kan gi lastkutt tidligere og oftere, også før timen øker regningen. Hvor lenge en last kan stå av, bestemmer du fortsatt i blueprintene. Utsatt oppvarming kan lage nye topper.",
         "data": {
           "valgt_maal_kw": "Mål for månedens kapasitetstrinn"
+        },
+        "data_description": {
+          "valgt_maal_kw": "Trinnet du vil holde deg i, med øvre grense og månedspris. Av er standard og gir de vanlige rådene. Er målet tapt for denne måneden, brukes de vanlige rådene til neste måned. Et mål som ikke finnes i en ny tariff, må velges på nytt."
         }
       }
     },
