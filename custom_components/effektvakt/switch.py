@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.switch import ENTITY_ID_FORMAT, SwitchEntity
 from homeassistant.const import STATE_OFF
+from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.restore_state import RestoreEntity
 
@@ -47,6 +48,7 @@ class EffektvaktAutomatikkSwitch(SwitchEntity, RestoreEntity):
         # pollen, så det er ingenting å abonnere på.
         self.coordinator = coordinator
         self._attr_is_on = DEFAULT_AUTOMATIKK_AKTIV
+        self._hentet_tilbake = False
         # Samme grunn som i sensor.py: uten dette utleder HA object_id-en fra
         # det engelske navnet, og bryteren hadde hett
         # switch.effektvakt_automatic_load_cutting i docs og blueprints.
@@ -67,8 +69,24 @@ class EffektvaktAutomatikkSwitch(SwitchEntity, RestoreEntity):
         hvorfor vakten var av, er det billigere å vekke den enn å la den sove.
         """
         await super().async_added_to_hass()
+        # Foer HA 2026.11 fjernes og legges entiteten til paa nytt naar noen
+        # doeper den om. Det finnes ingen lagret tilstand paa den nye id-en, og
+        # uten dette ville en avslaatt vakt slaatt seg paa av omdoepingen.
+        if self._hentet_tilbake:
+            return
+        self._hentet_tilbake = True
         forrige = await self.async_get_last_state()
         self._sett_aktiv(not (forrige is not None and forrige.state == STATE_OFF), skriv_state=False)
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Entiteten er doept om paa stedet. Vi har ingenting aa flytte.
+
+        Stillingen ligger i objektet og i koordinatoren, ikke paa entitets-id-en.
+        Metoden maa likevel finnes: uten den fjerner HA entiteten og legger den
+        til paa nytt, en overgangsloesning som forsvinner i 2027.11.
+        """
+        super().async_entity_id_changed(old_entity_id)
 
     async def async_turn_on(self, **_kwargs: Any) -> None:
         """Slå automatikken på igjen."""
