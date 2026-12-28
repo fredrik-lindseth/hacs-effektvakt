@@ -2,7 +2,7 @@
 
 Endringene i Effektvakt står her, både det brukeren merker og, under «Vedlikehold», det som bare angår utvikling og testing. Formatet er [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), og versjonene følger [SemVer](https://semver.org/).
 
-Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten, altså teksten HACS viser i oppdateringspanelet inne i Home Assistant. Resten står bare her. Overskriften får utgivelsesdatoen sin den dagen versjonen faktisk går ut; fram til da sier den «Ikke sluppet», og release-flyten nekter å slippe en versjon uten dato.
+Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten, altså teksten brukeren ser når oppdateringen åpnes i Home Assistant. Resten står bare her. Overskriften får utgivelsesdatoen sin den dagen versjonen faktisk går ut; fram til da sier den «Ikke sluppet», og release-flyten nekter å slippe en versjon uten dato.
 
 ## [0.5.0] - Ikke sluppet
 
@@ -37,6 +37,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 
 ### Dokumentasjon
 
+- README beskriver installasjon fra Marketplace, med HACS for Home Assistant eldre enn 2026.11.
 - Ny veiledning for [feilsøking](docs/feilsoking.md), blant annet når alle rådene er ukjente, og for hvordan du [fjerner Effektvakt](docs/fjerning.md) uten at en kuttet last blir stående av.
 - README lenker til riktig adresse for Strømkalkulator. Sensoroversikten forklarer at «Margin til neste trinn» betyr noe annet her enn i Strømkalkulator, og hvorfor topp-3-snittet de første dagene er lavere enn Strømkalkulators.
 - Dashbordeksemplet viser månedsmål og profilanslag, håndterer valgfrie sensorer og skiller manglende grunnlag fra øverste kapasitetstrinn. Blueprint-guiden presiserer aktivering og hovedbryter.

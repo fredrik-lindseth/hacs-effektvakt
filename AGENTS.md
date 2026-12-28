@@ -4,7 +4,8 @@ Home Assistant-integrasjon som projiserer time-snittet ditt og sier fra før
 timen dytter deg opp i et dyrere kapasitetstrinn i nettleien. Norske
 strømkunder, NVE-modellen for kapasitetsledd.
 
-Fra 0.4.0 distribueres integrasjonen som releasepakke gjennom HACS.
+Fra 0.4.0 distribueres integrasjonen som releasepakke gjennom Marketplace
+(HACS før Home Assistant 2026.11).
 Bevar eksisterende oppsett, entitets-id-er og lagret tilstand ved oppdatering.
 Endringer i datamodell og lagringsformat krever en testet migrering.
 
@@ -353,7 +354,7 @@ merkes av folk som ikke sitter i denne økten.
 
 ## Release-noter for Home Assistant
 
-GitHub-release-bodyen er teksten brukerne leser i HACS inne i Home Assistant.
+GitHub-release-bodyen er teksten brukerne leser når de åpner oppdateringen i Home Assistant.
 Skriv for den flaten: korte punkter om funksjoner, synlige rettelser og hva
 brukeren må gjøre. Første release beskriver hva brukeren får; senere releaser
 beskriver forskjellen fra forrige versjon.

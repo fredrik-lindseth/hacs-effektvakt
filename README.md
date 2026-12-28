@@ -2,13 +2,15 @@
 
 Norsk · [English](README.en.md)
 
+<!-- ha-marketplace:exclude-start -->
 <p align="center">
-  <a href="https://github.com/hacs/integration"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS"></a>
+  <a href="https://www.home-assistant.io/integrations/marketplace/"><img src="https://img.shields.io/badge/Marketplace-Add_from_link-41BDF5.svg" alt="Marketplace: Add from link"></a>
   <a href="https://github.com/fredrik-lindseth/hacs-effektvakt/releases/latest"><img src="https://img.shields.io/github/v/release/fredrik-lindseth/hacs-effektvakt" alt="Release"></a>
   <a href="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/ci.yml"><img src="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/validate.yml"><img src="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/validate.yml/badge.svg" alt="HACS Validation"></a>
   <a href="https://app.codecov.io/gh/fredrik-lindseth/hacs-effektvakt"><img src="https://codecov.io/gh/fredrik-lindseth/hacs-effektvakt/branch/main/graph/badge.svg" alt="Codecov"></a>
 </p>
+<!-- ha-marketplace:exclude-end -->
 
 Effektvakt regner ut hvor høyt time-snittet ditt ender, og sier fra i tide hvis timen er på vei til å dytte deg opp i et dyrere kapasitetstrinn i nettleien. Integrasjon for Home Assistant, laget for norske strømkunder.
 
@@ -38,21 +40,31 @@ Oppsett, sensorer og kort støtter norsk og engelsk. Detaljveiledningene er nors
 
 Krever Home Assistant 2025.1.0 eller nyere.
 
-### HACS
+<!-- ha-marketplace:exclude-start -->
+### Fra Marketplace
 
-Åpne Effektvakt i HACS med knappen. Hvis repoet ikke er lagt til ennå, følg stegene under.
+Effektvakt er ikke i Marketplace-katalogen, så du legger den til med lenke. Da må Marketplace være koblet til GitHub-kontoen din. Uten den koblingen får du heller ikke oppdateringer.
 
-[![Åpne Effektvakt i HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=fredrik-lindseth&repository=hacs-effektvakt&category=integration)
+[![Åpne Effektvakt i Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=fredrik-lindseth&repository=hacs-effektvakt&category=integration)
 
-1. Åpne menyen i HACS og velg **Custom repositories**.
-2. Legg til `https://github.com/fredrik-lindseth/hacs-effektvakt` med typen **Integration**.
-3. Last ned **Effektvakt** og start Home Assistant på nytt.
+1. Bruk knappen, eller gå til **Settings → Marketplace**, velg **Add from link** og lim inn `https://github.com/fredrik-lindseth/hacs-effektvakt`.
+2. Koble til GitHub hvis Marketplace ber om det.
+3. Velg **Install** på siden til Effektvakt, og start Home Assistant på nytt.
+
+Har du en eldre Home Assistant enn 2026.11, bruker du [HACS](https://www.hacs.xyz/). Den samme knappen virker der, eller du kan legge til adressen under **Custom repositories** med typen **Integration**.
 
 ### Manuell installasjon
 
 Last ned `effektvakt.zip` fra [siste release](https://github.com/fredrik-lindseth/hacs-effektvakt/releases/latest) og pakk den ut i `/config/custom_components/effektvakt`. Start Home Assistant på nytt.
 
-Legg til under **Settings → Devices & Services → Add Integration → Effektvakt**, og velg nettselskap og effektsensor. [Oppsett](docs/oppsett.md).
+### Legg til integrasjonen
+<!-- ha-marketplace:exclude-end -->
+
+Når Effektvakt er installert og Home Assistant er startet på nytt, legger du den til under **Settings → Devices & Services → Add Integration → Effektvakt**. Velg nettselskap og effektsensor. [Oppsett](docs/oppsett.md).
+
+[![Legg til Effektvakt](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=effektvakt)
+
+Skal du ta den bort igjen, står rekkefølgen i [Fjerne Effektvakt](docs/fjerning.md).
 
 ## Dashbord og laststyring
 
@@ -66,7 +78,7 @@ Registrer [laster](docs/laster.md) under Konfigurer og importer [blueprints](doc
 
 ## Kvalitet og utvikling
 
-CI tester lovet minimum og aktuell Home Assistant-versjon, validerer HACS og hassfest og krever 95 % samlet testdekning. [Codecov](https://app.codecov.io/gh/fredrik-lindseth/hacs-effektvakt) viser rapportene. Miljøer og kommandoer står i [utviklerguiden](docs/development.md).
+CI tester lovet minimum og aktuell Home Assistant-versjon, kontrollerer pakken med hacs/action og hassfest og krever 95 % samlet testdekning. [Codecov](https://app.codecov.io/gh/fredrik-lindseth/hacs-effektvakt) viser rapportene. Miljøer og kommandoer står i [utviklerguiden](docs/development.md).
 
 ## Dokumentasjon
 
@@ -88,6 +100,8 @@ CI tester lovet minimum og aktuell Home Assistant-versjon, validerer HACS og has
 | [docs/begrensninger.md](docs/begrensninger.md)     | Kjente begrensninger               |
 | [docs/dso.md](docs/dso.md)                         | DSO-data og oppdatering            |
 | [docs/development.md](docs/development.md)         | Utvikler-guide                     |
+| [docs/feilsoking.md](docs/feilsoking.md)           | Ukjente råd og andre problemer     |
+| [docs/fjerning.md](docs/fjerning.md)               | Fjerne Effektvakt trygt            |
 | [docs/faq.md](docs/faq.md)                         | Ofte stilte spørsmål               |
 
 ## Lisens
