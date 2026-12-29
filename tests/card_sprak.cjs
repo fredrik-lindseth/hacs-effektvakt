@@ -108,3 +108,51 @@ test("editoren følger språkbytte og kortvelgeren følger dokumentets språk", 
   api.context.document.documentElement.lang = "en";
   assert.match(api.context.window.customCards[0].description, /Analog demand monitor/);
 });
+
+const PROJISERT = "sensor.effektvakt_projisert_time_snitt";
+const KOSTNAD = "sensor.effektvakt_kostnad_neste_trinn";
+
+function hassMedTariff(kapasitetstrinn, kall) {
+  const kostnad = kapasitetstrinn === null
+    ? { state: "unavailable", attributes: {} }
+    : { state: "0", attributes: { trinn_neste_kr: 1, kapasitetstrinn }, last_updated: "t" };
+  return { ...hass("nb"),
+    states: { ...hass("nb").states, [KOSTNAD]: kostnad },
+    entities: { [PROJISERT]: { device_id: "vakt" }, [KOSTNAD]: { device_id: "vakt" } },
+    callWS: async (melding) => { kall.push(melding.type); return {}; } };
+}
+
+test("skiven hentes på nytt når tariffen skifter mens dashbordet står åpent", async () => {
+  const api = last();
+  const kort = new api.EffektvaktCard();
+  kort._settSkive = () => {};
+  kort.setConfig({ entity: PROJISERT });
+  const kall = [];
+  const foer = [[2, 155], [null, 250]];
+  const etter = [[2, 200], [null, 325]];
+  const vis = async (trinn) => {
+    kort.hass = hassMedTariff(trinn, kall);
+    await new Promise(setImmediate);
+  };
+
+  await vis(foer);
+  await vis(foer);
+  assert.equal(kall.length, 1, "uendret tariff skal ikke hente på nytt");
+  await vis(null);
+  await vis(foer);
+  assert.equal(kall.length, 1, "en sensor som er borte et øyeblikk er ikke en ny tariff");
+  await vis(etter);
+  assert.equal(kall.length, 2, "ny tariff skal gi ny skive");
+  await vis(etter);
+  assert.equal(kall.length, 2);
+});
+
+test("skiven som er tegnet blir stående når en ny ikke kan hentes", async () => {
+  const api = last();
+  const kort = kortMedTall(api);
+  const tegnet = kort._svg;
+  kort._hass = { ...hass("nb"), callWS: async () => { throw new Error("nei"); } };
+  kort._henter = "ny";
+  await kort._hentSkive("ny");
+  assert.equal(kort._svg, tegnet);
+});

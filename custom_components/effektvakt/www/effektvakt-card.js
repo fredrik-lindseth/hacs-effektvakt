@@ -415,6 +415,7 @@ class EffektvaktCard extends HTMLElement {
     this._geo = null;
     this._segmenter = [];
     this._skiveNokkel = null;
+    this._trinnNokkel = null;
     this._henter = null;
     this._feil = null;
     this._forsok = 0;
@@ -539,9 +540,19 @@ class EffektvaktCard extends HTMLElement {
 
   // --- Skiven -------------------------------------------------------------
 
+  /**
+   * Alt skiven er tegnet etter, ogsaa trinntabellen.
+   *
+   * Prisene staar trykt i trinnbaandet, og nettselskapet bytter tariff mens
+   * dashbordet staar aapent. Kostnadssensoren baerer tabellen som gjelder, saa
+   * et skifte der gir en ny skive. Er sensoren borte et oeyeblikk, gjelder den
+   * forrige tabellen: et utfall er ikke en ny tariff.
+   */
   _skiveOnsket() {
     const c = this._config;
-    return JSON.stringify([c.entity, c.maks_kw ?? null, c.stil ?? null]);
+    const trinn = this._kostnadTilstand()?.attributes?.kapasitetstrinn;
+    if (Array.isArray(trinn)) this._trinnNokkel = JSON.stringify(trinn);
+    return JSON.stringify([c.entity, c.maks_kw ?? null, c.stil ?? null, this._trinnNokkel]);
   }
 
   _sikreSkive() {
@@ -597,7 +608,8 @@ class EffektvaktCard extends HTMLElement {
     } catch (feil) {
       if (this._henter !== nokkel) return;
       this._forsok += 1;
-      this._svg = null;
+      // En skive som alt er tegnet, blir staaende og foelger maalingene til
+      // den nye er hentet. Uten den ville viserne frosset paa siste verdi.
       this._feil = this._forsok >= FEILMELDING_ETTER_FORSOK ? (feil?.message ?? String(feil)) : null;
       this._planleggNyttForsok(nokkel);
     }
