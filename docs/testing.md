@@ -50,9 +50,16 @@ Hookene kjører kvalitet og filkontroller, og mypy er blokkerende. Pre-push kjø
 | Oppsett, entiteter, tjenester, lagring eller lastvern | I tillegg `just test-ha minimum` og `just test-ha current` |
 | Ny kode | I tillegg `just coverage` |
 | Workflowene | I tillegg `just zizmor` |
+| En regel i `quality_scale.yaml` | `just test-unit -k quality_scale` |
 | Lovelace-kortet | I tillegg [prøvebenken](development.md#prøve-lovelace-kortet), i lyst og mørkt tema |
 
 En feilretting skal ha en test som er rød uten rettingen.
+
+## Kvalitetsreglene
+
+`custom_components/effektvakt/quality_scale.yaml` vurderer koden mot [kvalitetsreglene i Home Assistant](https://contributors.home-assistant.io/core/quality-scale/). De gjelder integrasjonene i Core, så dette er vår egen vurdering og ingen godkjenning. `done` betyr at regelen er oppfylt, `todo` sier hva som mangler, og `exempt` hvorfor regelen ikke gjelder.
+
+hassfest hopper over filen for integrasjoner utenfor Core. `tests/test_quality_scale.py` krever derfor at alle reglene er med, og feiler når en status ikke stemmer med koden. Regler som ikke kan leses ut av koden, som testdekning og loggføring, må du kontrollere selv før du setter dem til `done`.
 
 ## Fuzzing
 

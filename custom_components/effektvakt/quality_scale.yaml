@@ -1,0 +1,182 @@
+# Egenvurdering mot reglene Home Assistant har for integrasjonene i Core:
+# https://contributors.home-assistant.io/core/quality-scale/
+# Home Assistant vurderer ikke integrasjoner utenfor Core. Statusene er våre
+# egne, og tests/test_quality_scale.py sjekker dem mot koden der det går an.
+rules:
+  # Bronze
+  action-setup: done
+  appropriate-polling:
+    status: done
+    comment: |
+      Leser tilstander lokalt hvert 60. sekund, og hvert 30. eller 15. når
+      risikoen er høy.
+  brands:
+    status: done
+    comment: |
+      Ikonene ligger i brand/ i integrasjonen, som er stedet for
+      integrasjoner utenfor Core.
+  common-modules:
+    status: todo
+    comment: |
+      Koordinatoren ligger i coordinator.py, men entity.py mangler. Den samme
+      enhetsinfoen står i sensor.py, binary_sensor.py og switch.py.
+  config-flow:
+    status: todo
+    comment: |
+      Alle feltene har hjelpetekst, men innstillinger, laster og månedsmål
+      lagres i entry.data. Regelen vil ha dem i entry.options.
+  config-flow-test-coverage:
+    status: todo
+    comment: |
+      Noen få linjer i config_flow.py er ikke testet. Regelen krever 100 %.
+  dependency-transparency:
+    status: done
+    comment: |
+      Integrasjonen har ingen Python-avhengigheter utenom Home Assistant.
+  docs-actions: done
+  docs-conditions:
+    status: exempt
+    comment: |
+      Integrasjonen har ingen egne betingelser.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  docs-triggers:
+    status: exempt
+    comment: |
+      Integrasjonen har ingen egne utløsere.
+  entity-event-setup:
+    status: exempt
+    comment: |
+      Entitetene abonnerer ikke på hendelser selv. Sensorene følger
+      koordinatoren gjennom CoordinatorEntity.
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data:
+    status: done
+    comment: |
+      Koordinatoren ligger i entry.runtime_data. Lastvernet ligger i hass.data
+      fordi det er felles for alle oppsett og skal overleve at et av dem
+      lastes ut.
+  test-before-configure:
+    status: done
+    comment: |
+      Det finnes ingen tilkobling å prøve. Oppsettet avviser sensorer som ikke
+      finnes eller har feil enhet, og nettselskap med en tariffmetode som ikke
+      støttes.
+  test-before-setup:
+    status: done
+    comment: |
+      Første oppdatering går gjennom async_config_entry_first_refresh. Mangler
+      en måling, settes oppsettet likevel opp, og rådene er ukjente til den
+      kommer.
+  unique-config-entry:
+    status: done
+    comment: |
+      Effektsensoren er nøkkelen, så to oppsett kan ikke bruke den samme.
+
+  # Silver
+  action-exceptions:
+    status: todo
+    comment: |
+      Ugyldige verdier og enheter som ikke svarer, gir feilmelding. Men
+      styr_last sier ikke fra når lasten ikke finnes eller er utilgjengelig.
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable:
+    status: todo
+    comment: |
+      Mangler målingen, blir sensorene ukjente og ikke utilgjengelige.
+  integration-owner: done
+  log-when-unavailable:
+    status: todo
+    comment: |
+      En måling som faller ut, logges ikke når den forsvinner og kommer
+      tilbake. Stopper beregningen, logges det hvert minutt.
+  parallel-updates:
+    status: todo
+    comment: |
+      PARALLEL_UPDATES mangler i alle tre plattformene.
+  reauthentication-flow:
+    status: exempt
+    comment: |
+      Integrasjonen har ingen innlogging.
+  test-coverage:
+    status: todo
+    comment: |
+      Samlet dekning er over 95 %, men ikke i hver modul. avlesning.py og
+      profilhistorikk.py ligger under.
+
+  # Gold
+  devices:
+    status: todo
+    comment: |
+      Entitetene er samlet på én enhet, men den mangler entry_type for
+      tjeneste og versjonsnummer.
+  diagnostics: done
+  discovery:
+    status: exempt
+    comment: |
+      Integrasjonen regner på sensorer som alt finnes, og har ingen enhet å
+      oppdage.
+  discovery-update-info:
+    status: exempt
+    comment: |
+      Integrasjonen har ingen enhet å oppdage.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices:
+    status: exempt
+    comment: |
+      Integrasjonen kobler seg ikke til enheter. Kravene til sensorene står i
+      docs/input-sensorer.md.
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices:
+    status: exempt
+    comment: |
+      Hvert oppsett har én fast enhet.
+  entity-category:
+    status: exempt
+    comment: |
+      Alle entitetene er hovedfunksjoner, også hovedbryteren.
+  entity-device-class:
+    status: done
+    comment: |
+      Kostnad i kr/mnd og estimert kuttenergi står uten device_class med
+      vilje, fordi klassene for penger og energi krever en annen enhet eller
+      en teller.
+  entity-disabled-by-default:
+    status: exempt
+    comment: |
+      Oppsettet har få entiteter, og alle er til daglig bruk.
+  entity-translations: done
+  exception-translations: done
+  icon-translations:
+    status: todo
+    comment: |
+      Ikonet til hovedbryteren står i switch.py. icons.json mangler.
+  reconfiguration-flow: done
+  repair-issues: done
+  stale-devices:
+    status: exempt
+    comment: |
+      Hvert oppsett har én fast enhet, som slettes sammen med oppsettet.
+
+  # Platinum
+  async-dependency:
+    status: exempt
+    comment: |
+      Integrasjonen har ingen Python-avhengigheter utenom Home Assistant.
+  inject-websession:
+    status: exempt
+    comment: |
+      Integrasjonen gjør ingen nettverkskall.
+  strict-typing:
+    status: todo
+    comment: |
+      mypy kjøres uten --strict og uten typene til Home Assistant.
+      Oppsettet bruker ConfigEntry uten egen type.
