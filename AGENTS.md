@@ -137,8 +137,6 @@ repo-strukturen i sin helhet.
   projeksjonen, risikoklassifiseringen og kostnaden. `timeregnskap.py` eier
   timen: trapesintegrasjon, avstemming mot måleren, den ventende timen over
   timeskiftet, dagsmaks, månedsrullering og lagringsformatet.
-  `historikk.py` velger dagsmaks fra recorderens timestatistikk; bare
-  `hent_dagsmaks` der rører HA, med import inne i funksjonen.
   `hysterese.py` er `HystereseState` og `apply_hysteresis`. `laster.py` er de
   kuttbare lastene og `compute_tilgjengelig_kutt_kw`. `oppsett.py` slår opp
   trinn-tabellen en config entry faktisk får, og navngir hullene i den.

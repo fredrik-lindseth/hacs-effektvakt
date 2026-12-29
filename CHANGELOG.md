@@ -13,6 +13,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - Verktøy for å hente effekthistorikk fra Home Assistant, analysere lastenes målte påandel, effekt og sykluslengder og simulere lastkutt med utsatt forbruk som må inn igjen. De kjøres lokalt fra repoet og endrer ikke styringen i Home Assistant. [Eksport og analyse](docs/lastprofiler.md#eksporter-historikken-fra-home-assistant) og [sparepotensial og forutsetninger](docs/sparepotensial.md).
 - Historikkprofilene hentes fra recorder i bakgrunnen ved oppstart og hver time. Egne utkoblinger holdes utenfor læringen, også etter omstart. Profilene viser målevindu, datadekning og antall støttende sykluser; manglende historikk gir ukjent anslag.
 - Er effekt- eller energisensoren slettet eller har fått ny entitets-ID, får du beskjed i Reparasjoner med hva du kan gjøre. Før ble rådene bare ukjente. Meldingen kommer når sensoren har vært borte i fem minutter, og forsvinner når den er tilbake. [Når en sensor forsvinner](docs/input-sensorer.md#når-en-sensor-forsvinner).
+- Nettselskap, sensorer og egne kapasitetstrinn kan endres under **Reconfigure** på oppsettet, uten at månedens dagsmaks går tapt. Før måtte oppsettet slettes.
 
 ### Endret
 
@@ -42,7 +43,6 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - «Sett sikkerhetsmargin» godtar bare tall fra 0,1 til 5 kW. Negative tall og «nan» ble før tatt i bruk og ga feil risikonivå.
 - «Sett sikkerhetsmargin» og «Nullstill topp-3-buffer» forsvinner ikke lenger når oppsettet er lastet ut, men svarer at ingen oppsett er lastet. Feilmeldingene fra lastkutt følger språket i Home Assistant.
 - Timeregnskapet skrives til disk når noe er låst inn og ellers hvert andre minutt, ikke ved hver oppdatering. Det sparer minnekort.
-- Nettselskap, sensorer og egne kapasitetstrinn kan endres under **Reconfigure** på oppsettet, uten at månedens dagsmaks går tapt. Før måtte oppsettet slettes.
 - Kortet merker riktig kapasitetstrinn også når to trinn har samme pris.
 - Lange nettselskapsnavn på instrumentskiven krympes eller deles over to linjer, så de ikke lenger går ut i kanten eller inn under viseren.
 - «Nullstill topp-3-buffer» nullstiller også dagsmaksen når den kjøres like etter et timeskifte. Før kunne den komme tilbake med neste måleravlesning.
