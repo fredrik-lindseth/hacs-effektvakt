@@ -81,7 +81,7 @@ Effekten du kan kutte nå, i kW: summen av målte laster som ligger strengt over
 
 ## `sensor.effektvakt_kostnad_neste_trinn`
 
-Hvor mye timen er i ferd med å legge til nettleien for måneden. Ligger timen an til å flytte deg fra trinnet til 250 kr til trinnet til 415 kr, viser sensoren 165. Bekrefter timen bare trinnet huset uansett lander på, er tallet 0. Enheten er `kr/mnd`, ikke en timepris.
+Hvor mye timen er i ferd med å legge til nettleien for måneden. Ligger timen an til å flytte deg fra trinnet til 325 kr til trinnet til 550 kr, viser sensoren 225. Bekrefter timen bare trinnet huset uansett lander på, er tallet 0. Enheten er `kr/mnd`, ikke en timepris.
 
 Tallet er forskjellen mellom trinnet måneden ligger an til og trinnet vakten forsvarer. Det siste er månedsmålet ditt, ellers det billigste trinnet måneden kan ende på, med forrige måneds topp-3 som gulv. Se [regnestykket](beregninger.md#kostnad-for-neste-trinn).
 

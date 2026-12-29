@@ -6,30 +6,32 @@ Ved 16 000 kWh i året betyr 10 øre høyere Norgespris **1 600 kr mer i året**
 
 Eksempelet er tenkt: spotavtale, 25 % mva og under 5 000 kWh hver måned, med samme forbruk til samme klokkeslett. Tabellen viser bare kraftkostnaden. Nettleie, elavgift, Enovaavgift og leverandørens påslag og fastbeløp er utelatt på begge sider, og tallene er ikke sparing fra Effektvakt.
 
-Norgespris er 50 øre/kWh inkludert mva ut 2026. Uten Norgespris dekker strømstøtten i 2026 90 % av timeprisen over 77 øre uten mva, tilsvarende 96,25 øre med mva. Ordningene kombineres ikke. [NVE om strømstøtte](https://www.nve.no/reguleringsmyndigheten/kunde/stroem/dette-er-stroemstoetteordningen/), [Regjeringen om Norgespris og forbrukstak](https://www.regjeringen.no/no/tema/energi/strom/sporsmal-og-svar-om-norgespris/id3089310/).
+Fra 1. januar 2027 er [Norgespris 45 øre/kWh uten mva](https://lovdata.no/dokument/LTI/forskrift/2026-12-15-2868), altså 56,25 øre med mva. Uten Norgespris dekker strømstøtten 90 % av timeprisen over [79 øre uten mva](https://lovdata.no/dokument/LTI/forskrift/2026-12-15-2909), altså 98,75 øre med mva. Ordningene kombineres ikke. [NVE om strømstøtte](https://www.nve.no/reguleringsmyndigheten/kunde/stroem/dette-er-stroemstoetteordningen/), [Regjeringen om Norgespris og forbrukstak](https://www.regjeringen.no/no/tema/energi/strom/sporsmal-og-svar-om-norgespris/id3089310/).
 
-Hver rad antar samme spotpris i **alle timer**, ikke et årsgjennomsnitt. Alle priser er med mva. Positiv forskjell betyr at spot er dyrere enn Norgespris på 50 øre.
+Hver rad antar samme spotpris i **alle timer**, ikke et årsgjennomsnitt. Alle priser er med mva. Positiv forskjell betyr at spot er dyrere enn Norgespris.
 
-| Spotpris (øre/kWh) | Etter støtte (øre/kWh) | Kraft per år (kr) | Forskjell fra Norgespris 50 øre (kr/år) |
+| Spotpris (øre/kWh) | Etter støtte (øre/kWh) | Kraft per år (kr) | Forskjell fra Norgespris (kr/år) |
 | ---: | ---: | ---: | ---: |
-| 30 | 30 | 4 800 | −3 200 |
-| 50 | 50 | 8 000 | 0 |
-| 75 | 75 | 12 000 | +4 000 |
-| 100 | 96,625 | 15 460 | +7 460 |
-| 150 | 101,625 | 16 260 | +8 260 |
-| 200 | 106,625 | 17 060 | +9 060 |
+| 30 | 30 | 4 800 | −4 200 |
+| 50 | 50 | 8 000 | −1 000 |
+| 75 | 75 | 12 000 | +3 000 |
+| 100 | 98,875 | 15 820 | +6 820 |
+| 150 | 103,875 | 16 620 | +7 620 |
+| 200 | 108,875 | 17 420 | +8 420 |
 
-Med spotpris `P` i øre inkludert mva betaler du `P − 0,90 × maks(0, P − 96,25)` for hver time. Støtten må regnes time for time: Går halve forbruket til 50 øre og halve til 150 øre, blir årskostnaden **12 130 kr**. Gjennomsnittsprisen på 100 øre ville feilaktig gitt 15 460 kr.
+Med spotpris `P` i øre inkludert mva betaler du `P − 0,90 × maks(0, P − 98,75)` for hver time. Støtten må regnes time for time: Går halve forbruket til 50 øre og halve til 150 øre, blir årskostnaden **12 310 kr**. Gjennomsnittsprisen på 100 øre ville feilaktig gitt 15 820 kr.
 
 ## Hvis Norgespris blir dyrere
 
-| Norgespris med mva | Kraft per år | Mer enn ved 50 øre |
-| ---: | ---: | ---: |
-| 50 øre/kWh | 8 000 kr | 0 kr |
-| 60 øre/kWh | 9 600 kr | 1 600 kr |
-| 70 øre/kWh | 11 200 kr | 3 200 kr |
+Norgespris var 50 øre/kWh med mva i 2026. Økningen til 56,25 øre er 1 000 kr mer i året ved 16 000 kWh. Blir den enda dyrere, ser det slik ut:
 
-60 og 70 øre er tenkte priser, ikke en prognose. Regjeringen oppgir at prisen skal justeres fra 2027. [Offisiell prisperiode](https://www.regjeringen.no/no/tema/energi/strom/sporsmal-og-svar-om-norgespris/id3089310/).
+| Norgespris med mva | Kraft per år | Mer enn i 2027 |
+| ---: | ---: | ---: |
+| 56,25 øre/kWh | 9 000 kr | 0 kr |
+| 66,25 øre/kWh | 10 600 kr | 1 600 kr |
+| 76,25 øre/kWh | 12 200 kr | 3 200 kr |
+
+De to siste er tenkte priser, ikke en prognose.
 
 ## Hva kan Effektvakt påvirke?
 

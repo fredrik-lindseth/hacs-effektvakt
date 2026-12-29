@@ -22,7 +22,7 @@ Det avhenger av tanken, temperaturen og hvor mye dere tapper. Kuttet slippes ved
 
 ## Hvor mye sparer jeg egentlig på dette?
 
-Hos BKK er ett trinn ned, fra 5–10 til 2–5 kW, verdt 165 kr per måned med 2026-prisene. Du sparer bare i måneder der det fakturerte trinnet faktisk blir lavere, så et høyt årsforbruk betyr ikke at det er mye å hente. Norgespris endrer ikke beløpet. [Årsregnestykket](sparepotensial.md#hva-kan-det-bli-på-et-år).
+Hos BKK er ett trinn ned, fra 5–10 til 2–5 kW, verdt 225 kr per måned fra 1. januar 2027. Du sparer bare i måneder der det fakturerte trinnet faktisk blir lavere, så et høyt årsforbruk betyr ikke at det er mye å hente. Norgespris endrer ikke beløpet. [Årsregnestykket](sparepotensial.md#hva-kan-det-bli-på-et-år).
 
 ## Hvor mye effekt får jeg faktisk kuttet ved å slå av VVB?
 
@@ -32,7 +32,7 @@ Det effektsensoren viser mens elementet varmer. [Lastprofilen](lastprofiler.md) 
 
 En halvtime på 7,4 kW legger 3,7 kWh på timen. Flytt ladingen til timer med plass, og bruk laderens egen styring. Effektvakt planlegger ikke lading.
 
-Flytter du 3 000 kWh fra BKKs dagtariff til natt og helg, sparer du omtrent 685 kr/år i energiledd med 2026-satser. Se [tidsflytting](scenario-nattvask.md).
+Flytter du 3 000 kWh fra BKKs dagtariff til natt og helg, sparer du omtrent 900 kr/år i energiledd med avgifter og mva. Se [tidsflytting](scenario-nattvask.md).
 
 ## Påvirker solceller dette?
 
@@ -44,4 +44,4 @@ Det som gir minst ulempe og er på når toppene kommer. Kutt aldri [noe som må 
 
 ## Hvordan finne ut hva ditt eget hus drar
 
-Mål det, for typeskiltet viser bare nominell effekt. Du kan også [analysere historikken](lastprofiler.md#eksporter-historikken-fra-home-assistant).
+Mål det, for typeskiltet viser bare nominell effekt. Du kan også [analysere historikken](lastprofiler.md#kjør-analysen-selv).
