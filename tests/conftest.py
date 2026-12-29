@@ -30,6 +30,7 @@ class _ServiceValidationError(_HomeAssistantError):
 _exceptions_mod = MagicMock()
 _exceptions_mod.HomeAssistantError = _HomeAssistantError
 _exceptions_mod.ServiceValidationError = _ServiceValidationError
+_exceptions_mod.Unauthorized = type("Unauthorized", (_HomeAssistantError,), {})
 sys.modules["homeassistant.exceptions"] = _exceptions_mod
 
 
@@ -38,6 +39,11 @@ _const_mod.STATE_OFF = "off"
 _const_mod.STATE_ON = "on"
 sys.modules["homeassistant.const"] = _const_mod
 sys.modules["homeassistant.core"] = MagicMock()
+sys.modules["homeassistant.auth"] = MagicMock()
+sys.modules["homeassistant.auth.permissions"] = MagicMock()
+_policy_mod = MagicMock()
+_policy_mod.POLICY_CONTROL = "control"
+sys.modules["homeassistant.auth.permissions.const"] = _policy_mod
 sys.modules["homeassistant.config_entries"] = MagicMock()
 sys.modules["homeassistant.data_entry_flow"] = MagicMock()
 sys.modules["homeassistant.loader"] = MagicMock()

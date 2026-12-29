@@ -198,6 +198,7 @@ feil som overlevde fordi testene kodet inn samme antakelse som koden.
 | `custom_components/effektvakt/services.py`   | `set_safety_buffer` og `reset_topp_3`, med skjema                                          |
 | `custom_components/effektvakt/reparasjoner.py` | Meldingene i Reparasjoner, og sletting av dem når oppsettet fjernes                      |
 | `custom_components/effektvakt/sensorvakt.py` | Sier fra når effekt- eller energisensoren ikke finnes lenger                               |
+| `custom_components/effektvakt/tilgang.py`    | Avviser brukere uten styringstilgang i de tre handlingene                                  |
 | `custom_components/effektvakt/laster.py`     | Kuttbare laster fra config entry, `compute_tilgjengelig_kutt_kw` og migreringen fra strategi |
 | `custom_components/effektvakt/const.py`      | Risiko-nivåer og rangering, tick-intervaller, watchdog-terskler, legacy-mapping, klamper   |
 | `custom_components/effektvakt/config_flow.py`| Config flow og options flow, validering av effekt- og energisensor                         |
@@ -222,6 +223,7 @@ Portene kjøres med `just` og uv. Ingenting installeres i system-Python.
 ```bash
 just test-unit               # tests/ med stubbet Home Assistant
 just check                   # ruff check, ruff format --check, mypy, vulture
+just zizmor                  # sikkerhetssjekk av workflowene, når du rører .github/
 just test                    # begge, det som kreves før commit
 just test-ha minimum         # tests_ha/ mot ekte HA 2025.1.0, det hacs.json lover
 just test-ha current         # tests_ha/ mot ekte HA 2026.12.4
@@ -264,7 +266,7 @@ CI (`.github/workflows/ci.yml`) har seks jobber og en port: `test-unit`
 (fixtur-vakt, `just coverage-unit`, Codecov), `test-ha` (matrise over
 `minimum` og `current`, `fail-fast: false`, så svaret «begge ryker» skilles fra
 «bare den ene»), `coverage` (venter på begge suitene, henter datafilene deres
-og kjører `just coverage-gate`), `check` (`just check`, DSO-sjekken mot
+og kjører `just coverage-gate`), `check` (`just check`, `just zizmor`, DSO-sjekken mot
 fri-nettleie på pinnet commit, manifest-validering og versjonssynk mot
 `pyproject.toml`), `hacs` og `hassfest`. `release-gate` feller når en av dem
 ikke er `success`; `skipped` teller som feil. `validate.yml` kjører HACS og
@@ -277,6 +279,12 @@ til `tests_ha/` kom og dekket `config_flow.py`, `frontend.py` og
 
 `manifest.json` og `pyproject.toml` skal ha den samme versjonen.
 Check-jobben feller ved sprik, så bump begge i samme commit.
+
+Actions pinnes til full commit-SHA med versjonen som kommentar. `SECURITY.md`
+sier hva integrasjonen gjør og ikke gjør, og
+`tests/test_sikkerhetspaastander.py` holder den sann. Trenger du et nytt
+tjenestekall, en ny modul eller nettverk, må koden, testen og `SECURITY.md`
+endres sammen, og brukeren må få vite det i CHANGELOG.
 
 ## Fallgruver
 

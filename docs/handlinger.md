@@ -1,6 +1,6 @@
 # Handlinger
 
-Effektvakt har tre handlinger du kan bruke i automasjoner, scripts og under **Utviklerverktøy → Handlinger**. `set_safety_buffer` og `reset_topp_3` gjelder alle Effektvakt-oppsett som er lastet. Er ingen lastet, stopper de med en feilmelding.
+Effektvakt har tre handlinger du kan bruke i automasjoner, scripts og under **Utviklerverktøy → Handlinger**. `set_safety_buffer` og `reset_topp_3` gjelder alle Effektvakt-oppsett som er lastet. Er ingen lastet, stopper de med en feilmelding. Brukere som bare har lesetilgang i Home Assistant, blir avvist.
 
 ## Sett sikkerhetsmargin
 

@@ -30,7 +30,7 @@ Solproduksjon som alt er med i nettmålingen, trekkes ikke fra igjen. Flyttet fo
 | `modell.py`, `timeregnskap.py`, `hysterese.py` | Terskler, timeregnskap og risiko uten HA-import. |
 | `laster.py`, `lastprofil.py`, `profilestimat.py`, `lastprofiler.py` | Lastbidrag og profilanalyse. |
 | `profilhistorikk.py`, `lastvern.py` | Recorder-adapter og vedvarende kuttansvar. |
-| `services.py` | Tjenestene for sikkerhetsmargin og topp-3. |
+| `services.py`, `tilgang.py` | Tjenestene for sikkerhetsmargin og topp-3, og tilgangskravet for alle tre. |
 | `reparasjoner.py`, `sensorvakt.py` | Meldingene i Reparasjoner, også når en sensor er borte. |
 | `sensor.py`, `binary_sensor.py`, `switch.py` | Entiteter og attributter. |
 | `dso.py`, `oppsett.py`, `tid.py` | Tariffer, validering og faktisk tid. |
@@ -49,6 +49,7 @@ Bruk [just](https://github.com/casey/just) og [uv](https://docs.astral.sh/uv/), 
 just test-unit             # tests/ med stubbet HA
 just test-unit -k terskel   # send argumenter til pytest
 just check                 # ruff, format, mypy, vulture
+just zizmor                # sikkerhetssjekk av workflowene
 just test                  # kreves før commit: unit + check
 just test-ha minimum       # ekte HA på lovet minimum
 just test-ha current       # ekte HA på aktuell versjon
@@ -177,11 +178,15 @@ Testverdiene ligger i `FELLES`, `tilstander` og `oppsett` i `index.html` og må 
 | `test-unit` | Replay-fixturer, unit-tester og unit-dekning. |
 | `test-ha` | Ekte HA på minimum og aktuell versjon. |
 | `coverage` | Samlet dekning fra begge suitene; `just coverage-gate` krever 95 %. |
-| `check` | Kvalitet, DSO-kilde, manifest og versjonssamsvar. |
+| `check` | Kvalitet, `just zizmor`, DSO-kilde, manifest og versjonssamsvar. |
 | `hacs`, `hassfest` | Integrasjonsvalidering. |
 | `release-gate` | Alle seks må være `success`; skipped/cancelled er feil. |
 
 Codecov-opplasting er rådgivende; lokal coverage-port er blokkerende. `validate.yml` gjentar HACS/hassfest nattlig. [Releaseflyt](release-notes.md).
+
+`just zizmor` sjekker workflowene og Dependabot-oppsettet med en låst versjon av [zizmor](https://docs.zizmor.sh/). Funn på middels og høyt nivå feller sjekken, og unntak begrunnes i `.github/zizmor.yml`. Actions pinnes til full commit-SHA med versjonen som kommentar, og Dependabot foreslår nye versjoner ukentlig. Unntaket er `validate.yml`, som følger `main` og `master` for å fange nye krav. CodeQL (`codeql.yml`) analyserer Python, JavaScript og workflowene ved push til `main`, i pull requests og ukentlig. Funnene vises under Security på GitHub og stopper ikke en utgivelse.
+
+`tests/test_sikkerhetspaastander.py` holder påstandene i [SECURITY.md](../SECURITY.md) sanne, blant annet listen over tjenestekall. Blir den rød, rett koden, eller endre test og tekst sammen.
 
 ## Tjenester
 

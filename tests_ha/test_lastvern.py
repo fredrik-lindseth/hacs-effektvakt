@@ -8,7 +8,9 @@ from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import pytest
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.auth.permissions import PolicyPermissions
+from homeassistant.core import Context
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError, Unauthorized
 from homeassistant.setup import async_setup_component
 from homeassistant.util import yaml
 
@@ -356,6 +358,106 @@ async def test_unntak_paa_en_last_stopper_ikke_slipp_for_de_andre(hass, freezer,
     assert "switch.ekstra" not in vern.kutt
     # Lasten som ikke svarte, beholdes til den kan bekreftes.
     assert LAST in vern.kutt
+
+
+@pytest.mark.parametrize("kutt", [True, False])
+async def test_bruker_med_lesetilgang_kan_ikke_styre_lasten(hass, vern, hass_read_only_user, kutt):
+    if not kutt:
+        await styr(hass)
+    foer = hass.states.get(LAST).state
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(
+            "effektvakt",
+            "styr_last",
+            {"entity_id": LAST, "eier": EIER, "kutt": kutt},
+            blocking=True,
+            context=Context(user_id=hass_read_only_user.id),
+        )
+    assert hass.states.get(LAST).state == foer
+    assert (LAST in vern.kutt) is not kutt
+
+
+async def test_bruker_med_styringstilgang_kan_kutte(hass, vern, hass_admin_user):
+    await hass.services.async_call(
+        "effektvakt",
+        "styr_last",
+        {"entity_id": LAST, "eier": EIER, "kutt": True},
+        blocking=True,
+        context=Context(user_id=hass_admin_user.id),
+    )
+    assert LAST in vern.kutt
+
+
+async def _vanlig_bruker(hass, gruppe="system-users"):
+    """En bruker som verken er eier eller administrator.
+
+    Den foerste brukeren i Home Assistant blir eier og faar alt, saa den opprettes foerst.
+    """
+    await hass.auth.async_create_user("Eier", group_ids=["system-admin"])
+    bruker = await hass.auth.async_create_user("Vanlig", group_ids=[gruppe])
+    assert not bruker.is_owner
+    assert not bruker.is_admin
+    return bruker
+
+
+async def test_vanlig_bruker_uten_administratorrett_kan_kutte(hass, vern):
+    bruker = await _vanlig_bruker(hass)
+    await hass.services.async_call(
+        "effektvakt",
+        "styr_last",
+        {"entity_id": LAST, "eier": EIER, "kutt": True},
+        blocking=True,
+        context=Context(user_id=bruker.id),
+    )
+    assert LAST in vern.kutt
+
+
+async def test_tilgangen_gjelder_lasten_ikke_eieren_av_kuttet(hass, vern):
+    """En bruker som bare kan styre en av bryterne, kan ikke kutte den andre."""
+    bruker = await _vanlig_bruker(hass, "system-read-only")
+    bare_last = PolicyPermissions({"entities": {"entity_ids": {LAST: True, EIER: True}}}, None)
+    with patch.object(type(bruker), "permissions", bare_last):
+        for entity_id in (LAST, "switch.ekstra"):
+            try:
+                await hass.services.async_call(
+                    "effektvakt",
+                    "styr_last",
+                    {"entity_id": entity_id, "eier": EIER, "kutt": True},
+                    blocking=True,
+                    context=Context(user_id=bruker.id),
+                )
+            except Unauthorized:
+                assert entity_id == "switch.ekstra"
+    assert set(vern.kutt) == {LAST}
+
+
+async def test_bruker_som_ikke_finnes_lenger_avvises(hass, vern):
+    """Et skript kan fortsatt kjoere for en bruker som er slettet i mellomtiden."""
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(
+            "effektvakt",
+            "styr_last",
+            {"entity_id": LAST, "eier": EIER, "kutt": True},
+            blocking=True,
+            context=Context(user_id="slettet"),
+        )
+    assert LAST not in vern.kutt
+
+
+async def test_skript_startet_av_lesebruker_kutter_ikke(hass, vern, hass_read_only_user):
+    """Home Assistant lar en lesebruker starte et skript, og skriptet arver brukeren."""
+    kall = {"service": "effektvakt.styr_last", "data": {"entity_id": LAST, "eier": EIER, "kutt": True}}
+    assert await async_setup_component(hass, "script", {"script": {"kutt": {"sequence": [kall]}}})
+    await hass.services.async_call(
+        "script",
+        "turn_on",
+        {"entity_id": "script.kutt"},
+        blocking=True,
+        context=Context(user_id=hass_read_only_user.id),
+    )
+    await hass.async_block_till_done()
+    assert hass.states.is_state(LAST, "on")
+    assert LAST not in vern.kutt
 
 
 @pytest.mark.parametrize(

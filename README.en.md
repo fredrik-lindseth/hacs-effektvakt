@@ -8,6 +8,7 @@
   <a href="https://github.com/fredrik-lindseth/hacs-effektvakt/releases/latest"><img src="https://img.shields.io/github/v/release/fredrik-lindseth/hacs-effektvakt" alt="Release"></a>
   <a href="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/ci.yml"><img src="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/validate.yml"><img src="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/validate.yml/badge.svg" alt="HACS Validation"></a>
+  <a href="https://github.com/fredrik-lindseth/hacs-effektvakt/attestations"><img src="https://img.shields.io/badge/GitHub-attestations-2ea44f.svg" alt="Attestations"></a>
   <a href="https://app.codecov.io/gh/fredrik-lindseth/hacs-effektvakt"><img src="https://codecov.io/gh/fredrik-lindseth/hacs-effektvakt/branch/main/graph/badge.svg" alt="Codecov"></a>
 </p>
 <!-- ha-marketplace:exclude-end -->
@@ -61,6 +62,8 @@ Download `effektvakt.zip` from the [latest release](https://github.com/fredrik-l
 Once Effektvakt is installed and Home Assistant has restarted, add it under **Settings → Devices & Services → Add Integration → Effektvakt**. Choose your grid company and power sensor. [Setup](docs/oppsett.md).
 
 [![Add Effektvakt](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=effektvakt)
+
+The code has the same access as Home Assistant itself. [Security](SECURITY.md) (in Norwegian) explains what you trust when you install it, which devices Effektvakt can control, and how to check for yourself.
 
 To remove it again, follow the order in [Removing Effektvakt](docs/fjerning.md).
 

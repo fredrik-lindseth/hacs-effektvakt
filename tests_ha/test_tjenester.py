@@ -12,7 +12,8 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 import voluptuous as vol
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.core import Context
+from homeassistant.exceptions import ServiceValidationError, Unauthorized
 from homeassistant.setup import async_setup_component
 
 from custom_components.effektvakt.const import DOMAIN
@@ -57,6 +58,23 @@ async def test_reset_toemmer_dagsmaksene(hass: HomeAssistant, oppsett: MockConfi
     await hass.services.async_call(DOMAIN, "reset_topp_3", {}, blocking=True)
 
     assert date(2026, 1, 2) not in regnskap.daily_max_kw
+
+
+@pytest.mark.parametrize(("tjeneste", "data"), KALL)
+async def test_bruker_med_lesetilgang_avvises(
+    hass: HomeAssistant, oppsett: MockConfigEntry, hass_read_only_user: Any, tjeneste: str, data: dict[str, Any]
+) -> None:
+    koordinator = oppsett.runtime_data
+    koordinator._regnskap.daily_max_kw = {date(2026, 1, 2): 7.0}
+    foer = koordinator.safety_buffer_kw
+
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(
+            DOMAIN, tjeneste, data, blocking=True, context=Context(user_id=hass_read_only_user.id)
+        )
+
+    assert koordinator.safety_buffer_kw == foer
+    assert koordinator._regnskap.daily_max_kw == {date(2026, 1, 2): 7.0}
 
 
 @pytest.mark.parametrize(("tjeneste", "data"), KALL)
