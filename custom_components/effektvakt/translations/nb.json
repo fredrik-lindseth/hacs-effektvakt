@@ -323,6 +323,9 @@
     },
     "lastvern_opptatt": {
       "message": "{entity_id} styres allerede av {eier}."
+    },
+    "lastvern_svarer_ikke": {
+      "message": "{entity_id} har ikke svart på {sekunder} sekunder. Lastvernet beholder ansvaret og tar lasten opp igjen når den svarer."
     }
   }
 }

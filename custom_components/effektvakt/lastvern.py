@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_STATE_CHANGED
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_track_point_in_utc_time, async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -41,6 +41,9 @@ SERVICE_STYR_LAST = "styr_last"
 TILLATTE_KALL: frozenset[tuple[str, str]] = frozenset(
     {("switch", "turn_off"), ("switch", "turn_on"), ("climate", "set_temperature")}
 )
+
+# Saa lenge venter vi paa svar fra en enhet foer de andre lastene slipper til.
+KALL_FRIST_S = 30.0
 
 SKJEMA = vol.Schema(
     {
@@ -92,6 +95,8 @@ class Lastvern:
         self.tidligst_kutt: dict[str, float] = {}
         self._profilkutt: dict[str, list[tuple[float, float]]] = {}
         self._laas = asyncio.Lock()
+        # Kall enheten ikke har svart paa. Hoeyst ett per last.
+        self._utestaaende: dict[str, asyncio.Task[None]] = {}
         self._avmeld: list[Callable[[], None]] = []
         self._avmeld_frist: Callable[[], None] | None = None
         self._avmeld_stopp: Callable[[], None] | None = None
@@ -227,13 +232,54 @@ class Lastvern:
                     await self._slipp(entity_id, kutt)
 
     async def _kall(self, service: str, data: dict[str, Any]) -> None:
-        """Send ett av de tillatte kallene til en last."""
-        domain = data["entity_id"].split(".")[0]
+        """Send ett av de tillatte kallene til en last, og vent en begrenset tid paa svar.
+
+        Et kall som gaar over fristen, avbrytes ikke: en synkron integrasjon kan
+        utfoere det senere likevel, og da ville lasten staatt av uten eier. Vi
+        slutter bare aa vente. Til svaret kommer, sendes ingen nye kall til den
+        samme lasten, og ansvaret beholdes.
+        """
+        entity_id = data["entity_id"]
+        domain = entity_id.split(".")[0]
         if (domain, service) not in TILLATTE_KALL:
             raise ValueError(f"Effektvakt kaller ikke {domain}.{service}")
-        await self.hass.services.async_call(domain, service, data, blocking=True)
+        oppgave = self.hass.async_create_background_task(
+            self.hass.services.async_call(domain, service, data, blocking=True), f"effektvakt {service} {entity_id}"
+        )
+        self._utestaaende[entity_id] = oppgave
+        try:
+            ferdig, _ = await asyncio.wait({oppgave}, timeout=KALL_FRIST_S)
+        except asyncio.CancelledError:
+            # Automasjonen ble stoppet. Enheten holder fortsatt paa med kallet.
+            self._foelg_opp(entity_id, oppgave)
+            raise
+        if not ferdig:
+            self._foelg_opp(entity_id, oppgave)
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="lastvern_svarer_ikke",
+                translation_placeholders={"entity_id": entity_id, "sekunder": f"{KALL_FRIST_S:g}"},
+            )
+        del self._utestaaende[entity_id]
+        oppgave.result()
+
+    def _foelg_opp(self, entity_id: str, oppgave: asyncio.Task[None]) -> None:
+        """Ta lasten opp igjen naar et kall vi sluttet aa vente paa, er ferdig."""
+
+        def _besvart(oppgave: asyncio.Task[None]) -> None:
+            del self._utestaaende[entity_id]
+            if oppgave.cancelled():
+                return
+            if (feil := oppgave.exception()) is not None:
+                _LOGGER.warning("%s svarte til slutt med en feil: %s", entity_id, feil)
+            if self._avmeld:
+                self.hass.async_create_task(self.async_sjekk())
+
+        oppgave.add_done_callback(_besvart)
 
     async def _slipp(self, entity_id: str, kutt: Lastkutt) -> None:
+        if entity_id in self._utestaaende:
+            return
         state = self.hass.states.get(entity_id)
         if state is None or state.state in ("unknown", "unavailable"):
             return

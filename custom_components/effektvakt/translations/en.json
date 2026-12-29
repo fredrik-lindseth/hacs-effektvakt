@@ -323,6 +323,9 @@
     },
     "lastvern_opptatt": {
       "message": "{entity_id} is already controlled by {eier}."
+    },
+    "lastvern_svarer_ikke": {
+      "message": "{entity_id} has not answered within {sekunder} seconds. The load guard keeps responsibility and takes the load up again when it answers."
     }
   }
 }

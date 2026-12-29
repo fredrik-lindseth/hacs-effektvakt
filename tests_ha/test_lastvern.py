@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -14,6 +16,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError,
 from homeassistant.setup import async_setup_component
 from homeassistant.util import yaml
 
+from custom_components.effektvakt import lastvern
 from custom_components.effektvakt.lastvern import DATA_LASTVERN, async_setup_lastvern
 
 from .testpakke import async_fire_time_changed
@@ -565,3 +568,88 @@ async def test_lagringen_har_bare_felt_forrige_versjon_kan_lese(hass, vern, hass
         "slipp",
         "start",
     }
+
+
+@pytest.fixture
+def henger(hass, monkeypatch):
+    """Tjenester der LAST ikke svarer foer hendelsen settes. De andre svarer med en gang."""
+    # Klokken staar stille i testene, saa fristen maa alt vaere passert for aa loepe ut.
+    monkeypatch.setattr(lastvern, "KALL_FRIST_S", -1)
+    svar = asyncio.Event()
+    kall: list[tuple[str, str]] = []
+
+    async def bryter(call: ServiceCall):
+        entity_id = call.data["entity_id"]
+        kall.append((call.service, entity_id))
+        if entity_id == LAST:
+            await svar.wait()
+        hass.states.async_set(entity_id, "off" if call.service == "turn_off" else "on")
+
+    def ta_over(*tjenester):
+        for tjeneste in tjenester:
+            hass.services.async_register("switch", tjeneste, bryter)
+
+    return SimpleNamespace(svar=svar, kall=kall, ta_over=ta_over)
+
+
+async def test_enhet_som_ikke_svarer_stopper_ikke_gjeninnkobling_av_de_andre(hass, freezer, vern, henger):
+    await styr(hass)
+    await styr(hass, entity_id="switch.ekstra")
+    henger.ta_over("turn_on")
+    await tikk(hass, freezer, 600)
+    assert hass.states.is_state("switch.ekstra", "on")
+    assert "switch.ekstra" not in vern.kutt
+    assert LAST in vern.kutt
+
+    # Ingen nye kall til enheten mens det gamle staar ute, heller ikke paa forespoersel.
+    for _ in range(3):
+        await tikk(hass, freezer, 30)
+    await styr(hass)
+    assert henger.kall.count(("turn_on", LAST)) == 1
+
+    henger.svar.set()
+    await asyncio.sleep(0)
+    await hass.async_block_till_done()
+    assert hass.states.is_state(LAST, "on")
+    assert LAST not in vern.kutt
+
+
+async def test_kutt_som_ikke_svarer_slippes_naar_det_er_utfoert(hass, freezer, vern, henger):
+    """Kallet avbrytes ikke. Lasten gaar av til slutt, og da skal vi fortsatt eie den."""
+    henger.ta_over("turn_off", "turn_on")
+    with pytest.raises(HomeAssistantError) as feil:
+        await styr(hass)
+    assert feil.value.translation_key == "lastvern_svarer_ikke"
+    await styr(hass, entity_id="switch.ekstra")
+    assert hass.states.is_state("switch.ekstra", "off")
+    await tikk(hass, freezer, 600)
+    assert hass.states.is_state("switch.ekstra", "on")
+    assert LAST in vern.kutt
+    assert henger.kall.count(("turn_on", LAST)) == 0
+
+    henger.svar.set()
+    await asyncio.sleep(0)
+    await hass.async_block_till_done()
+    assert henger.kall[-1] == ("turn_on", LAST)
+    assert hass.states.is_state(LAST, "on")
+    assert LAST not in vern.kutt
+
+
+async def test_stoppet_automasjon_avbryter_ikke_kallet(hass, vern, henger, monkeypatch):
+    monkeypatch.setattr(lastvern, "KALL_FRIST_S", 30)
+    henger.ta_over("turn_off", "turn_on")
+    automasjon = asyncio.create_task(styr(hass))
+    while not henger.kall:
+        await asyncio.sleep(0)
+    automasjon.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await automasjon
+    assert LAST in vern.kutt
+
+    henger.svar.set()
+    await asyncio.sleep(0)
+    await hass.async_block_till_done()
+    assert hass.states.is_state(LAST, "off")
+    await styr(hass, False)
+    assert hass.states.is_state(LAST, "on")
+    assert LAST not in vern.kutt

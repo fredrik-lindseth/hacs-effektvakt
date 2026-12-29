@@ -108,7 +108,9 @@ være.
    timeskiftet eller `max_off_minutes`, det som kommer først. Minste påtid
    regnes fra bekreftet gjeninnkobling og overlever blink, reload og restart.
    Har aktuatoren aldri vist kuttet, kan `on` være den gamle tilstanden, og
-   ansvaret beholdes da ut minste påtid.
+   ansvaret beholdes da ut minste påtid. Et kall enheten ikke svarer på,
+   avbrytes aldri, for det kan bli utført senere. Vernet slutter å vente etter
+   `KALL_FRIST_S` og sender ikke lasten noe nytt før svaret er kommet.
    Bare overtatte laster gjenopprettes; manuelle setpunkt beholdes.
    Hovedbryteren hindrer nye kutt, aldri gjeninnkobling. Vernet overlever
    entry-unload og prøver igjen når en utilgjengelig aktuator kommer tilbake.

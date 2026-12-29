@@ -12,9 +12,9 @@ Nominell effekt sier ikke om lasten varmer nå eller hvor lenge den ellers ville
 
 Et kutt senker temperaturen på termostaten. Står en varmepumpe i kjølemodus, bruker den da mer strøm, ikke mindre. Slå av automasjonen mens du kjøler.
 
-## En enhet som aldri svarer, kan holde igjen de andre
+## En enhet som aldri svarer, blir ikke koblet inn før den svarer
 
-Lastvernet styrer én last om gangen og venter på svar. Svarer en bryter eller termostat verken med suksess eller feil, venter gjeninnkoblingen av de andre lastene også, i verste fall til Home Assistant startes på nytt. En enhet som melder feil eller er utilgjengelig, holder ikke igjen de andre.
+Lastvernet styrer én last om gangen og venter høyst 30 sekunder på svar. Svarer en bryter eller termostat verken med suksess eller feil, går lastvernet videre til de andre lastene. Kommandoen avbrytes ikke, for enheten kan utføre den senere likevel, og den samme enheten får ingen ny kommando før den har svart. Svarer den aldri, tas lasten opp igjen neste gang Home Assistant starter.
 
 ## Den første måneden er vakten streng i starten
 
