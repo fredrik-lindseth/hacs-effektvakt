@@ -1,12 +1,20 @@
-# Sparepotensial og lastprofiler
+# Sparepotensial
 
 ## Regnestykket fra BKK
 
-Månedens historiske topp-3-snitt var 5,823 kW i desember 2025 og 5,702 kW i februar 2026. Med 415 kr per måned over 5 kW og 250 kr på eller under 5 kW gir 1 kW reduksjon snittene 4,823 og 4,702 kW og 165 kr spart i hver måned: til sammen 330 kr. 600 W reduksjon gir 5,223 og 5,102 kW, fortsatt i samme trinn. Timesdataene er beskrevet i [fixtur-dokumentasjonen](../tests/fixtures/README.md).
+Du sparer når månedens topp-3-snitt havner i et lavere trinn. Hos BKK koster trinnet fra 5 til 10 kW 415 kr per måned i 2026, og trinnet under koster 250 kr.
+
+| Topp-3-snitt | Desember 2025 | Februar 2026 | Spart til sammen |
+| --- | ---: | ---: | ---: |
+| Målt | 5,823 kW | 5,702 kW | |
+| 1 kW lavere | 4,823 kW | 4,702 kW | 330 kr |
+| 600 W lavere | 5,223 kW | 5,102 kW | 0 kr |
+
+Timesdataene er beskrevet i [fixtur-dokumentasjonen](../tests/fixtures/README.md).
 
 ## Hva kan det bli på et år?
 
-Syntetisk BKK-eksempel: fem måneder i 5–10 kW-trinnet og sju i 2–5 kW. Årlig kapasitetsledd: `5 × 415 + 7 × 250 = 3 825 kr/år`.
+Eksempelet er et tenkt hus hos BKK med fem måneder i 5–10 kW-trinnet og sju i 2–5 kW. Kapasitetsleddet er da `5 × 415 + 7 × 250 = 3 825 kr/år`.
 
 | Måneder flyttet til billigere trinn | Spart per år | Andel av kapasitetsleddet |
 | ---: | ---: | ---: |
@@ -14,27 +22,27 @@ Syntetisk BKK-eksempel: fem måneder i 5–10 kW-trinnet og sju i 2–5 kW. Årl
 | 4 | 660 kr | 17,3 % |
 | 5 | 825 kr | 21,6 % |
 
-Med 16 000 kWh/år, halvparten i hver tariffperiode, Norgespris på 50 øre/kWh og BKKs 2026-energiledd blir kraft og nettleie omtrent 17 379 kr/år før leverandørpåslag og fastbeløp: `8 000 + 8 000 × (0,4613 + 0,2329) + 3 825`. Da tilsvarer 330–660 kr omtrent 1,9–3,8 % av denne kostnaden. Regnestykket forutsetter forbruk innen Norgespris-taket hver måned og uendret fordeling mellom tariffperiodene.
+Bruker huset 16 000 kWh/år, halvparten i hver tariffperiode, blir kraft og nettleie omtrent 17 379 kr/år med Norgespris på 50 øre/kWh og BKKs 2026-energiledd: `8 000 + 8 000 × (0,4613 + 0,2329) + 3 825`. Leverandørens påslag og fastbeløp er ikke med, og forbruket må være innenfor Norgespris-taket hver måned. 330–660 kr er omtrent 1,9–3,8 % av dette.
 
-Gevinsten krever lavere fakturerte trinn uten nye topper ved gjeninnkobling. Ganging med tolv passer bare ved tolv ellers dyrere måneder; sparingen kan også bli null. [BKK-satser](https://www.bkk.no/en/grid-tariffs-for-private-customers).
+Gang ikke én måneds sparing med tolv, med mindre alle månedene ellers ville vært i det dyre trinnet. Lager gjeninnkoblingen nye topper, kan sparingen bli null. [BKK-satser](https://www.bkk.no/en/grid-tariffs-for-private-customers).
 
-Elbil, solceller og komfortkrav er omtalt i [FAQ](faq.md#hvor-mye-sparer-jeg-egentlig-på-dette); se også [tidsflytting](scenario-nattvask.md) og [prisordninger](scenario-norgespris.md).
+Se også [elbil og solceller](faq.md#hva-med-elbil-lader), [tidsflytting](scenario-nattvask.md) og [prisordninger](scenario-norgespris.md).
 
 ## Et mål for måneden
 
-Velg **Mål for måneden** under **Konfigurer**, for eksempel 5 kW. Målet forsvares fra første dag og kan gi tidligere og flere kutt, også før timen låser inn dyrere nettleie. **Av** bruker standardvurderingen.
+Velg **Mål for månedens kapasitetstrinn** under **Konfigurer**, for eksempel 5 kW. Effektvakt forsvarer målet fra første dag. Det kan gi tidligere og flere kutt, også før timen gir dyrere nettleie. **Av** gir de vanlige rådene.
 
-Når låste døgnmaks gjør at måneden ikke lenger kan holde seg i måltrinnet, får det status `tapt` og vanlig vurdering overtar. Valget beholdes til neste måned. `maal_kutt_anbefalt` beskriver bidraget til målet. Mens målet er aktivt, regner kostnadssensoren kroner fra måltrinnet: en time koster først når den drar måneden over målet, og vakten forsøker ikke å holde et billigere trinn enn det du har valgt. Se [sensorene](sensorer.md#valgt-månedsmål) og behold blueprintenes tidsgrenser.
+Har dagsmaksene alt gjort målet umulig, får det status `tapt`, og de vanlige rådene gjelder til neste måned. Mens målet er aktivt, regner kostnadssensoren kroner fra måltrinnet, og vakten prøver ikke å holde et billigere trinn enn det du har valgt. Status og anbefaling står i [sensorene](sensorer.md#valgt-månedsmål).
 
 ## Hva et lastkutt kan bidra med
 
-600 W gjennom en time bidrar med 0,6 kWh; i ti minutter er bidraget 0,1 kWh. Varigheten og gjenoppvarmingen avgjør virkningen på timegjennomsnittet. [Lastprofiler](lastprofiler.md) forklarer målt effekt, arbeidssyklus, restvarighet og bruk i HA.
+Et kutt på 600 W gir 0,6 kWh mindre over en hel time, men bare 0,1 kWh på ti minutter. Hvor lenge lasten ellers ville stått på, avgjør altså mye. [Lastprofiler](lastprofiler.md) anslår det.
 
 ## Regneeksempel og simulert styring
 
-Historisk reduksjon av toppene er et ideelt regneeksempel. `scripts/simuler_sparing.py` prøver styring underveis uten framtidskunnskap. Timesforbruk behandles som jevn effekt; en tenkt fleksibel last utsettes og energien føres tilbake etter valgt effekt, maks utkobling og minste påtid. Modellen beskriver tidsflytting, ikke temperatur eller målt sparing.
+Regnestykket øverst trekker fra i ettertid. `scripts/simuler_sparing.py` prøver i stedet å styre underveis, uten å kjenne framtiden. En tenkt last utsettes, og energien føres tilbake etterpå. Timesforbruket behandles som jevn effekt, og modellen regner ikke på temperatur.
 
-Med 600 W og 1 kW, både vanlig vurdering og et valgt mål på 5 kW, ga denne modellen ingen reduksjon i kapasitetsleddet over de komplette månedene i datagrunnlaget når utsatt energi ble ført tilbake straks med samme effekt. I noen måneder økte topp-3-snittet uten å endre trinnet. Januar 2026 har 105 manglende timer og holdes utenfor samlet sammenligning. Resultatet viser hvorfor gjeninnkoblingen og plasseringen av forbruket senere er like viktig som selve kuttet. Det fastslår ikke at reell styring er uten nytte.
+Med 600 W og 1 kW ga modellen **ingen reduksjon i kapasitetsleddet**, verken med vanlig vurdering eller et mål på 5 kW, når utsatt energi ble ført tilbake straks med samme effekt. I noen måneder økte topp-3-snittet uten å endre trinnet. Når lasten tar igjen forbruket, betyr altså like mye som kuttet. Det fastslår ikke at styring i et ekte hus er uten nytte. Januar 2026 mangler 105 timer og er ikke med.
 
 Kjør analysene fra repo-roten:
 
@@ -43,4 +51,4 @@ uv run --group unit python scripts/simuler_sparing.py
 uv run --group unit python scripts/analyser_lastprofil.py profil.json --start 2026-01-01T00:00:00+01:00 --slutt 2026-01-08T00:00:00+01:00 --terskel-w 100
 ```
 
-Bruk lokale måledata. Reell sparing må dokumenteres med tilgjengelige laster i topptimene, faktisk kutt, gjeninnkobling og forbruk etterpå. [Lastprofiler](lastprofiler.md) og [eksempelrapport](research/lastprofil-rapport.md).
+Skal du dokumentere sparing hos deg selv, trenger du målinger av kuttet, gjeninnkoblingen og forbruket etterpå. Se [eksempelrapporten](research/lastprofil-rapport.md).
