@@ -207,6 +207,21 @@ def test_kjoeringen_skriver_advarselen_uten_aa_felle_sjekken(tmp_path, monkeypat
     assert "testnett: tariffen fra 2026-01-01 utløper 2027-01-01 uten etterfølger" in capsys.readouterr().err
 
 
+def test_check_lister_selskap_med_annen_metode(tmp_path, monkeypatch, capsys):
+    """CI kjører bare --check, så det er der et selskap som har byttet metode må synes."""
+    katalog = tmp_path / "tariffer"
+    katalog.mkdir()
+    (katalog / "testnett.yml").write_text(
+        json.dumps({"tariffer": [_tariff("2026-01-01", metode="MND_MAX")]}), encoding="utf-8"
+    )
+    monkeypatch.setattr(generator, "les_kilder", lambda: (META, {"testnett": KILDE}))
+    monkeypatch.setattr(generator, "DSO_PY", tmp_path / "dso.py")
+    assert generator.main(["--kilde", str(tmp_path)]) == 0
+    capsys.readouterr()
+    assert generator.main(["--check", "--kilde", str(tmp_path)]) == 0
+    assert "testnett (MND_MAX)" in capsys.readouterr().out
+
+
 # --- øvre kildegrense ------------------------------------------------------------
 
 
