@@ -40,6 +40,7 @@ HA_KOMPONENTER = {
     "http",
     "recorder",
     "recorder.history",
+    "recorder.statistics",
     "sensor",
     "switch",
     "websocket_api",

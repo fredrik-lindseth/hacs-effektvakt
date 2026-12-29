@@ -27,7 +27,7 @@ Effektvakt erstatter ikke sikringer eller andre elektriske vern.
 
 ### Data
 
-Effektvakt leser sensorene du velger, og siste ukes historikk for laster med automatisk profil. Målinger og aktive kutt lagres i Home Assistant. Kortet laster ingenting fra andre nettsteder og styrer ingen enheter. Alle innloggede brukere kan hente skiven, som viser nettselskap og kapasitetstrinn. Diagnostikkfilen inneholder forbrukstall og nettselskap, så les den før du deler den.
+Effektvakt leser sensorene du velger, månedens timestatistikk for dem og siste ukes historikk for laster med automatisk profil. Målinger og aktive kutt lagres i Home Assistant. Kortet laster ingenting fra andre nettsteder og styrer ingen enheter. Alle innloggede brukere kan hente skiven, som viser nettselskap og kapasitetstrinn. Diagnostikkfilen inneholder forbrukstall og nettselskap, så les den før du deler den.
 
 ### Sjekk selv
 
