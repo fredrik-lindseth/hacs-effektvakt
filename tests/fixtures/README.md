@@ -1,6 +1,6 @@
 # Replay-fixturer
 
-Timesforbruk fra et ekte BKK-anlegg i NO5, brukt av `tests/test_coordinator_replay.py`
+Timesforbruk fra et ekte BKK-anlegg i NO5, brukt av `tests/test_replay.py`
 til å spille av hele måneder mot terskelmodellen.
 
 Frem til september 2026 lå dette som en symlink til `hacs-strømkalkulator`, så testene
