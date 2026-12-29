@@ -10,7 +10,7 @@ Effektvakt gir ingen hygienegaranti. Behold produsentens temperaturinnstillinger
 
 ## Sliter elementet av at det slås av og på?
 
-Minste påtid og hysterese begrenser rask av og på. Effektvakt kjenner ikke levetiden til komponentene, så følg koblingsgrensene til apparatet.
+Minste påtid og hysterese begrenser rask av og på, men følg koblingsgrensene til apparatet.
 
 ## Sløser jeg strøm på å varme opp igjen?
 
@@ -22,7 +22,7 @@ Det avhenger av tanken, temperaturen og hvor mye dere tapper. Kuttet slippes ved
 
 ## Hvor mye sparer jeg egentlig på dette?
 
-Hos BKK er ett trinn ned, fra 5–10 til 2–5 kW, verdt 165 kr per måned med 2026-prisene. Du sparer bare i måneder der det fakturerte trinnet faktisk blir lavere, så et høyt årsforbruk betyr ikke at det er mye å hente. Norgespris endrer ikke beløpet. Se [årsregnestykket](sparepotensial.md#hva-kan-det-bli-på-et-år).
+Hos BKK er ett trinn ned, fra 5–10 til 2–5 kW, verdt 165 kr per måned med 2026-prisene. Du sparer bare i måneder der det fakturerte trinnet faktisk blir lavere, så et høyt årsforbruk betyr ikke at det er mye å hente. Norgespris endrer ikke beløpet. [Årsregnestykket](sparepotensial.md#hva-kan-det-bli-på-et-år).
 
 ## Hvor mye effekt får jeg faktisk kuttet ved å slå av VVB?
 
@@ -36,12 +36,12 @@ Flytter du 3 000 kWh fra BKKs dagtariff til natt og helg, sparer du omtrent 685 
 
 ## Påvirker solceller dette?
 
-Ja. Bruker du 6 kW mens solcellene gir 2 kW, henter du 4 kW fra nettet. Kapasitetstrinnet blir bare lavere hvis produksjonen kommer i topptimene, så sommersol hjelper ikke mot vintertopper etter solnedgang. Effektsensoren må måle [nettuttaket](input-sensorer.md#solceller).
+Ja. Bruker du 6 kW mens solcellene gir 2 kW, henter du 4 kW fra nettet. Det hjelper bare når produksjonen kommer i topptimene, ikke mot vintertopper etter solnedgang. Effektsensoren må måle [nettuttaket](input-sensorer.md#solceller).
 
 ## Hvilke laster bør jeg kutte, i prioritert rekkefølge?
 
-Begynn med det som gir minst ulempe og som er på når toppene kommer. Kutt aldri [noe som må stå på](laster.md), og ikke avbryt apparatprogrammer som ikke tåler det.
+Det som gir minst ulempe og er på når toppene kommer. Kutt aldri [noe som må stå på](laster.md), og ikke avbryt apparatprogrammer som ikke tåler det.
 
 ## Hvordan finne ut hva ditt eget hus drar
 
-Mål det. Typeskiltet viser nominell effekt, ikke hva lasten faktisk trekker over tid. Du kan [analysere din egen historikk](lastprofiler.md#eksporter-historikken-fra-home-assistant).
+Mål det, for typeskiltet viser bare nominell effekt. Du kan også [analysere historikken](lastprofiler.md#eksporter-historikken-fra-home-assistant).
