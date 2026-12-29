@@ -458,14 +458,18 @@ async def test_skript_startet_av_lesebruker_kutter_ikke(hass, vern, hass_read_on
     """Home Assistant lar en lesebruker starte et skript, og skriptet arver brukeren."""
     kall = {"service": "effektvakt.styr_last", "data": {"entity_id": LAST, "eier": EIER, "kutt": True}}
     assert await async_setup_component(hass, "script", {"script": {"kutt": {"sequence": [kall]}}})
-    await hass.services.async_call(
-        "script",
-        "turn_on",
-        {"entity_id": "script.kutt"},
-        blocking=True,
-        context=Context(user_id=hass_read_only_user.id),
-    )
+    # Kalt som egen handling venter HA paa skriptet og gir feilen tilbake hit.
+    # `script.turn_on` kjoerer det i bakgrunnen, der feilen ville felt testen
+    # under opprydding naar soeppelsamleren tilfeldigvis rakk innom.
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(
+            "script",
+            "kutt",
+            blocking=True,
+            context=Context(user_id=hass_read_only_user.id),
+        )
     await hass.async_block_till_done()
+    assert hass.states.get("script.kutt").attributes["last_triggered"] is not None
     assert hass.states.is_state(LAST, "on")
     assert LAST not in vern.kutt
 
