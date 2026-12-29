@@ -10,7 +10,7 @@ import logging
 import math
 from datetime import UTC, datetime, timedelta
 from functools import partial
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from .lastprofil import Effektpunkt, Lastprofil, analyser_lastprofil
 
@@ -102,7 +102,7 @@ class Profilhistorikk:
             from homeassistant.components.recorder.history import get_significant_states
 
             # Normal State beholder enheter ved hver endring, ogsaa W -> kW.
-            resultat = await get_instance(self.hass).async_add_executor_job(
+            svar = await get_instance(self.hass).async_add_executor_job(
                 partial(
                     get_significant_states,
                     self.hass,
@@ -114,6 +114,8 @@ class Profilhistorikk:
                     minimal_response=False,
                 )
             )
+            # Recorder gir dict-er bare med minimal_response=True.
+            resultat = cast("dict[str, list[State]]", svar)
             profiler = {}
             for sensor, terskel in terskler.items():
                 # last_updated bevarer effekt- og enhetsendringer. Flere

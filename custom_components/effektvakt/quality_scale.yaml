@@ -15,20 +15,13 @@ rules:
     comment: |
       Ikonene ligger i brand/ i integrasjonen, som er stedet for
       integrasjoner utenfor Core.
-  common-modules:
-    status: todo
-    comment: |
-      Koordinatoren ligger i coordinator.py, men entity.py mangler. Den samme
-      enhetsinfoen står i sensor.py, binary_sensor.py og switch.py.
+  common-modules: done
   config-flow:
     status: todo
     comment: |
       Alle feltene har hjelpetekst, men innstillinger, laster og månedsmål
       lagres i entry.data. Regelen vil ha dem i entry.options.
-  config-flow-test-coverage:
-    status: todo
-    comment: |
-      Noen få linjer i config_flow.py er ikke testet. Regelen krever 100 %.
+  config-flow-test-coverage: done
   dependency-transparency:
     status: done
     comment: |
@@ -95,25 +88,25 @@ rules:
       En måling som faller ut, logges ikke når den forsvinner og kommer
       tilbake. Stopper beregningen, logges det hvert minutt.
   parallel-updates:
-    status: todo
+    status: done
     comment: |
-      PARALLEL_UPDATES mangler i alle tre plattformene.
+      0 i alle tre plattformene. Entitetene leser fra koordinatoren, og
+      hovedbryteren er et flagg i minnet.
   reauthentication-flow:
     status: exempt
     comment: |
       Integrasjonen har ingen innlogging.
   test-coverage:
-    status: todo
+    status: done
     comment: |
-      Samlet dekning er over 95 %, men ikke i hver modul. avlesning.py og
-      profilhistorikk.py ligger under.
+      Hver modul er over 95 % i den samlede rapporten fra just coverage.
+      Porten feller bare på summen, så les tallene per modul.
 
   # Gold
   devices:
-    status: todo
+    status: done
     comment: |
-      Entitetene er samlet på én enhet, men den mangler entry_type for
-      tjeneste og versjonsnummer.
+      Entitetene er samlet på én enhet av typen tjeneste.
   diagnostics: done
   discovery:
     status: exempt
@@ -156,9 +149,10 @@ rules:
   entity-translations: done
   exception-translations: done
   icon-translations:
-    status: todo
+    status: done
     comment: |
-      Ikonet til hovedbryteren står i switch.py. icons.json mangler.
+      Bare hovedbryteren har eget ikon. Resten bruker ikonene Home Assistant
+      velger.
   reconfiguration-flow: done
   repair-issues: done
   stale-devices:
@@ -178,5 +172,6 @@ rules:
   strict-typing:
     status: todo
     comment: |
-      mypy kjøres uten --strict og uten typene til Home Assistant.
-      Oppsettet bruker ConfigEntry uten egen type.
+      just check-ha-typer kjører mypy --strict mot ekte Home Assistant, men
+      coordinator.py og timeregnskap.py er unntatt i pyproject.toml. Der
+      mangler dict og Store typeparametre.

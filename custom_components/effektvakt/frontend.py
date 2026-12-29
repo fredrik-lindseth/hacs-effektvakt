@@ -19,7 +19,6 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-import voluptuous as vol
 from homeassistant.components import frontend, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.helpers import entity_registry as er
@@ -50,6 +49,12 @@ from .oppsett import trinn_til_visning
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
+
+    # Nyere Home Assistant bruker probatio i stedet for voluptuous, og sender
+    # importen under dit i kjoeretid. Typesjekken ser ikke omveien.
+    import probatio as vol  # isort: skip
+else:
+    import voluptuous as vol
 
 _LOGGER = logging.getLogger(__name__)
 

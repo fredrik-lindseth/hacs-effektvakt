@@ -40,6 +40,8 @@ if TYPE_CHECKING:
 
     from .oppsett import TrinnOppsett
 
+type EffektvaktConfigEntry = ConfigEntry[EffektvaktCoordinator]
+
 _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SWITCH]
@@ -50,7 +52,7 @@ CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 def _meld_oppsettsproblemer(
-    hass: HomeAssistant, entry: ConfigEntry, oppsett: TrinnOppsett, *, valgt_maal_kw: float | None
+    hass: HomeAssistant, entry: EffektvaktConfigEntry, oppsett: TrinnOppsett, *, valgt_maal_kw: float | None
 ) -> None:
     """Gjoer hullene i trinn-tabellen om til noe brukeren faktisk ser.
 
@@ -116,7 +118,7 @@ async def async_setup(hass: HomeAssistant, _config: ConfigType) -> bool:
     return True
 
 
-async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_migrate_entry(hass: HomeAssistant, entry: EffektvaktConfigEntry) -> bool:
     """Loeft en config entry til gjeldende format.
 
     Kroken maa ligge her og ikke i config_flow.py: Home Assistant slaar den opp
@@ -138,7 +140,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: EffektvaktConfigEntry) -> bool:
     """Sett opp Effektvakt fra en config entry."""
     # Kallet er idempotent og skriver ingenting naar ressursen alt staar
     # riktig. Det maa likevel med: fjerner man oppsettet og legger det inn
@@ -227,12 +229,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return True
 
 
-async def _async_options_updated(hass: HomeAssistant, entry: ConfigEntry) -> None:
+async def _async_options_updated(hass: HomeAssistant, entry: EffektvaktConfigEntry) -> None:
     """Reload integration når options endrer seg."""
     await hass.config_entries.async_reload(entry.entry_id)
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: EffektvaktConfigEntry) -> bool:
     """Ta ned plattformene. Tjenestene staar, se `services.py`."""
     unload_ok: bool = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if not unload_ok:
@@ -240,14 +242,12 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     if isinstance(entry.runtime_data, EffektvaktCoordinator):
         await entry.runtime_data.lagre_naa()
-
-    # Tjenestene finner lastede oppsett paa runtime_data. Uten dette ville de
-    # skrevet til koordinatoren vi nettopp lastet ut, uten aa si fra.
-    entry.runtime_data = None
+    # Home Assistant sletter runtime_data naar vi svarer True. Da finner
+    # tjenestene bare oppsettene som fortsatt er lastet.
     return True
 
 
-async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+async def async_remove_entry(hass: HomeAssistant, entry: EffektvaktConfigEntry) -> None:
     """Rydd etter et oppsett brukeren sletter.
 
     Reparasjonene og timeregnskapet hoerer til entry_id-en og kan aldri brukes

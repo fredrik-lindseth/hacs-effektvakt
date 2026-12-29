@@ -97,6 +97,12 @@ def _svaret_dialogen_viser(skjema: vol.Schema) -> dict[str, Any]:
     return svar
 
 
+async def _rett_opp(hass: HomeAssistant, resultat: dict, svar: dict[str, Any]) -> None:
+    """Etter en avvisning skal det samme skjemaet kunne fullføres."""
+    resultat = await hass.config_entries.flow.async_configure(resultat["flow_id"], svar)
+    assert resultat["type"] is FlowResultType.CREATE_ENTRY
+
+
 async def test_hele_flyten_gir_en_entry_home_assistant_kan_laste(hass: HomeAssistant, maalere: None) -> None:
     """Fra tom HA til seks sensorer i drift, uten en eneste snarvei."""
     resultat = await _start_flyt(hass)
@@ -147,6 +153,7 @@ async def test_effektsensor_med_feil_enhet_avvises(
 
     assert resultat["type"] is FlowResultType.FORM
     assert resultat["errors"] == {felt: feil}
+    await _rett_opp(hass, resultat, {CONF_POWER_SENSOR: POWER_SENSOR})
 
 
 async def test_ukjent_sensor_avvises(hass: HomeAssistant, maalere: None) -> None:
@@ -156,6 +163,7 @@ async def test_ukjent_sensor_avvises(hass: HomeAssistant, maalere: None) -> None
     )
 
     assert resultat["errors"] == {CONF_POWER_SENSOR: "sensor_not_found"}
+    await _rett_opp(hass, resultat, {CONF_POWER_SENSOR: POWER_SENSOR})
 
 
 async def test_energisensor_med_feil_enhet_avvises(hass: HomeAssistant, maalere: None) -> None:
@@ -168,6 +176,7 @@ async def test_energisensor_med_feil_enhet_avvises(hass: HomeAssistant, maalere:
     )
 
     assert resultat["errors"] == {CONF_ENERGY_SENSOR: "energy_unit_invalid"}
+    await _rett_opp(hass, resultat, {CONF_POWER_SENSOR: POWER_SENSOR, CONF_ENERGY_SENSOR: ENERGY_SENSOR})
 
 
 async def test_peak_sensor_advares_om_en_gang_og_kan_bekreftes(hass: HomeAssistant, maalere: None) -> None:
@@ -245,6 +254,7 @@ async def test_ugyldige_egendefinerte_trinn_blir_staaende_i_skjemaet(hass: HomeA
 
     assert resultat["type"] is FlowResultType.FORM
     assert resultat["errors"] == {CONF_KAPASITETSTRINN_CUSTOM: "kapasitetstrinn_invalid"}
+    await _rett_opp(hass, resultat, {CONF_KAPASITETSTRINN_CUSTOM: "[[5, 100], [null, 200]]"})
 
 
 async def test_innstillingene_lagres_og_laster_oppsettet_paa_nytt(
@@ -432,6 +442,12 @@ async def test_en_last_som_peker_paa_en_sensor_som_ikke_finnes_avvises(
     )
     assert resultat["type"] is FlowResultType.FORM
     assert resultat["errors"] == {CONF_LAST_EFFEKT_SENSOR: "sensor_not_found"}
+    hass.states.async_set("sensor.finnes_ikke", "5", {"unit_of_measurement": "W"})
+    resultat = await hass.config_entries.options.async_configure(
+        resultat["flow_id"], {CONF_LAST_EFFEKT_SENSOR: "sensor.finnes_ikke", CONF_LAST_TERSKEL_W: 100}
+    )
+    assert resultat["type"] is FlowResultType.MENU
+    assert len(oppsett.data[CONF_LASTER]) == 2
 
 
 async def test_en_last_med_feil_enhet_avvises(hass: HomeAssistant, oppsett: MockConfigEntry) -> None:
@@ -450,6 +466,36 @@ async def test_to_laster_kan_ikke_dele_effektsensor(hass: HomeAssistant, oppsett
         resultat["flow_id"], {CONF_LAST_EFFEKT_SENSOR: LAST_SENSOR, CONF_LAST_TERSKEL_W: 100}
     )
     assert resultat["errors"] == {CONF_LAST_EFFEKT_SENSOR: "last_finnes_allerede"}
+
+
+async def test_last_som_fjernes_i_et_annet_vindu_kan_ikke_redigeres(
+    hass: HomeAssistant, oppsett: MockConfigEntry
+) -> None:
+    """Redigeringen går tilbake til menyen og legger ikke lasten inn igjen."""
+    resultat = await _meny(hass, oppsett, "velg_last")
+    resultat = await hass.config_entries.options.async_configure(
+        resultat["flow_id"], {CONF_LAST_EFFEKT_SENSOR: LAST_SENSOR}
+    )
+    assert resultat["step_id"] == "rediger_last"
+    hass.config_entries.async_update_entry(oppsett, data={k: v for k, v in oppsett.data.items() if k != CONF_LASTER})
+    await hass.async_block_till_done()
+
+    resultat = await hass.config_entries.options.async_configure(
+        resultat["flow_id"], {CONF_LAST_EFFEKT_SENSOR: LAST_SENSOR, CONF_LAST_TERSKEL_W: 100}
+    )
+    assert resultat["type"] is FlowResultType.MENU
+    assert "velg_last" not in resultat["menu_options"]
+    assert CONF_LASTER not in oppsett.data
+
+
+async def test_energisensor_som_ikke_finnes_avvises(hass: HomeAssistant, maalere: None) -> None:
+    resultat = await _start_flyt(hass)
+    resultat = await hass.config_entries.flow.async_configure(
+        resultat["flow_id"], {CONF_POWER_SENSOR: POWER_SENSOR, CONF_ENERGY_SENSOR: "sensor.finnes_ikke"}
+    )
+    assert resultat["type"] is FlowResultType.FORM
+    assert resultat["errors"] == {CONF_ENERGY_SENSOR: "sensor_not_found"}
+    await _rett_opp(hass, resultat, {CONF_POWER_SENSOR: POWER_SENSOR, CONF_ENERGY_SENSOR: ENERGY_SENSOR})
 
 
 # --- migrering fra entry-versjon 1 ------------------------------------------

@@ -150,7 +150,8 @@ repo-strukturen i sin helhet.
   `lastvern.py` leser aktuatorer og eier vedvarende kutt gjennom tjenesten
   `styr_last`, uavhengig av automasjons- og entry-reload. Legg ren regning
   som frie funksjoner i domenelaget.
-- **Entiteter**: `sensor.py` (seks sensorer), `binary_sensor.py`
+- **Entiteter**: `entity.py` (enheten, unique_id og entitets-id, felles for
+  alle), `sensor.py` (seks sensorer), `binary_sensor.py`
   (`binary_sensor.effektvakt_kutt_ned_anbefalt`), `switch.py` (hovedbryteren),
   `diagnostics.py`.
 
@@ -214,7 +215,9 @@ feil som overlevde fordi testene kodet inn samme antakelse som koden.
 | `custom_components/effektvakt/faceplate.py`  | SVG-kilden til skiven, delt av kortet og trykkfilen                                        |
 | `custom_components/effektvakt/frontend.py`   | Statisk servering, Lovelace-ressurs med cache-buster, websocket-kommandoen `effektvakt/faceplate` |
 | `custom_components/effektvakt/www/`          | `effektvakt-card.js`, selve Lovelace-kortet. Serveres uten innlogging                      |
-| `custom_components/effektvakt/sensor.py`     | De seks sensorene, entitets-id-ene og unique_id-ene                                        |
+| `custom_components/effektvakt/entity.py`     | Baseklassene: enheten, unique_id-en og entitets-id-en alle entitetene får                  |
+| `custom_components/effektvakt/icons.json`    | Ikonene til entitetene. De skal ikke stå i Python                                          |
+| `custom_components/effektvakt/sensor.py`     | De seks sensorene                                                                          |
 | `custom_components/effektvakt/binary_sensor.py` | Kutt-anbefalingen automasjoner trigger på                                               |
 | `custom_components/effektvakt/switch.py`     | `switch.effektvakt_automatikk`, hovedbryteren                                              |
 | `docs/blueprints/`                           | De fire blueprintene brukeren importerer for hånd                                          |
@@ -231,8 +234,9 @@ Portene kjøres med `just` og uv. Ingenting installeres i system-Python.
 ```bash
 just test-unit               # tests/ med stubbet Home Assistant
 just check                   # ruff check, ruff format --check, mypy, vulture
+just check-ha-typer          # mypy --strict mot ekte HA, når du rører kall mot HA
 just zizmor                  # sikkerhetssjekk av workflowene, når du rører .github/
-just test                    # begge, det som kreves før commit
+just test                    # test-unit og check, det som kreves før commit
 just test-ha minimum         # tests_ha/ mot ekte HA 2025.1.0, det hacs.json lover
 just test-ha current         # tests_ha/ mot ekte HA 2026.12.4
 just coverage                # begge suitene slått sammen, feller under 95 %
@@ -274,7 +278,7 @@ CI (`.github/workflows/ci.yml`) har seks jobber og en port: `test-unit`
 (fixtur-vakt, `just coverage-unit`, Codecov), `test-ha` (matrise over
 `minimum` og `current`, `fail-fast: false`, så svaret «begge ryker» skilles fra
 «bare den ene»), `coverage` (venter på begge suitene, henter datafilene deres
-og kjører `just coverage-gate`), `check` (`just check`, `just zizmor`, DSO-sjekken mot
+og kjører `just coverage-gate`), `check` (`just check`, `just check-ha-typer`, `just zizmor`, DSO-sjekken mot
 fri-nettleie på pinnet commit, manifest-validering og versjonssynk mot
 `pyproject.toml`), `hacs` og `hassfest`. `release-gate` feller når en av dem
 ikke er `success`; `skipped` teller som feil. `validate.yml` kjører HACS og
@@ -315,8 +319,8 @@ endres sammen, og brukeren må få vite det i CHANGELOG.
    både fra `async_setup` og fra `async_setup_entry`, fordi `async_setup` aldri
    kjører igjen hvis brukeren fjerner og legger til oppsettet uten omstart.
 6. **Tjenestene er domenetjenester uten mål**, registrert i `async_setup`
-   og aldri fjernet. `entry.runtime_data` nulles i `async_unload_entry` fordi
-   `services.py` finner lastede oppsett på den.
+   og aldri fjernet. `services.py` finner lastede oppsett på
+   `entry.runtime_data`, som Home Assistant sletter når oppsettet er lastet ut.
 7. **Månedsrulleringen kommer etter måleravstemmingen.** En avlesning som
    retter den siste timen i måneden skal inn i topp-3-en som arkiveres, ikke
    lande i den ferske måneden. Rekkefølgen står i `_async_update_data` i
@@ -342,7 +346,7 @@ endres sammen, og brukeren må få vite det i CHANGELOG.
     holder gamle lagrede verdier i live; ikke fjern den uten å vite at ingen
     har dem på disk.
 11. **`unique_id` er låst av entitetsregisteret.** Både sensorene,
-    binary-sensoren og switchen bygger den av `entry_id` pluss en nøkkel.
+    binary-sensoren og switchen får den i `entity.py`, av `entry_id` pluss en nøkkel.
     Endrer du nøkkelen, får brukeren en ny entitet og mister historikken.
 12. **Hovedbryteren stopper bare kutt.** Sensorene regner videre uansett, så
     projeksjon, risiko og kostnad er like sanne med vakten av. Grenene som

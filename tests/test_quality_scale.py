@@ -20,6 +20,7 @@ import ast
 import json
 import re
 import shutil
+import tomllib
 from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -447,6 +448,8 @@ def _inject_websession_fritak(kode: Kode) -> list[str]:
 
 def _strict_typing(kode: Kode) -> list[str]:
     feil = [] if re.search(r"\bmypy\b.*--strict\b", kode.tekst("justfile")) else ["justfile kjører ikke mypy --strict"]
+    unntak = tomllib.loads(kode.tekst("pyproject.toml"))["tool"]["mypy"].get("overrides", [])
+    feil += [f"pyproject.toml unntar {modul} fra typesjekken" for rad in unntak for modul in rad["module"]]
     for modul in ("__init__", "diagnostics", *kode.plattformer):
         for node in kode.moduler[modul].body:
             if isinstance(node, ast.AsyncFunctionDef):
@@ -582,7 +585,10 @@ def kopi(tmp_path: Path) -> Path:
     """Et eksemplar av det kontrollene leser, som en test kan ødelegge."""
     shutil.copytree(REPO / PAKKE, tmp_path / PAKKE, ignore=shutil.ignore_patterns("__pycache__"))
     (tmp_path / "docs").mkdir()
-    for fil in (*(REPO / "docs").glob("*.md"), *(REPO / navn for navn in ("README.md", "README.en.md", "justfile"))):
+    for fil in (
+        *(REPO / "docs").glob("*.md"),
+        *(REPO / navn for navn in ("README.md", "README.en.md", "justfile", "pyproject.toml")),
+    ):
         shutil.copy(fil, tmp_path / fil.relative_to(REPO))
     return tmp_path
 
@@ -671,15 +677,3 @@ def test_kontrollen_ser_bruddet(kopi: Path, regel: str, status: str):
     foer = kontroll(Kode(kopi))
     BRUDD[regel](kopi)
     assert len(kontroll(Kode(kopi))) > len(foer)
-
-
-def test_reglene_som_mangler_kan_oppfylles(kopi: Path):
-    """Kontrollene for todo-reglene må kunne bli grønne, ellers står de i veien."""
-    for navn in Kode(kopi).plattformer:
-        _legg_til(f"{_KODE}/{navn}.py", "\nPARALLEL_UPDATES = 0\n")(kopi)
-    sti = kopi / PAKKE / "switch.py"
-    sti.write_text(re.sub(r'"mdi:[^"]+"', "None", sti.read_text(encoding="utf-8")), encoding="utf-8")
-    _legg_til(f"{_KODE}/icons.json", "{}")(kopi)
-    kode = Kode(kopi)
-    assert _parallel_updates(kode) == []
-    assert _icon_translations(kode) == []

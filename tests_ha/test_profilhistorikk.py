@@ -106,3 +106,37 @@ async def test_feilet_historikk_beholder_siste_snapshot(hass: HomeAssistant, fre
         pytest.raises(asyncio.CancelledError),
     ):
         await adapter.async_oppdater({"sensor.testlast": 100}, naa=slutt)
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_feil_enhet_og_negativ_effekt_er_ukjent_tid(hass: HomeAssistant, freezer):
+    start = datetime.now(UTC) + timedelta(minutes=1)
+    await _tilstand(hass, freezer, start, "1000")
+    await _tilstand(hass, freezer, start + timedelta(minutes=10), "5", "A")
+    await _tilstand(hass, freezer, start + timedelta(minutes=20), "-5")
+    await _tilstand(hass, freezer, start + timedelta(minutes=30), "0")
+    slutt = start + timedelta(minutes=40)
+    freezer.move_to(slutt)
+    adapter = Profilhistorikk(hass)
+    await adapter.async_oppdater({"sensor.testlast": 100}, naa=slutt)
+    assert adapter.profiler["sensor.testlast"].tidsgrunnlag.kjent_s == pytest.approx(1200)
+
+
+@pytest.mark.usefixtures("recorder_mock")
+async def test_overlappende_kutt_fra_lastvernet_maskeres_en_gang(hass: HomeAssistant, freezer):
+    start = datetime.now(UTC) + timedelta(minutes=1)
+    await _tilstand(hass, freezer, start, "1000")
+    slutt = start + timedelta(hours=1)
+    freezer.move_to(slutt)
+    adapter = Profilhistorikk(hass)
+    kutt = [(start + timedelta(minutes=fra), start + timedelta(minutes=til)) for fra, til in ((10, 30), (20, 40))]
+    await adapter.async_oppdater({"sensor.testlast": 100}, naa=slutt, utelatte_intervaller={"sensor.testlast": kutt})
+    assert adapter.profiler["sensor.testlast"].tidsgrunnlag.kjent_s == pytest.approx(1800)
+
+
+async def test_kutt_uten_tidssone_eller_varighet_avvises(hass: HomeAssistant):
+    adapter = Profilhistorikk(hass)
+    naa = datetime(2026, 10, 1, tzinfo=UTC)
+    for start, slutt in ((naa.replace(tzinfo=None), naa), (naa, naa), (naa, naa - timedelta(minutes=1))):
+        with pytest.raises(ValueError, match="Kuttintervallet"):
+            adapter.noter_kutt("sensor.testlast", start, slutt)

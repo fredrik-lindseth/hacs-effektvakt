@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-import voluptuous as vol
 from homeassistant.exceptions import ServiceValidationError
 
 from .const import DOMAIN, MAX_SAFETY_BUFFER_KW, MIN_SAFETY_BUFFER_KW
@@ -20,6 +19,12 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, ServiceCall
 
     from .coordinator import EffektvaktCoordinator
+
+    # Nyere Home Assistant bruker probatio i stedet for voluptuous, og sender
+    # importen under dit i kjoeretid. Typesjekken ser ikke omveien.
+    import probatio as vol  # isort: skip
+else:
+    import voluptuous as vol
 
 SERVICE_SET_SAFETY_BUFFER = "set_safety_buffer"
 SERVICE_RESET_TOPP_3 = "reset_topp_3"

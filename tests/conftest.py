@@ -89,8 +89,15 @@ class _DataUpdateCoordinatorStub:
         return lambda: None
 
 
-class _CoordinatorEntityStub:
+class _EntityStub:
+    """Ekte klasse, ellers kan ikke entity.py arve fra den."""
+
+
+class _CoordinatorEntityStub(_EntityStub):
     """Minimal stub for CoordinatorEntity so subclasses can use normal __setattr__."""
+
+    def __class_getitem__(cls, _coordinator):
+        return cls
 
     def __init__(self, coordinator) -> None:
         self.coordinator = coordinator
@@ -142,7 +149,9 @@ _update_coordinator_mod.DataUpdateCoordinator = _DataUpdateCoordinatorStub
 _update_coordinator_mod.CoordinatorEntity = _CoordinatorEntityStub
 sys.modules["homeassistant.helpers.update_coordinator"] = _update_coordinator_mod
 
-sys.modules["homeassistant.helpers.entity"] = MagicMock()
+_entity_mod = MagicMock()
+_entity_mod.Entity = _EntityStub
+sys.modules["homeassistant.helpers.entity"] = _entity_mod
 sys.modules["homeassistant.helpers.selector"] = MagicMock()
 
 _sensor_mod = MagicMock()

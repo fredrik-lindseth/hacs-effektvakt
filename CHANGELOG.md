@@ -15,6 +15,9 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 
 - Egenskapstestene kjøres også med Atheris, som leter etter verdier som får beregningene til å feile. [Fuzzing](docs/testing.md#fuzzing).
 - `quality_scale.yaml` viser hvilke av kvalitetsreglene i Home Assistant Effektvakt oppfyller, og hva som mangler. Det er vår egen vurdering, ikke en godkjenning.
+- Effektvakt vises som en tjeneste med versjonsnummer på enhetssiden. Entiteter, historikk, rom og egne navn er som før.
+- Ikonet til hovedbryteren ligger i `icons.json`. Attributtet `icon` står derfor ikke lenger i tilstanden til bryteren.
+- `just check-ha-typer` sjekker typene mot ekte Home Assistant, også i CI.
 - `just test-ha-versjon` kjører testene mot en valgt Home Assistant-versjon, også en beta.
 
 ## [0.5.0] - 2026-12-29

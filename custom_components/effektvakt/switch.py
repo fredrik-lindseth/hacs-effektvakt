@@ -7,30 +7,33 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.components.switch import ENTITY_ID_FORMAT, SwitchEntity
 from homeassistant.const import STATE_OFF
 from homeassistant.core import callback
-from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.restore_state import RestoreEntity
 
-from .const import DEFAULT_AUTOMATIKK_AKTIV, DOMAIN, SWITCH_KEY_AUTOMATIKK
+from .const import DEFAULT_AUTOMATIKK_AKTIV, SWITCH_KEY_AUTOMATIKK
+from .entity import EffektvaktEntity
 
 if TYPE_CHECKING:
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+    from . import EffektvaktConfigEntry
     from .coordinator import EffektvaktCoordinator
+
+# Bryteren er et flagg i minnet og kaller ingen enhet, så det er ingenting å
+# begrense.
+PARALLEL_UPDATES = 0
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: EffektvaktConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Sett opp hovedbryteren for denne config entryen."""
-    coordinator: EffektvaktCoordinator = entry.runtime_data
-    async_add_entities([EffektvaktAutomatikkSwitch(coordinator)])
+    async_add_entities([EffektvaktAutomatikkSwitch(entry.runtime_data)])
 
 
-class EffektvaktAutomatikkSwitch(SwitchEntity, RestoreEntity):
+class EffektvaktAutomatikkSwitch(EffektvaktEntity, SwitchEntity, RestoreEntity):
     """Ett sted å slå av all lastkutting.
 
     Bryteren gjør ingenting med beregningen. Den er et flagg blueprintene
@@ -39,27 +42,12 @@ class EffektvaktAutomatikkSwitch(SwitchEntity, RestoreEntity):
     og dermed historikken, går videre som før.
     """
 
-    _attr_has_entity_name = True
-    _attr_translation_key = SWITCH_KEY_AUTOMATIKK
-    _attr_icon = "mdi:shield-home"
-
     def __init__(self, coordinator: EffektvaktCoordinator) -> None:
         # Ikke en CoordinatorEntity: tilstanden kommer fra brukeren, ikke fra
         # pollen, så det er ingenting å abonnere på.
-        self.coordinator = coordinator
+        super().__init__(coordinator, noekkel=SWITCH_KEY_AUTOMATIKK, id_format=ENTITY_ID_FORMAT)
         self._attr_is_on = DEFAULT_AUTOMATIKK_AKTIV
         self._hentet_tilbake = False
-        # Samme grunn som i sensor.py: uten dette utleder HA object_id-en fra
-        # det engelske navnet, og bryteren hadde hett
-        # switch.effektvakt_automatic_load_cutting i docs og blueprints.
-        self.entity_id = ENTITY_ID_FORMAT.format(f"{DOMAIN}_{SWITCH_KEY_AUTOMATIKK}")
-        self._attr_unique_id = f"{coordinator.entry.entry_id}_{SWITCH_KEY_AUTOMATIKK}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, coordinator.entry.entry_id)},
-            name="Effektvakt",
-            manufacturer="Effektvakt",
-            model="Kapasitetstrinn-styring",
-        )
 
     async def async_added_to_hass(self) -> None:
         """Hent tilbake tilstanden fra før omstart.

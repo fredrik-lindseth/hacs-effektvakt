@@ -106,6 +106,27 @@ async def test_maalene_foelger_tariffen_som_gjelder_i_dag(hass, maalere, freezer
     assert entry.data[CONF_VALGT_MAAL_KW] == float(nytt)
 
 
+async def test_maal_som_forsvinner_mens_skjemaet_er_aapent_avvises(hass, maalere, freezer, monkeypatch):
+    """Skjemaet ble vist før nyttår og sendt inn etter. 5 kW finnes ikke i den nye tariffen."""
+    _med_nye_grenser(monkeypatch)
+    await hass.config.async_set_time_zone("Europe/Oslo")
+    freezer.move_to(datetime(2026, 12, 31, 23, 59, tzinfo=OSLO))
+    entry = lag_entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    res = await _meny(hass, entry, "maaltrinn")
+    freezer.move_to(datetime(2027, 1, 1, 0, 1, tzinfo=OSLO))
+    res = await hass.config_entries.options.async_configure(res["flow_id"], {CONF_VALGT_MAAL_KW: "5.0"})
+    assert res["type"] is FlowResultType.FORM
+    assert res["errors"] == {CONF_VALGT_MAAL_KW: "maaltrinn_invalid"}
+    assert CONF_VALGT_MAAL_KW not in entry.data
+
+    res = await hass.config_entries.options.async_configure(res["flow_id"], {CONF_VALGT_MAAL_KW: "6.0"})
+    assert res["type"] is FlowResultType.MENU
+    assert entry.data[CONF_VALGT_MAAL_KW] == 6.0
+
+
 @pytest.mark.parametrize(
     ("metode", "noekkel"),
     [("TRE_DØGNMAX_MND", "maaltrinn_ugyldig"), ("MND_MAX", "fastledd_metode_ikke_stoettet")],

@@ -60,8 +60,9 @@ from .laster import LastOppsett, les_laster
 from .lastvern import DATA_LASTVERN, Lastvern
 
 if TYPE_CHECKING:
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
+
+    from . import EffektvaktConfigEntry
 
 DIAGNOSTICS_SCHEMA_VERSION: int = 1
 
@@ -454,7 +455,7 @@ class _Laster:
         return self._aliaser.alias(ref, "entitet")
 
 
-def _config_entry_seksjon(entry: ConfigEntry, aliaser: Aliaser) -> dict[str, Any]:
+def _config_entry_seksjon(entry: EffektvaktConfigEntry, aliaser: Aliaser) -> dict[str, Any]:
     data = dict(getattr(entry, "data", None) or {})
     options = dict(getattr(entry, "options", None) or {})
     tilstand = getattr(entry, "state", None)
@@ -474,7 +475,7 @@ def _config_entry_seksjon(entry: ConfigEntry, aliaser: Aliaser) -> dict[str, Any
     }
 
 
-def _inndata_seksjon(entry: ConfigEntry, aliaser: Aliaser) -> dict[str, Any]:
+def _inndata_seksjon(entry: EffektvaktConfigEntry, aliaser: Aliaser) -> dict[str, Any]:
     data = dict(getattr(entry, "data", None) or {})
     return {
         rolle: {
@@ -573,7 +574,7 @@ def _lastvern_seksjon(vern: Lastvern, laster: _Laster, aliaser: Aliaser) -> dict
     return {"aktive_kutt": aktive, "tidligst_kutt": tidligst}
 
 
-async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: ConfigEntry) -> dict[str, Any]:
+async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: EffektvaktConfigEntry) -> dict[str, Any]:
     """Diagnostikk for et config entry, uten navn, entitets-id-er eller tittel.
 
     Virker også når entryet ikke er lastet. Det er ofte da noen ber om filen.
