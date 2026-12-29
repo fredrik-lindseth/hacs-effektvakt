@@ -14,6 +14,7 @@ import voluptuous as vol
 from homeassistant.exceptions import ServiceValidationError
 
 from .const import DOMAIN, MAX_SAFETY_BUFFER_KW, MIN_SAFETY_BUFFER_KW
+from .tilgang import async_krev_styring
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant, ServiceCall
@@ -42,12 +43,14 @@ def _lastede_koordinatorer(hass: HomeAssistant) -> list[EffektvaktCoordinator]:
 
 
 async def _async_set_safety_buffer(call: ServiceCall) -> None:
+    await async_krev_styring(call)
     for koordinator in _lastede_koordinatorer(call.hass):
         koordinator.safety_buffer_kw = call.data["kw"]
         await koordinator.async_request_refresh()
 
 
 async def _async_reset_topp_3(call: ServiceCall) -> None:
+    await async_krev_styring(call)
     for koordinator in _lastede_koordinatorer(call.hass):
         koordinator.nullstill_topp_3()
         await koordinator.async_request_refresh()

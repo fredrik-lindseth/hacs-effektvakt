@@ -152,11 +152,12 @@ async def test_tjenestene_virker_paa_alle_oppsett():
 
     call = MagicMock(hass=hass)
     call.data = {"kw": 2.5}
+    call.context.user_id = None
     await registered[SERVICE_SET_SAFETY_BUFFER](call)
     assert coord_a.safety_buffer_kw == 2.5
     assert coord_b.safety_buffer_kw == 2.5
 
-    await registered[SERVICE_RESET_TOPP_3](MagicMock(hass=hass))
+    await registered[SERVICE_RESET_TOPP_3](call)
     assert coord_a.daily_max_kw == {}
     assert coord_b.daily_max_kw == {}
     assert coord_a.refresh_count == 2

@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
 import pytest
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.core import Context
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError, Unauthorized
 from homeassistant.setup import async_setup_component
 from homeassistant.util import yaml
 
@@ -355,6 +357,58 @@ async def test_unntak_paa_en_last_stopper_ikke_slipp_for_de_andre(hass, freezer,
     assert hass.states.is_state("switch.ekstra", "on")
     assert "switch.ekstra" not in vern.kutt
     # Lasten som ikke svarte, beholdes til den kan bekreftes.
+    assert LAST in vern.kutt
+
+
+async def test_last_som_henger_stopper_ikke_slipp_for_de_andre(hass, freezer, vern):
+    """HA avbryter ikke selv et kall som aldri svarer, og laasen er felles."""
+    await styr(hass)
+    await styr(hass, entity_id="switch.ekstra")
+
+    async def henger_for_last(call):
+        if call.data["entity_id"] == LAST:
+            await asyncio.Event().wait()
+        hass.states.async_set(call.data["entity_id"], "on")
+
+    hass.services.async_register("switch", "turn_on", henger_for_last)
+    with patch("custom_components.effektvakt.lastvern.KALL_FRIST_SEKUNDER", 0):
+        freezer.tick(timedelta(seconds=600))
+        sjekk = hass.async_create_background_task(vern.async_sjekk(), "sjekk")
+        # Klokken er frosset, saa testen teller runder i stedet for sekunder.
+        for _ in range(100):
+            await asyncio.sleep(0)
+        ferdig = sjekk.done()
+        sjekk.cancel()
+    assert ferdig, "en last som henger, holder laasen"
+    assert hass.states.is_state("switch.ekstra", "on")
+    assert LAST in vern.kutt
+
+
+@pytest.mark.parametrize("kutt", [True, False])
+async def test_bruker_med_lesetilgang_kan_ikke_styre_lasten(hass, vern, hass_read_only_user, kutt):
+    if not kutt:
+        await styr(hass)
+    foer = hass.states.get(LAST).state
+    with pytest.raises(Unauthorized):
+        await hass.services.async_call(
+            "effektvakt",
+            "styr_last",
+            {"entity_id": LAST, "eier": EIER, "kutt": kutt},
+            blocking=True,
+            context=Context(user_id=hass_read_only_user.id),
+        )
+    assert hass.states.get(LAST).state == foer
+    assert (LAST in vern.kutt) is not kutt
+
+
+async def test_bruker_med_styringstilgang_kan_kutte(hass, vern, hass_admin_user):
+    await hass.services.async_call(
+        "effektvakt",
+        "styr_last",
+        {"entity_id": LAST, "eier": EIER, "kutt": True},
+        blocking=True,
+        context=Context(user_id=hass_admin_user.id),
+    )
     assert LAST in vern.kutt
 
 

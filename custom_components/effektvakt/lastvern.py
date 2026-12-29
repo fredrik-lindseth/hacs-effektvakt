@@ -24,6 +24,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
+from .tilgang import async_krev_styring
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -33,6 +34,17 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 DATA_LASTVERN = f"{DOMAIN}_lastvern"
 SERVICE_STYR_LAST = "styr_last"
+
+# Alt Effektvakt kan be en enhet om. `_kall` er det eneste stedet i pakken som
+# kaller en tjeneste, og avviser resten. SECURITY.md lover det samme, og
+# tests/test_sikkerhetspaastander.py holder de to like.
+TILLATTE_KALL: frozenset[tuple[str, str]] = frozenset(
+    {("switch", "turn_off"), ("switch", "turn_on"), ("climate", "set_temperature")}
+)
+
+# HA har ingen tidsgrense paa et kall som venter paa svar. Uten denne ville en
+# integrasjon som henger, holdt laasen og hindret gjeninnkobling av alle laster.
+KALL_FRIST_SEKUNDER = 30
 
 SKJEMA = vol.Schema(
     {
@@ -202,6 +214,14 @@ class Lastvern:
                     kutt.slipp = True
                     await self._slipp(entity_id, kutt)
 
+    async def _kall(self, service: str, data: dict[str, Any]) -> None:
+        """Send ett av de tillatte kallene til en last, med tidsgrense."""
+        domain = data["entity_id"].split(".")[0]
+        if (domain, service) not in TILLATTE_KALL:
+            raise ValueError(f"Effektvakt kaller ikke {domain}.{service}")
+        async with asyncio.timeout(KALL_FRIST_SEKUNDER):
+            await self.hass.services.async_call(domain, service, data, blocking=True)
+
     async def _slipp(self, entity_id: str, kutt: Lastkutt) -> None:
         state = self.hass.states.get(entity_id)
         if state is None or state.state in ("unknown", "unavailable"):
@@ -228,7 +248,7 @@ class Lastvern:
             data = {"entity_id": entity_id, "temperature": kutt.original}
         if not ferdig:
             try:
-                await self.hass.services.async_call(domain, service, data, blocking=True)
+                await self._kall(service, data)
             except Exception:
                 # Hvilken som helst feil, ogsaa tidsavbrudd fra en integrasjon som
                 # ikke pakker dem inn, skal bare utsette denne lasten. Slipper
@@ -253,6 +273,7 @@ class Lastvern:
 
     async def async_styr(self, call: ServiceCall) -> None:
         """Be om kutt eller slipp. Gjentatte kutt forlenger aldri fristen."""
+        await async_krev_styring(call, call.data["entity_id"])
         async with self._laas:
             data = call.data
             entity_id = data["entity_id"]
@@ -313,7 +334,7 @@ class Lastvern:
             if domain == "climate":
                 service_data["temperature"] = kutt_temp
             try:
-                await self.hass.services.async_call(domain, service, service_data, blocking=True)
+                await self._kall(service, service_data)
             except Exception:
                 # Utfallet kan vaere uvisst selv om tjenesten feilet, ogsaa ved
                 # tidsavbrudd. Behold ansvaret og slipp med en gang.
