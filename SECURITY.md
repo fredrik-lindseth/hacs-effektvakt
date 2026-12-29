@@ -68,6 +68,12 @@ Last ned `effektvakt.zip` fra [utgivelsen på GitHub](https://github.com/fredrik
 gh attestation verify effektvakt.zip --repo fredrik-lindseth/hacs-effektvakt
 ```
 
+Kommandoen krever at du er logget inn på GitHub. Ligger `effektvakt.zip.intoto.jsonl` ved utgivelsen, kan du laste den ned også og kontrollere uten innlogging. Filen er den samme attestasjonen.
+
+```bash
+gh attestation verify effektvakt.zip --bundle effektvakt.zip.intoto.jsonl --repo fredrik-lindseth/hacs-effektvakt
+```
+
 Fra klonen kan du bygge ZIP-filen på nytt. Bruk taggen du lastet ned, og oppgi stien til den nedlastede filen. De to summene skal være like. Mangler `shasum` på Linux, bruk `sha256sum`.
 
 ```bash
