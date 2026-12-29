@@ -15,6 +15,12 @@ Velg nettselskapet ditt, eller **Egendefinert** for å skrive inn [egne kapasite
 
 Tyder navnet på en topp- eller snittsensor, må du bekrefte valget. Har du solceller, les [sensorkravene](input-sensorer.md#solceller) først.
 
+## Bytte nettselskap eller sensor
+
+Åpne menyen med tre prikker på Effektvakt-oppsettet og velg **Reconfigure**. Der bytter du nettselskap, effektsensor og energisensor, og retter egne kapasitetstrinn. Månedens dagsmaks, laster og innstillinger følger med.
+
+Er sensoren til en ny strømmåler, begynner timen du står i, fra den nye måleren. Månedsmålet må velges på nytt hvis det nye nettselskapet ikke har samme trinn. Da får du en melding i Reparasjoner.
+
 ## Innstillingene: Configure
 
 Under **Konfigurer** endrer du innstillinger, laster og månedsmål. Alt lagres med en gang.

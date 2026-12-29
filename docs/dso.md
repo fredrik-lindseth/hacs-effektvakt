@@ -6,7 +6,7 @@ Prisene i Effektvakt kommer fra [fri-nettleie](https://github.com/kraftsystemet/
 
 Velg **Egendefinert** når du setter opp Effektvakt, og skriv inn `[øvre kW-grense, kr/mnd]` for hvert trinn, for eksempel `[[2, 155], [5, 250], [null, 415]]`. Øverste trinn må ha `null` som grense, ellers får du en melding i Reparasjoner.
 
-Nettselskapet må bruke snittet av de tre høyeste dagene. Et snitt på nøyaktig en grense regnes som trinnet over. Trinnene kan ikke endres etterpå. Da må oppsettet slettes og legges inn på nytt, og månedens dagsmaks går tapt.
+Nettselskapet må bruke snittet av de tre høyeste dagene. Et snitt på nøyaktig en grense regnes som trinnet over. Trinnene retter du under [**Reconfigure**](oppsett.md#bytte-nettselskap-eller-sensor).
 
 ## Tariffer med senere startdato
 

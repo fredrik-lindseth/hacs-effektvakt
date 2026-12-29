@@ -577,6 +577,15 @@ class Timeregnskap:
         self.daily_max_kw = {}
         self.current_month = month_str
 
+    def glem_maaler(self) -> None:
+        """Glem målerstanden, fordi energisensoren er byttet.
+
+        Standen til den nye måleren har ingenting med den gamle å gjøre, og
+        forskjellen ville blitt lest som forbruk i timen vi står i.
+        """
+        self.siste_maaler_kwh = None
+        self.siste_maaler_ts = None
+
     def nullstill_topp_3(self) -> None:
         """Glem dagsmaksene for inneværende måned.
 

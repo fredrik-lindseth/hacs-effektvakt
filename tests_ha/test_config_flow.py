@@ -262,6 +262,8 @@ async def test_innstillingene_lagres_og_laster_oppsettet_paa_nytt(
     assert oppsett.data[CONF_SAFETY_BUFFER_KW] == 2.0
     assert oppsett.state is ConfigEntryState.LOADED
     assert oppsett.runtime_data.safety_buffer_kw == 2.0
+    # Frontenden sender 10 som 10.0. Et helt antall minutter lagres som et helt tall.
+    assert type(oppsett.data[CONF_RISIKO_HOLDETID_MINUTTER]) is int
 
 
 async def test_ferdig_lukker_dialogen(hass: HomeAssistant, oppsett: MockConfigEntry) -> None:

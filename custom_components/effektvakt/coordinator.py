@@ -230,6 +230,8 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
             return
         data = stored.get("data", {})
         self._regnskap = Timeregnskap.fra_lagring(data, now=dt_util_now())
+        if data.get("energisensor", self.energy_sensor) != self.energy_sensor:
+            self._regnskap.glem_maaler()
         self._hysterese_state = HystereseState.fra_lagring(
             data.get("hysterese_state"), ellers=self._hysterese_state.nivå
         )
@@ -241,6 +243,7 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
             "data": {
                 **self._regnskap.til_lagring(),
                 "hysterese_state": self._hysterese_state.til_lagring(),
+                "energisensor": self.energy_sensor,
             }
         }
 

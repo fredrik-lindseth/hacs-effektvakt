@@ -33,7 +33,33 @@
           "kapasitetstrinn_custom": "Kapasitetstrinn (JSON)"
         },
         "data_description": {
-          "kapasitetstrinn_custom": "Øvre grense i kW og pris i kroner per måned for hvert trinn, lavest først: [[2, 155], [5, 250], [null, 415]]. Det øverste trinnet skrives med null som grense. Uten det vet ikke Effektvakt hva forbruk over det høyeste tallet koster. Skal trinnene endres senere, må oppsettet slettes og legges inn på nytt."
+          "kapasitetstrinn_custom": "Øvre grense i kW og pris i kroner per måned for hvert trinn, lavest først: [[2, 155], [5, 250], [null, 415]]. Det øverste trinnet skrives med null som grense. Uten det vet ikke Effektvakt hva forbruk over det høyeste tallet koster."
+        }
+      },
+      "reconfigure": {
+        "title": "Endre nettselskap og sensorer",
+        "description": "Månedens dagsmaks, laster og innstillinger beholdes. Velger du Egendefinert, retter du trinnene i neste steg.",
+        "data": {
+          "dso": "Nettselskap",
+          "power_sensor": "Effektsensor (øyeblikkelig effekt)",
+          "energy_sensor": "Energisensor (kumulativ, valgfri men anbefalt)",
+          "confirm_peak_sensor": "Jeg bekrefter at sensoren rapporterer øyeblikkelig effekt"
+        },
+        "data_description": {
+          "dso": "De innebygde trinnene gjelder husholdninger. Har fritidsboligen en annen tariff, eller mangler nettselskapet i listen, velg Egendefinert og skriv inn trinnene i siste steg. Nettselskapet må bruke snittet av de tre høyeste døgnmaksene.",
+          "power_sensor": "Effekten akkurat nå i W eller kW, helst fra strømmåleren og oppdatert hvert 2. til 10. sekund. Har du solceller, velg uttaket fra nettet og ikke husets samlede forbruk. Er siste måling eldre enn to minutter, blir rådene ukjente.",
+          "energy_sensor": "En teller i Wh eller kWh som bare stiger, for eksempel importert energi fra strømmåleren. Den retter opp timen etter omstart og andre hull i målingen. Står feltet tomt, regnes timen bare fra effekten, og et hull på mer enn fem minutter gir ukjente råd resten av timen.",
+          "confirm_peak_sensor": "Navnet på sensoren tyder på en topp eller et gjennomsnitt, og slike sensorer gir feil råd. Bekreft bare hvis den viser effekten akkurat nå. Ellers velger du en annen sensor."
+        }
+      },
+      "reconfigure_pricing": {
+        "title": "Egendefinerte kapasitetstrinn",
+        "description": "Skriv inn trinnene fra prislisten til nettselskapet. Effektvakt regner med snittet av de tre høyeste døgnmaksene.",
+        "data": {
+          "kapasitetstrinn_custom": "Kapasitetstrinn (JSON)"
+        },
+        "data_description": {
+          "kapasitetstrinn_custom": "Øvre grense i kW og pris i kroner per måned for hvert trinn, lavest først: [[2, 155], [5, 250], [null, 415]]. Det øverste trinnet skrives med null som grense. Uten det vet ikke Effektvakt hva forbruk over det høyeste tallet koster."
         }
       }
     },
@@ -47,7 +73,8 @@
       "fastledd_metode_ikke_stoettet": "Effektvakt støtter snittet av tre døgnmakser. Dette nettselskapet bruker en annen eller uverifisert metode."
     },
     "abort": {
-      "already_configured": "Allerede konfigurert"
+      "already_configured": "Allerede konfigurert",
+      "reconfigure_successful": "Oppsettet er endret"
     }
   },
   "options": {
@@ -212,19 +239,19 @@
   "issues": {
     "effektsensor_borte": {
       "title": "Effektvakt finner ikke effektsensoren",
-      "description": "Oppsettet bruker {entity_id}, som ikke finnes i Home Assistant lenger. Den er slettet eller har fått en ny entitets-ID. Uten den er alle råd ukjente, og Effektvakt anbefaler ingen kutt.\n\nFinnes sensoren under et nytt navn, åpner du den og endrer entitets-ID-en tilbake til {entity_id}. Da beholder du månedens topper. Skal du bruke en annen sensor, må du slette Effektvakt-oppsettet og legge det inn på nytt, og da begynner registreringen av månedens topper på nytt.\n\nMeldingen forsvinner når sensoren er tilbake."
+      "description": "Oppsettet bruker {entity_id}, som ikke finnes i Home Assistant lenger. Den er slettet eller har fått en ny entitets-ID. Uten den er alle råd ukjente, og Effektvakt anbefaler ingen kutt.\n\nFinnes sensoren under et nytt navn, åpner du den og endrer entitets-ID-en tilbake til {entity_id}. Skal du bruke en annen sensor, åpner du menyen med tre prikker på Effektvakt-oppsettet og velger å endre det (Reconfigure). Månedens topper beholdes i begge tilfeller.\n\nMeldingen forsvinner når sensoren er tilbake."
     },
     "energisensor_borte": {
       "title": "Effektvakt finner ikke energisensoren",
-      "description": "Oppsettet bruker {entity_id}, som ikke finnes i Home Assistant lenger. Den er slettet eller har fått en ny entitets-ID. Effektvakt regner videre fra effektsensoren, men anslagene blir mindre nøyaktige, og hull i målingen blir ikke fylt.\n\nFinnes sensoren under et nytt navn, åpner du den og endrer entitets-ID-en tilbake til {entity_id}. Da beholder du månedens topper. Skal du bruke en annen sensor, må du slette Effektvakt-oppsettet og legge det inn på nytt, og da begynner registreringen av månedens topper på nytt.\n\nMeldingen forsvinner når sensoren er tilbake."
+      "description": "Oppsettet bruker {entity_id}, som ikke finnes i Home Assistant lenger. Den er slettet eller har fått en ny entitets-ID. Effektvakt regner videre fra effektsensoren, men anslagene blir mindre nøyaktige, og hull i målingen blir ikke fylt.\n\nFinnes sensoren under et nytt navn, åpner du den og endrer entitets-ID-en tilbake til {entity_id}. Skal du bruke en annen sensor, åpner du menyen med tre prikker på Effektvakt-oppsettet og velger å endre det (Reconfigure). Månedens topper beholdes i begge tilfeller.\n\nMeldingen forsvinner når sensoren er tilbake."
     },
     "mangler_topptrinn": {
       "title": "Egendefinerte kapasitetstrinn mangler et øverste trinn",
-      "description": "Det høyeste trinnet ditt slutter på {hoyeste_kw} kW. Effektvakt vet ikke hva et forbruk over det koster, og melder god margin uansett hvor høyt det går. Skriv øverste trinn med null som terskel, for eksempel [[2, 155], [5, 250], [null, 415]], så gjelder det uten øvre grense. Trinnene endres ved å fjerne oppsettet og legge det inn på nytt."
+      "description": "Det høyeste trinnet ditt slutter på {hoyeste_kw} kW. Effektvakt vet ikke hva et forbruk over det koster, og melder god margin uansett hvor høyt det går. Skriv øverste trinn med null som terskel, for eksempel [[2, 155], [5, 250], [null, 415]], så gjelder det uten øvre grense. Åpne menyen med tre prikker på oppsettet og velg å endre det (Reconfigure). Månedens topper beholdes."
     },
     "ukjent_dso": {
       "title": "Effektvakt kjenner ikke nettselskapet lenger",
-      "description": "Oppsettet peker på nettselskapet «{dso}», som ikke finnes i kapasitetstrinn-tabellen. Det er enten fjernet eller døpt om siden du satte opp Effektvakt. Uten kapasitetstrinn kan verken risiko eller kostnad regnes, og sensorene står tomme. Fjern oppsettet og legg det inn på nytt med riktig nettselskap."
+      "description": "Oppsettet peker på nettselskapet «{dso}», som ikke finnes i kapasitetstrinn-tabellen. Det er enten fjernet eller døpt om siden du satte opp Effektvakt. Uten kapasitetstrinn kan verken risiko eller kostnad regnes, og sensorene står tomme. Åpne menyen med tre prikker på oppsettet, velg å endre det (Reconfigure) og velg riktig nettselskap. Månedens topper beholdes."
     },
     "fastledd_metode_ikke_stoettet": {
       "title": "Fastledd-metoden støttes ikke",

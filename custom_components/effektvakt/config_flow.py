@@ -105,6 +105,26 @@ def _dso_options() -> list[selector.SelectOptionDict]:
     return options
 
 
+def _dso_velger() -> selector.SelectSelector:
+    return selector.SelectSelector(
+        selector.SelectSelectorConfig(
+            options=_dso_options(),
+            translation_key=CONF_DSO,
+            mode=selector.SelectSelectorMode.DROPDOWN,
+        ),
+    )
+
+
+def _entry_unique_id(effektsensor: str) -> str:
+    """Ett oppsett per effektsensor."""
+    return f"{DOMAIN}_{effektsensor}"
+
+
+def _tittel(dso_id: str) -> str:
+    dso = KAPASITETSTRINN_PER_DSO.get(dso_id)
+    return dso["navn"] if dso else "Effektvakt"
+
+
 def sensor_skjema(forrige: Mapping[str, Any], *, vis_bekreftelse: bool) -> vol.Schema:
     """Sensorsteget, forhåndsutfylt med det brukeren alt har skrevet inn.
 
@@ -354,6 +374,9 @@ def parse_kapasitetstrinn(raa: str) -> list[tuple[float | None, float]]:
 def flettet_data(lagret: Mapping[str, Any], user_input: Mapping[str, Any]) -> dict[str, Any]:
     """Lagret konfigurasjon med svarene fra Configure lagt over."""
     ny = {**lagret, **user_input}
+    if CONF_RISIKO_HOLDETID_MINUTTER in ny:
+        # NumberSelector svarer med desimaltall også der steget er en hel.
+        ny[CONF_RISIKO_HOLDETID_MINUTTER] = int(ny[CONF_RISIKO_HOLDETID_MINUTTER])
     if not ny.get(CONF_BRUK_LASTPROFILER):
         ny.pop(CONF_BRUK_LASTPROFILER, None)
     return ny
@@ -366,13 +389,16 @@ class EffektvaktConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: i
         self._data: dict[str, Any] = {}
         self._peak_advart = False
 
+    @staticmethod
+    def _nettselskapfeil(dso_id: str) -> dict[str, str]:
+        tariff = les_trinn(dso_id=dso_id, custom=None, paa=dt_util.now().date())
+        return {CONF_DSO: "fastledd_metode_ikke_stoettet"} if tariff.metode_ikke_stoettet else {}
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            tariff = les_trinn(dso_id=user_input[CONF_DSO], custom=None, paa=dt_util.now().date())
-            if tariff.metode_ikke_stoettet:
-                errors[CONF_DSO] = "fastledd_metode_ikke_stoettet"
-            else:
+            errors = self._nettselskapfeil(user_input[CONF_DSO])
+            if not errors:
                 self._data.update(user_input)
                 return await self.async_step_sensors()
 
@@ -381,50 +407,47 @@ class EffektvaktConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: i
             errors=errors,
             data_schema=vol.Schema(
                 {
-                    vol.Required(CONF_DSO, default=DEFAULT_DSO): selector.SelectSelector(
-                        selector.SelectSelectorConfig(
-                            options=_dso_options(),
-                            translation_key=CONF_DSO,
-                            mode=selector.SelectSelectorMode.DROPDOWN,
-                        ),
-                    ),
+                    vol.Required(CONF_DSO, default=DEFAULT_DSO): _dso_velger(),
                 }
             ),
         )
+
+    def _sensorfeil(self, svar: Mapping[str, Any], *, kjent_effektsensor: str | None = None) -> dict[str, str]:
+        """Sensorene brukeren valgte, målt mot tilstandsmaskinen.
+
+        `kjent_effektsensor` er den oppsettet alt bruker. Den er godtatt før, og
+        brukeren skal ikke bekrefte den på nytt for å bytte nettselskap.
+        """
+        errors: dict[str, str] = {}
+        power_id = svar[CONF_POWER_SENSOR]
+        power_state = self.hass.states.get(power_id)
+        if power_state is None:
+            errors[CONF_POWER_SENSOR] = "sensor_not_found"
+        elif power_state.attributes.get("unit_of_measurement") not in VALID_POWER_UNITS:
+            errors[CONF_POWER_SENSOR] = "power_unit_invalid"
+        elif (
+            power_id != kjent_effektsensor
+            and looks_like_peak_sensor(power_id, friendly_name=power_state.attributes.get("friendly_name", ""))
+            and not svar.get(CONF_CONFIRM_PEAK_SENSOR, False)
+        ):
+            errors[CONF_POWER_SENSOR] = "peak_sensor_warning"
+            self._peak_advart = True
+
+        if energy_id := svar.get(CONF_ENERGY_SENSOR):
+            energy_state = self.hass.states.get(energy_id)
+            if energy_state is None:
+                errors[CONF_ENERGY_SENSOR] = "sensor_not_found"
+            elif energy_state.attributes.get("unit_of_measurement") not in VALID_ENERGY_UNITS:
+                errors[CONF_ENERGY_SENSOR] = "energy_unit_invalid"
+        return errors
 
     async def async_step_sensors(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            power_id = user_input[CONF_POWER_SENSOR]
-            energy_id = user_input.get(CONF_ENERGY_SENSOR)
-            confirm_peak = user_input.get(CONF_CONFIRM_PEAK_SENSOR, False)
-
-            power_state = self.hass.states.get(power_id)
-            if power_state is None:
-                errors[CONF_POWER_SENSOR] = "sensor_not_found"
-            else:
-                unit = (power_state.attributes or {}).get("unit_of_measurement")
-                if unit not in VALID_POWER_UNITS:
-                    errors[CONF_POWER_SENSOR] = "power_unit_invalid"
-                else:
-                    friendly = (power_state.attributes or {}).get("friendly_name", "")
-                    if looks_like_peak_sensor(power_id, friendly_name=friendly) and not confirm_peak:
-                        errors[CONF_POWER_SENSOR] = "peak_sensor_warning"
-                        self._peak_advart = True
-
-            if energy_id:
-                e_state = self.hass.states.get(energy_id)
-                if e_state is None:
-                    errors[CONF_ENERGY_SENSOR] = "sensor_not_found"
-                else:
-                    e_unit = (e_state.attributes or {}).get("unit_of_measurement")
-                    if e_unit not in VALID_ENERGY_UNITS:
-                        errors[CONF_ENERGY_SENSOR] = "energy_unit_invalid"
-
+            errors = self._sensorfeil(user_input)
             if not errors:
-                unique_id = f"{DOMAIN}_{power_id}"
-                await self.async_set_unique_id(unique_id)
+                await self.async_set_unique_id(_entry_unique_id(user_input[CONF_POWER_SENSOR]))
                 self._abort_if_unique_id_configured()
                 self._data.update(user_input)
                 if self._data[CONF_DSO] == "custom":
@@ -463,11 +486,85 @@ class EffektvaktConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: i
         ikke om her. Ingen kan svare på dem før integrasjonen har kjørt en uke,
         og defaultene gjelder til brukeren endrer dem under Configure.
         """
-        dso = KAPASITETSTRINN_PER_DSO.get(self._data[CONF_DSO])
-        return self.async_create_entry(
-            title=dso["navn"] if dso else "Effektvakt",
-            data=self._data,
+        return self.async_create_entry(title=_tittel(self._data[CONF_DSO]), data=self._data)
+
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """Bytt nettselskap, sensorer eller egne trinn uten å miste måneden.
+
+        Timeregnskapet er lagret på entry_id, så dagsmaksene følger oppsettet.
+        Innstillinger, laster og månedsmål hører til Configure og røres ikke.
+        """
+        entry = self._get_reconfigure_entry()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            errors = self._nettselskapfeil(user_input[CONF_DSO]) | self._sensorfeil(
+                user_input, kjent_effektsensor=entry.data.get(CONF_POWER_SENSOR)
+            )
+            unique_id = _entry_unique_id(user_input[CONF_POWER_SENSOR])
+            if any(e.unique_id == unique_id and e.entry_id != entry.entry_id for e in self._async_current_entries()):
+                errors[CONF_POWER_SENSOR] = "already_configured"
+            if not errors:
+                self._data = dict(user_input)
+                if user_input[CONF_DSO] == "custom":
+                    return await self.async_step_reconfigure_pricing()
+                return self._oppdater_entry()
+
+        forrige = user_input or entry.data
+        dso = forrige.get(CONF_DSO)
+        # Et nettselskap som ikke kan velges lenger, skal ikke bli til et annet i det stille.
+        kjent = any(valg["value"] == dso for valg in _dso_options())
+        return self.async_show_form(
+            step_id="reconfigure",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_DSO, description={"suggested_value": dso if kjent else None}): _dso_velger()}
+            ).extend(sensor_skjema(forrige, vis_bekreftelse=self._peak_advart).schema),
+            errors=errors,
         )
+
+    async def async_step_reconfigure_pricing(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+        """De egne trinnene, forhåndsutfylt med dem som gjelder nå."""
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            try:
+                self._data[CONF_KAPASITETSTRINN_CUSTOM] = parse_kapasitetstrinn(user_input[CONF_KAPASITETSTRINN_CUSTOM])
+                return self._oppdater_entry()
+            except (ValueError, TypeError):
+                errors[CONF_KAPASITETSTRINN_CUSTOM] = "kapasitetstrinn_invalid"
+
+        lagret = self._get_reconfigure_entry().data.get(CONF_KAPASITETSTRINN_CUSTOM)
+        foreslaatt = user_input[CONF_KAPASITETSTRINN_CUSTOM] if user_input else lagret and json.dumps(lagret)
+        return self.async_show_form(
+            step_id="reconfigure_pricing",
+            data_schema=vol.Schema(
+                {vol.Required(CONF_KAPASITETSTRINN_CUSTOM, description={"suggested_value": foreslaatt}): str}
+            ),
+            errors=errors,
+        )
+
+    def _oppdater_entry(self) -> FlowResult:
+        """Skriv svarene over det de erstatter, og last oppsettet på nytt."""
+        entry = self._get_reconfigure_entry()
+        styrt_her = (
+            CONF_DSO,
+            CONF_POWER_SENSOR,
+            CONF_ENERGY_SENSOR,
+            CONF_CONFIRM_PEAK_SENSOR,
+            CONF_KAPASITETSTRINN_CUSTOM,
+        )
+        beholdt = {k: v for k, v in entry.data.items() if k not in styrt_her}
+        # Et navn brukeren har satt selv, skal stå.
+        hadde_standardnavn = entry.title == _tittel(entry.data.get(CONF_DSO, ""))
+        self.hass.config_entries.async_update_entry(
+            entry,
+            data={**beholdt, **self._data},
+            unique_id=_entry_unique_id(self._data[CONF_POWER_SENSOR]),
+            title=_tittel(self._data[CONF_DSO]) if hadde_standardnavn else entry.title,
+        )
+        # Lytteren i __init__ laster på nytt ved endring. Den finnes ikke når
+        # oppsettet ikke er lastet, for eksempel etter en feil ved oppstart.
+        if not entry.update_listeners:
+            self.hass.config_entries.async_schedule_reload(entry.entry_id)
+        return self.async_abort(reason="reconfigure_successful")
 
     @staticmethod
     @callback
