@@ -136,7 +136,7 @@ uv run --group unit python scripts/hent_lastprofil.py --url https://ha.example -
 uv run --group unit python scripts/analyser_lastprofil.py profil.json --start 2026-01-01T00:00:00+01:00 --slutt 2026-01-08T00:00:00+01:00 --terskel-w 100 > rapport.json
 ```
 
-Bare `tid` og `watt` lagres, uten token, navn eller entitets-ID, og W/kW regnes om til W. Behold filen lokalt, for den viser når dere bruker strøm.
+Bare `tid` og `watt` lagres, uten token, navn eller entitets-ID, og W/kW regnes om til W.[^historikk] Behold filen lokalt, for den viser når dere bruker strøm.
 
 `HA_URL` og `HA_TOKEN` kan også settes i miljøet, men tokenet godtas ikke som kommandolinjeargument. Tidsavbruddet er 60 sekunder som standard, og omdirigering avvises. Er historikken tom, kan sensoren være utelatt fra recorder, dataene være slettet eller tilgangen mangle.
 
@@ -144,7 +144,7 @@ Bare `tid` og `watt` lagres, uten token, navn eller entitets-ID, og W/kW regnes 
 
 En måling gjelder fram til den neste, og lasten er aktiv når effekten er strengt over terskelen. Dekningen er andelen av målevinduet med kjent effekt. Den sier ikke om målingene er ferske, men med `--maks-hold-sekunder 600` blir en verdi ukjent etter ti minutter uten rapport.
 
-Restvarigheten bygger bare på hele påperioder som er minst like lange som tiden lasten alt har stått på. Perioder med ukjent effekt eller over kanten av vinduet er ikke med, og det kan gi overvekt av korte sykluser. Tidspunktene må ha tidssone.
+Restvarigheten bygger bare på hele påperioder som er minst like lange som tiden lasten alt har stått på. Perioder med ukjent effekt eller over kanten av vinduet er ikke med, og det kan gi overvekt av korte sykluser. Tidspunktene må ha tidssone.[^varighet]
 
 ## Regenerere ikonet
 
@@ -201,3 +201,7 @@ Den inneholder valgene i oppsettet, lastene med terskel og profil, coordinator-d
 Navn på laster, friendly_name fra andre integrasjoner, meldingsteksten fra siste feil og ukjente felt i `entry.data` og `entry.options` er utelatt. Filen lister dette selv i `utelatt_med_vilje`.
 
 `diagnostics.py` bygger på tillatelseslister for både nøkler og strenger. En streng som ikke er et kjent ord eller en ISO-dato, blir `<tekst utelatt>`. Får coordinatoren, en last eller lastvernet et nytt felt, feller `tests/test_diagnostics.py` til feltet er tatt med eller utelatt med en begrunnelse. Da bumper du `DIAGNOSTICS_SCHEMA_VERSION` og legger det nye fingeravtrykket i testen. `tests_ha/test_diagnostics.py` laster ned filen gjennom HA med personnavn og målepunkt-ID i navnene, og feller hvis noe av det står igjen.
+
+[^historikk]: Verktøyet leser `/api/history/period` og tar med tilstanden sensoren hadde da tidsrommet begynte.
+
+[^varighet]: Varighet regnes i faktisk tid, også når klokken stilles.

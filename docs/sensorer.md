@@ -28,7 +28,7 @@ Hvor mye timesnittet tåler å stige: `time_tak_kw − projisert_time_snitt`. Er
 
 Marginen er også ukjent på øverste kapasitetstrinn, der det ikke finnes noe dyrere trinn. Da er `beregning_gyldig` sann.
 
-[Strømkalkulator](https://github.com/fredrik-lindseth/Stromkalkulator) har en sensor med samme navn, «Margin til neste trinn» (`margin_neste_trinn`), men den er trinngrensen minus topp-3-snittet. Den sier hvor langt måneden er fra neste trinn, ikke hva denne timen tåler, så de to tallene er sjelden like.
+[Strømkalkulator](https://github.com/fredrik-lindseth/Stromkalkulator) har en sensor med samme navn, «Margin til neste trinn» (`margin_neste_trinn`), men den er trinngrensen minus topp-3-snittet. Den sier hvor langt måneden er fra neste trinn, ikke hva denne timen tåler, så de to tallene er sjelden like.[^margin]
 
 ## `sensor.effektvakt_topp_3_snitt_denne_maned`
 
@@ -81,7 +81,7 @@ Effekten du kan kutte nå, i kW: summen av målte laster som ligger strengt over
 
 ## `sensor.effektvakt_kostnad_neste_trinn`
 
-Hvor mye timen er i ferd med å legge til nettleien for måneden. Ligger timen an til å flytte deg fra trinnet til 325 kr til trinnet til 550 kr, viser sensoren 225. Bekrefter timen bare trinnet huset uansett lander på, er tallet 0. Enheten er `kr/mnd`, ikke en timepris.
+Hvor mye timen er i ferd med å legge til nettleien for måneden. Ligger timen an til å flytte deg fra trinnet til 325 kr til trinnet til 550 kr, viser sensoren 225.[^bkk] Bekrefter timen bare trinnet huset uansett lander på, er tallet 0. Enheten er `kr/mnd`, ikke en timepris.[^kr]
 
 Tallet er forskjellen mellom trinnet måneden ligger an til og trinnet vakten forsvarer. Det siste er månedsmålet ditt, ellers det billigste trinnet måneden kan ende på, med forrige måneds topp-3 som gulv. Se [regnestykket](beregninger.md#kostnad-for-neste-trinn).
 
@@ -144,7 +144,7 @@ Alle sensorene har `valgt_maal_kw` (terskel eller `null`), `maal_status` (`ikke_
 
 ## Lastprofiler og estimert kuttenergi
 
-`sensor.effektvakt_estimert_kuttenergi_resten_av_timen` anslår hvor mye energi et kutt kan ta ut av timen, innenfor tillatt kuttvarighet. Ikke bruk den som målt forbruk eller spart energi i Energy-dashbordet.
+`sensor.effektvakt_estimert_kuttenergi_resten_av_timen` anslår hvor mye energi et kutt kan ta ut av timen, innenfor tillatt kuttvarighet. Ikke bruk den som målt forbruk eller spart energi i Energy-dashbordet.[^anslag]
 
 Hver profilert last får `lastprofil` i `kutt_kilder`:
 
@@ -164,3 +164,11 @@ Hver profilert last får `lastprofil` i `kutt_kilder`:
 | `maks_kutt_minutter` | Lastens konfigurerte grense for estimatet |
 
 [Lastprofiler](lastprofiler.md) forklarer metoden og hvordan anslagene kan brukes i kuttvurderingen.
+
+[^margin]: Etter høye topper på andre dager kan marginen her være negativ mens Strømkalkulator viser god avstand til neste trinn.
+
+[^bkk]: BKKs priser fra 1. januar 2027, med mva. [BKKs prisliste](https://www.bkk.no/alt-om-nettleie/nettleiepriser/priser-privatkunder), kontrollert 29. desember 2026.
+
+[^kr]: Prisen gjelder hele måneden og fordeles ikke på dagene. Sensoren har ingen `device_class`, fordi `monetary` krever en valutakode som enhet.
+
+[^anslag]: Tallet er et anslag og ikke en teller, og sensoren har derfor verken `device_class` eller `state_class`.

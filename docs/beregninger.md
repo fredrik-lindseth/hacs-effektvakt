@@ -39,13 +39,15 @@ Energi som alt er registrert, beholdes.
 
 Målerens `last_changed` er tidspunktet for avlesningen. Forrige time beholdes som `VentendeTime` og kan rettes opp og ned til måleren har passert timeskiftet. Målerenergien fordeles mellom timene etter målt snitteffekt og varighet, eller bare varighet når effekten mangler.
 
+En rettet time sammenlignes med dagsmaksen slik den var før timen ble lagt inn.[^retting]
+
 Rekker avlesningen lenger tilbake enn de to timene som kan rettes, tas bare den delen som kan plasseres, med. Eldre forbruk legges ikke på timen du står i. Er den ventende timen månedens siste, rettes den i måneden den hører til, og forrige måneds topp-3 regnes på nytt.
 
 ### Målehull i timen
 
 Tid uten lesbar effekt er et hull i timen: oppsett midt i en time, en omstart på mer enn fem minutter, eller en effektsensor som er ukjent eller utdatert. En energiavlesning fyller hullene siden forrige avlesning.
 
-Mangler mer enn fem minutter av timen, ville projeksjonen blitt for lav. Rådene er da ukjente med `maalegrunnlag_problem: maalehull_i_timen` til måleren har fylt hullet eller timen er over.
+Mangler mer enn fem minutter[^fem] av timen, ville projeksjonen blitt for lav. Rådene er da ukjente med `maalegrunnlag_problem: maalehull_i_timen` til måleren har fylt hullet eller timen er over.
 
 `umaalte_minutter` er summen av hullene. `kwh_maalt_fra_minutt` er minuttet sammenhengende dekning begynner. Begge finnes i coordinator-data og diagnostikk.
 
@@ -55,7 +57,7 @@ Med `TRE_DØGNMAX_MND` lagres én dagsmaks per dato: dagens høyeste fullførte 
 
 ### Snitt på nøyaktig en terskel
 
-De fleste nettselskap legger et snitt på nøyaktig 5,000 kW i trinnet over. Noen skriver trinnene «til og med» og holder det i trinnet under. `terskel_inkludert` i [tariffdataene](satsvedlikehold.md#formatet) sier hva som gjelder. Egendefinerte trinn regnes som det vanlige, altså trinnet over.
+De fleste nettselskap legger et snitt på nøyaktig 5,000 kW i trinnet over. Noen skriver trinnene «til og med» og holder det i trinnet under. `terskel_inkludert` i [tariffdataene](satsvedlikehold.md#formatet) sier hva som gjelder.[^grensetreff] Egendefinerte trinn regnes som det vanlige, altså trinnet over.
 
 ## Terskelmodellen
 
@@ -78,7 +80,7 @@ T = laveste trinn fra skrankens trinn og oppover der
     snittet av de inntil tre roligste hele dagene denne måneden gjør det
 ```
 
-Landet forrige måned på 7 kW, forsvarer vakten 5 til 10 kW fra dag 1. Holdt gårsdagen seg på 4 kW, er 2 til 5 kW realistisk igjen. Dagen i dag teller ikke som rolig, for den er ikke ferdig. Den første måneden etter oppsett finnes ikke noe gulv, og T er skrankens trinn.
+Landet forrige måned på 7 kW, forsvarer vakten 5 til 10 kW fra dag 1. Holdt gårsdagen seg på 4 kW, er 2 til 5 kW realistisk igjen. Dagen i dag teller ikke som rolig, for den er ikke ferdig.[^gulv] Den første måneden etter oppsett finnes ikke noe gulv, og T er skrankens trinn.
 
 ### Dagstaket: x*
 
@@ -89,11 +91,11 @@ Med `a` og `b` som de to høyeste dagsmaksene fra andre dager:
 dagstak_kw = min(T, (3T − a) / 2, 3T − (a + b))
 ```
 
-Taket er den høyeste dagsmaksen både i dag og hver dag etter kan ha uten at snittet passerer `T`. Høyere topper på andre dager gir mindre rom i dag. Med `T = 5`, `a = 6,0` og `b = 5,8` blir dagstaket 3,2 kW.
+Taket er den høyeste dagsmaksen både i dag og hver dag etter kan ha uten at snittet passerer `T`.[^ledd] Høyere topper på andre dager gir mindre rom i dag. Med `T = 5`, `a = 6,0` og `b = 5,8` blir dagstaket 3,2 kW.
 
 Midtleddet hindrer at én dag bruker opp plassen til resten av måneden. Med `T = 5` og én dag på 9 kW ville `3T − (a + b)` gitt 5,0 kW i dag og bare 1,0 kW hver dag etter. `(15 − 9) / 2 = 3,0` kan holdes hver dag ut måneden.
 
-Koster et snitt på nøyaktig `T` trinnet over, trekkes ett målesteg på 0,001 kW fra taket. Dagstaket i det første eksempelet er da 3,199 kW.
+Koster et snitt på nøyaktig `T` trinnet over, trekkes ett målesteg på 0,001 kW fra taket.[^maalesteg] Dagstaket i det første eksempelet er da 3,199 kW.
 
 ### Timetaket: det marginen måles mot
 
@@ -119,7 +121,7 @@ På øverste trinn er terskel og margin `null`, risikoen `god_margin` og anbefal
 
 ## Kostnad for neste trinn
 
-Dagens verdi erstattes med det høyeste av registrert dagsmaks og projeksjonen. Snittet av de tre høyeste er `topp_3_projisert_kw`. Forventet trinn er det høyeste av trinnet dette snittet havner i og trinnet vakten forsvarer, `T` over.
+Dagens verdi erstattes med det høyeste av registrert dagsmaks og projeksjonen. Snittet av de tre høyeste er `topp_3_projisert_kw`. Forventet trinn er det høyeste av trinnet dette snittet havner i og trinnet vakten forsvarer, `T` over.[^dag1]
 
 ```text
 kostnad_neste_trinn_kr = pris(neste trinn) − pris(forventet trinn)
@@ -175,9 +177,9 @@ Med konstanten 1,5 kW er fradraget 1,5 kW ved timestart, 0,75 halvveis og 0 ved 
 
 ### Avveiningen
 
-Sene kutt gir lite: 2 kW fra minutt 10 senker timegjennomsnittet med 1,67 kW, fra minutt 50 bare med 0,33 kW. `mulig_besparelse_kr` er det timen koster uten kutt, og `unngaaelig_besparelse_kr` er det kuttet fortsatt kan unngå. Er den siste 0, kommer det ingen standardanbefaling.
+Sene kutt gir lite: 2 kW fra minutt 10 senker timegjennomsnittet med 1,67 kW, fra minutt 50 bare med 0,33 kW.[^senekutt] `mulig_besparelse_kr` er det timen koster uten kutt, og `unngaaelig_besparelse_kr` er det kuttet fortsatt kan unngå. Er den siste 0, kommer det ingen standardanbefaling.
 
-Laster under 1,5 kW ville sjelden kommet gjennom fradraget. Fra minutt 10 holder det derfor at målt snitt hittil gir dyrere tariff, og at kuttet fortsatt kan senke den. Med 5,2 kW forbruk og 0,3 kW kutt fra minutt 10 ender timen på 4,95 kWh.
+Laster under 1,5 kW ville sjelden kommet gjennom fradraget. Fra minutt 10 holder det derfor at målt snitt hittil gir dyrere tariff, og at kuttet fortsatt kan senke den. Med 5,2 kW forbruk og 0,3 kW kutt fra minutt 10 ender timen på 4,95 kWh.[^smaalast]
 
 ## Risikoklassifisering
 
@@ -213,3 +215,21 @@ Bare gyldige målinger teller. [Lastprofiler](lastprofiler.md) gir et eget energ
 ## DST-håndtering
 
 De to timene som heter 02 ved høstskiftet, holdes adskilt med UTC-offset, og varighet regnes i faktisk tid. Dagsmaks og månedsskifte følger lokal kalender.
+
+[^retting]: Ellers ville timen konkurrert med seg selv, og en retting nedover ville blitt stående som dagens topp.
+
+[^fem]: Effektintegrasjonen bygger bro over like lange hull.
+
+[^grensetreff]: [fri-nettleie](https://github.com/kraftsystemet/fri-nettleie) oppgir det for hver tariff.
+
+[^gulv]: Fra tre hele dager er snittet av de tre roligste aldri høyere enn skranken. Da faller gulvet bort, så det virker bare de første dagene.
+
+[^ledd]: De tre leddene gjelder når henholdsvis ingen, én og to av de andre dagene ender blant de tre høyeste: `3x / 3`, `(a + 2x) / 3` og `(a + b + x) / 3`.
+
+[^maalesteg]: Uten fradraget ville den som legger på nøyaktig det `kan_legge_paa_kw` sier, havnet i det dyrere trinnet.
+
+[^dag1]: Eksempel: 7 kW på dag 1 gir `topp_3_projisert_kw` på 2,33. Endte forrige måned på 7 kW, ligger måneden likevel an til trinnet 5 til 10 kW.
+
+[^senekutt]: `2 × 50/60 = 1,67` og `2 × 10/60 = 0,33`.
+
+[^smaalast]: `5,2 − 0,3 × 50/60 = 4,95`. Det forutsetter at lasten ellers ville stått på timen ut.

@@ -22,7 +22,7 @@ Det avhenger av tanken, temperaturen og hvor mye dere tapper. Kuttet slippes ved
 
 ## Hvor mye sparer jeg egentlig på dette?
 
-Hos BKK er ett trinn ned, fra 5–10 til 2–5 kW, verdt 225 kr per måned fra 1. januar 2027. Du sparer bare i måneder der det fakturerte trinnet faktisk blir lavere, så et høyt årsforbruk betyr ikke at det er mye å hente. Norgespris endrer ikke beløpet. [Årsregnestykket](sparepotensial.md#hva-kan-det-bli-på-et-år).
+Hos BKK er ett trinn ned, fra 5–10 til 2–5 kW, verdt 225 kr per måned fra 1. januar 2027.[^trinn] Du sparer bare i måneder der det fakturerte trinnet faktisk blir lavere, så et høyt årsforbruk betyr ikke at det er mye å hente. Norgespris endrer ikke beløpet. [Årsregnestykket](sparepotensial.md#hva-kan-det-bli-på-et-år).
 
 ## Hvor mye effekt får jeg faktisk kuttet ved å slå av VVB?
 
@@ -32,11 +32,11 @@ Det effektsensoren viser mens elementet varmer. [Lastprofilen](lastprofiler.md) 
 
 En halvtime på 7,4 kW legger 3,7 kWh på timen. Flytt ladingen til timer med plass, og bruk laderens egen styring. Effektvakt planlegger ikke lading.
 
-Flytter du 3 000 kWh fra BKKs dagtariff til natt og helg, sparer du omtrent 900 kr/år i energiledd med avgifter og mva. Se [tidsflytting](scenario-nattvask.md).
+Flytter du 3 000 kWh fra BKKs dagtariff til natt og helg, sparer du omtrent 900 kr/år i energiledd med avgifter og mva.[^flytting] Se [tidsflytting](scenario-nattvask.md).
 
 ## Påvirker solceller dette?
 
-Ja. Bruker du 6 kW mens solcellene gir 2 kW, henter du 4 kW fra nettet. Det hjelper bare når produksjonen kommer i topptimene, ikke mot vintertopper etter solnedgang. Effektsensoren må måle [nettuttaket](input-sensorer.md#solceller).
+Ja. Bruker du 6 kW mens solcellene gir 2 kW, henter du 4 kW fra nettet. Det hjelper bare når produksjonen kommer i topptimene, ikke mot vintertopper etter solnedgang.[^sol] Effektsensoren må måle [nettuttaket](input-sensorer.md#solceller).
 
 ## Hvilke laster bør jeg kutte, i prioritert rekkefølge?
 
@@ -45,3 +45,9 @@ Det som gir minst ulempe og er på når toppene kommer. Kutt aldri [noe som må 
 ## Hvordan finne ut hva ditt eget hus drar
 
 Mål det, for typeskiltet viser bare nominell effekt. Du kan også [analysere historikken](lastprofiler.md#kjør-analysen-selv).
+
+[^trinn]: 550 − 325 kr, med mva. [BKKs prisliste](https://www.bkk.no/alt-om-nettleie/nettleiepriser/priser-privatkunder), kontrollert 29. desember 2026. Med prisene for 2026 var forskjellen 415 − 250 = 165 kr.
+
+[^flytting]: `3 000 × (0,60 − 0,30) = 900 kr`, fra samme prisliste. Med 2026-satsene, 46,13 og 23,29 øre/kWh, ble det omtrent 685 kr.
+
+[^sol]: Strøm du produserer og bruker selv, betaler du [ikke nettleie for](https://www.nve.no/reguleringsmyndigheten/kunde/stroemnettet/prosumenter-og-plusskunder/). Til gjengjeld mister du det du kunne fått for å selge den.

@@ -47,13 +47,13 @@ Har nettselskapet publisert en tariff som fri-nettleie ikke har ennå, føres de
 
 `trinn` er øvre kW-grense og kr/mnd slik husholdningen betaler det, altså med mva der kunden betaler mva. Øverste grense er `null`. Utelat `terskel_inkludert` når prislisten ikke sier hvor et snitt på nøyaktig grensen hører hjemme. Uten `fastledd_metode` regnes tariffen som topp-3; bruk `UKJENT` når metoden ikke er bekreftet.
 
-Prisene skal komme fra nettselskapets egen prisliste, aldri fra et anslag. Tinfos publiserer ikke prisene selv, så der er kilden NVEs oversikt over innrapporterte tariffer. Den har feil for andre nettselskap, så den brukes bare når prislisten mangler og tallene er kontrollert.
+Prisene skal komme fra nettselskapets egen prisliste, aldri fra et anslag. Tinfos publiserer ikke prisene selv, så der er kilden NVEs oversikt over innrapporterte tariffer.[^nve] Den har feil for andre nettselskap, så den brukes bare når prislisten mangler og tallene er kontrollert.
 
 Når fri-nettleie får en tariff fra samme dato, brukes den, og generatoren sier at `manuell_tariff` kan fjernes. Generatoren stopper hvis de to er uenige om metode, grenser, grensetreff eller mer enn 50 øre på et trinn, eller hvis fri-nettleie bare har en tariff med senere dato. Femti øre er rom for at prislister ofte er rundet til hele kroner.
 
 ## Øvre grense i kilden
 
-Prislister som ikke sier hva høyt forbruk koster, får `kjent_fastledd_maks_kw` i `scripts/dso_kilder.json`. Med `kjent_fastledd_maks_kw_til` gjelder grensen bare tariffer som starter før datoen.
+Prislister som ikke sier hva høyt forbruk koster, får `kjent_fastledd_maks_kw` i `scripts/dso_kilder.json`. Med `kjent_fastledd_maks_kw_til` gjelder grensen bare tariffer som starter før datoen.[^etna]
 
 ## Hva CI sjekker
 
@@ -63,3 +63,7 @@ just dso-sjekk _fri-nettleie
 ```
 
 CI kontrollerer tabellen mot den pinnede kilden. Testene krever stabile nøkler, stigende terskler, priser som ikke synker, og et åpent topptrinn, også for kommende tariffer.
+
+[^nve]: [Tinfos i NVEs oversikt](https://nettleietariffer.dataplattform.nve.no/v1/NettleiePerOmradePrTimeHusholdningFritidEffekttariffer?ValgtDato=2027-01-01&Tariffgruppe=Husholdning&FylkeNr=40&OrganisasjonsNr=916763476), kontrollert 29. desember 2026. Den oppgir kr/mnd både uten mva (`fastleddEks`) og med (`fastleddInk`).
+
+[^etna]: Etna Nett er eksempelet. Prislisten fra 1. januar 2027 viser videre til trinnene over 25 kW, så grensen på 25 kW gjelder bare tariffene før det.
