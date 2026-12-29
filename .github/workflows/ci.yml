@@ -37,7 +37,7 @@ env:
 jobs:
   test-unit:
     name: Unit (stubbet HA)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -96,7 +96,7 @@ jobs:
   # «bare den ene», og det er gratis å få vite hvilket.
   test-ha:
     name: Ekte Home Assistant (${{ matrix.target }})
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
@@ -154,7 +154,7 @@ jobs:
   coverage:
     name: Coverage (samlet, minst 95 %)
     needs: [test-unit, test-ha]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       # Kildene trengs for rapporten over manglende linjer.
       - name: Checkout
@@ -184,7 +184,7 @@ jobs:
 
   check:
     name: Kvalitet (ruff, mypy, vulture)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout effektvakt
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -297,7 +297,7 @@ jobs:
   # hengende validator ikke skal holde en kjøring i timevis.
   hacs:
     name: HACS-validering
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -309,7 +309,7 @@ jobs:
 
   hassfest:
     name: Hassfest
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -325,7 +325,7 @@ jobs:
     name: Releaseport
     if: always()
     needs: [test-unit, test-ha, coverage, check, hacs, hassfest]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Krev grønt fra alle jobbene
