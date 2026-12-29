@@ -22,7 +22,7 @@ Vil du ha hele dashbordet fra README, limer du [dashboard-eksempel.yaml](dashboa
 | Ytre bånd | Kapasitetstrinn og månedspris. Forventet trinn er tykt, neste trinn rødt. |
 | `---` | Ingen gyldig måling. Viserne parkeres på null; meldingen under forklarer hvorfor. |
 
-Trekanten nullstilles ved månedsskiftet og huskes per entitet og nettleser. De andre merkene på skiven er dekor fra originalinstrumentene og sier ingenting om nøyaktigheten til Effektvakt.
+Trekanten nullstilles ved månedsskiftet og huskes per entitet og nettleser.[^trekant] De andre merkene på skiven er dekor fra originalinstrumentene og sier ingenting om nøyaktigheten til Effektvakt.
 
 ## Kortvalg
 
@@ -57,3 +57,5 @@ Sett `v` til installert versjon fra `manifest.json`, og oppdater ved oppgraderin
 | Trekanten står for høyt | Den husker det høyeste snittet til månedsskiftet. Vil du nullstille den før, slett den fra nettleserens `localStorage`. |
 
 Utvikling og prøvebenk står i [utviklerguiden](development.md#prøve-lovelace-kortet).
+
+[^trekant]: I en ny nettleser starter den på verdien fra sensoren.

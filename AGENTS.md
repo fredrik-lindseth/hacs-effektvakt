@@ -377,7 +377,7 @@ Detaljer og kontrollkommandoer: [docs/release-notes.md](docs/release-notes.md).
 
 ## Dokumentasjon
 
-Hold veiledninger korte: oppsett og bruk først, tabeller for oppslag, formler der de trengs. Fjern gjentakelser og utviklingshistorie; legg nødvendige utviklerdetaljer i `docs/development.md`.
+Hold veiledninger korte: oppsett og bruk først, tabeller for oppslag, formler der de trengs. Fjern gjentakelser og utviklingshistorie; legg nødvendige utviklerdetaljer i `docs/development.md`. Kilder, målinger, utregninger og begrunnelser slettes ikke når en tekst kortes, men flyttes til fotnoter ved påstanden; i README brukes lenke i stedet, for Home Assistant viser ennå ikke fotnoter.
 
 README vedlikeholdes på norsk og engelsk. Oppsett, sensortekster og kort i Home Assistant skal også støtte begge språk. Detaljveiledninger, scenarioer og rapporter i `docs/` skrives bare på norsk; engelsk README lenker til disse. Ikke opprett parallelle engelske dokumenter.
 

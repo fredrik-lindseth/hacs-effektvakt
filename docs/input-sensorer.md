@@ -11,7 +11,7 @@
 
 Velg øyeblikkseffekt i `W` eller `kW`, helst rapportert hvert 2.–10. sekund. Den kan komme fra Tibber Pulse, Pow-U, ESPHome eller HAN/MQTT.
 
-Rådene blir ukjente når sensoren er `unknown` eller `unavailable`, viser et ugyldig tall eller mer enn 100 kW, eller ikke har rapportert på 120 sekunder. En verdi som står stille, er fortsatt fersk så lenge sensoren rapporterer. Står rådene som ukjente, sier [feilsøkingen](feilsoking.md#alle-rådene-er-ukjente) hva du gjør.
+Rådene blir ukjente når sensoren er `unknown` eller `unavailable`, viser et ugyldig tall eller mer enn 100 kW, eller ikke har rapportert på 120 sekunder. En verdi som står stille, er fortsatt fersk så lenge sensoren rapporterer.[^fersk] Står rådene som ukjente, sier [feilsøkingen](feilsoking.md#alle-rådene-er-ukjente) hva du gjør.
 
 ### Unngå peak-sensorer
 
@@ -42,3 +42,5 @@ Slettes effekt- eller energisensoren, eller får den en ny entitets-ID, kommer d
 Effektsensoren skal vise uttak fra nettet etter egenproduksjon, ikke husets bruttoforbruk. Er produksjonen allerede med i nettmålingen, skal den ikke trekkes fra igjen.
 
 Bruk en egen teller for importert energi. En nettoteller som synker ved eksport, passer ikke som `total_increasing`. Hva solceller betyr for kapasitetstrinnet, står i [FAQ](faq.md#påvirker-solceller-dette).
+
+[^fersk]: Alderen regnes fra `last_reported`, eller fra `last_updated` når den første mangler.
