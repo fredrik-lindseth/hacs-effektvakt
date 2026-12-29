@@ -136,8 +136,16 @@ KORTFORBUD = {
 }
 
 
+def sporede_filer(rot: Path) -> list[Path]:
+    """Filene git kjenner. ZIP-en bygges av dem, og .DS_Store og lignende hører ikke til."""
+    ut = subprocess.run(["git", "ls-files", "-z"], cwd=rot, capture_output=True, check=True, text=True).stdout
+    return sorted(rot / navn for navn in ut.split("\0") if navn and (rot / navn).is_file())
+
+
 def _kilder() -> dict[str, str]:
-    return {str(fil.relative_to(PAKKEN)): fil.read_text("utf-8") for fil in sorted(PAKKEN.rglob("*.py"))}
+    return {
+        str(fil.relative_to(PAKKEN)): fil.read_text("utf-8") for fil in sporede_filer(PAKKEN) if fil.suffix == ".py"
+    }
 
 
 def ulovlige_importer(kilde: str) -> list[str]:
@@ -222,29 +230,52 @@ def tjenestebruk(kilde: str) -> list[str]:
     return funn
 
 
-def registrerte_handlinger(kilde: str) -> set[str]:
-    return {
-        ast.unparse(node.args[1])
-        for node in ast.walk(ast.parse(kilde))
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and node.func.attr == "async_register"
-        and _siste_ledd(node.func.value) == "services"
-    }
+def registrerte_handlinger(kilde: str) -> dict[str, str]:
+    """Hver registrert handling og navnet på funksjonen som tar den imot.
+
+    En funksjon uten navn, for eksempel en lambda, står som hele uttrykket og
+    blir dermed ikke funnet av handlinger_uten_tilgangskrav.
+    """
+    funn = {}
+    for node in ast.walk(ast.parse(kilde)):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "async_register"
+            and _siste_ledd(node.func.value) == "services"
+        ):
+            argumenter = dict(enumerate(node.args)) | {k.arg: k.value for k in node.keywords}
+            mottaker = argumenter.get(2, argumenter.get("service_func"))
+            navn = argumenter.get(1, argumenter.get("service"))
+            funn[ast.unparse(navn) if navn else "?"] = (
+                (_siste_ledd(mottaker) or ast.unparse(mottaker)) if mottaker else "?"
+            )
+    return funn
 
 
 def handlinger_uten_tilgangskrav(kilde: str) -> list[str]:
-    """Funksjoner som tar imot et ServiceCall uten å kreve tilgang som første setning."""
-    funn = []
+    """Mottakerne av registrerte handlinger som ikke krever tilgang som første setning.
+
+    Går ut fra registreringen og ikke fra typen på argumentet, så en mottaker
+    uten annotasjon, eller en som ligger i en annen fil, også vises.
+    """
+    funksjoner: dict[str, list[ast.FunctionDef | ast.AsyncFunctionDef]] = {}
     for node in ast.walk(ast.parse(kilde)):
-        if not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) or node.name == "async_krev_styring":
-            continue
-        if not any(a.annotation and ast.unparse(a.annotation) == "ServiceCall" for a in node.args.args):
-            continue
-        kropp = node.body[1:] if ast.get_docstring(node) else node.body
-        if not ast.unparse(kropp[0]).startswith("await async_krev_styring(call"):
-            funn.append(node.name)
-    return funn
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+            funksjoner.setdefault(node.name, []).append(node)
+    return [
+        navn
+        for navn in registrerte_handlinger(kilde).values()
+        if navn not in funksjoner or not all(_krever_tilgang(f) for f in funksjoner[navn])
+    ]
+
+
+def _krever_tilgang(funksjon: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
+    argumenter = [a.arg for a in funksjon.args.args if a.arg != "self"]
+    kropp = funksjon.body[1:] if ast.get_docstring(funksjon) else funksjon.body
+    if not argumenter or not kropp:
+        return False
+    return re.match(rf"await async_krev_styring\({argumenter[0]}[,)]", ast.unparse(kropp[0])) is not None
 
 
 def kortbrudd(kilde: str) -> list[str]:
@@ -256,11 +287,7 @@ def kortbrudd(kilde: str) -> list[str]:
 
 
 def ukjente_filer(rot: Path) -> list[str]:
-    return [
-        str(fil.relative_to(rot))
-        for fil in sorted(rot.rglob("*"))
-        if fil.is_file() and "__pycache__" not in fil.parts and fil.suffix not in FILTYPER
-    ]
+    return [str(fil.relative_to(rot)) for fil in sporede_filer(rot) if fil.suffix not in FILTYPER]
 
 
 def sokeblokker(tekst: str) -> list[list[str]]:
@@ -360,7 +387,7 @@ def test_kortet_holder_seg_i_home_assistant() -> None:
 
 def test_www_har_bare_kortet() -> None:
     """Mappen kan hentes uten innlogging."""
-    assert {fil.name for fil in KORTET.parent.iterdir()} == {"README.md", KORTET.name}
+    assert {fil.name for fil in sporede_filer(KORTET.parent)} == {"README.md", KORTET.name}
 
 
 def test_pakken_har_bare_kjente_filtyper() -> None:
@@ -446,9 +473,25 @@ def test_ny_ha_komponent_vises(kilde: str) -> None:
     assert ha_komponenter(kilde) == {"lock"}
 
 
-def test_handling_uten_tilgangskrav_vises() -> None:
-    kilde = "async def f(call: ServiceCall) -> None:\n    slett()\n    await async_krev_styring(call)"
-    assert handlinger_uten_tilgangskrav(kilde) == ["f"]
+@pytest.mark.parametrize(
+    ("funksjon", "mottaker"),
+    [
+        ("async def f(call: ServiceCall):\n    slett()\n    await async_krev_styring(call)", "f"),
+        ("async def f(call):\n    slett()", "f"),
+        ("async def f(kall):\n    await async_krev_styring(call)", "f"),
+        ("class A:\n    async def f(self, call):\n        slett()", "a.f"),
+        ("from .annet import f", "f"),
+        ("", "lambda call: slett()"),
+    ],
+)
+def test_handling_uten_tilgangskrav_vises(funksjon: str, mottaker: str) -> None:
+    assert handlinger_uten_tilgangskrav(f"{funksjon}\nhass.services.async_register(D, S, {mottaker})")
+    assert handlinger_uten_tilgangskrav(f"{funksjon}\nhass.services.async_register(D, S, service_func={mottaker})")
+
+
+def test_handling_med_tilgangskrav_godtas() -> None:
+    kilde = 'async def f(kall):\n    """Tekst."""\n    await async_krev_styring(kall)\nhass.services.async_register(D, S, f)'
+    assert not handlinger_uten_tilgangskrav(kilde)
 
 
 @pytest.mark.parametrize(
@@ -477,6 +520,9 @@ def test_kortvakten_stopper_brudd(kilde: str) -> None:
 def test_ukjent_filtype_vises(tmp_path: Path) -> None:
     (tmp_path / "a.py").touch()
     (tmp_path / "b.so").touch()
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "add", "a.py", "b.so"], cwd=tmp_path, check=True)
+    (tmp_path / ".DS_Store").touch()
     assert ukjente_filer(tmp_path) == ["b.so"]
 
 
