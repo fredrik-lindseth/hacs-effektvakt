@@ -684,3 +684,38 @@ async def test_kutt_slippes_selv_om_termostaten_er_satt_til_kjoeling_imens(hass,
     await styr(hass, False, entity_id=ROM)
     assert hass.states.get(ROM).attributes["temperature"] == 21
     assert ROM not in vern.kutt
+
+
+async def test_de_andre_lastene_kobles_inn_mens_en_enhet_henger(hass, freezer, vern, monkeypatch):
+    """Uten fristen holder kallet som henger laasen, og `switch.ekstra` blir staaende av.
+
+    Testen venter ikke paa at alt er ferdig, for det blir det aldri mens enheten
+    henger. Den lar loekken gaa et begrenset antall runder og ser saa etter.
+    `raising=False` gjoer at den ogsaa kjoerer mot kode uten konstanten, og er
+    roed der paa selve paastanden.
+    """
+    monkeypatch.setattr(lastvern, "KALL_FRIST_S", -1, raising=False)
+    svar = asyncio.Event()
+
+    async def bryter(call: ServiceCall):
+        if call.data["entity_id"] == LAST:
+            await svar.wait()
+        hass.states.async_set(call.data["entity_id"], "on")
+
+    await styr(hass)
+    await styr(hass, entity_id="switch.ekstra")
+    hass.services.async_register("switch", "turn_on", bryter)
+    freezer.tick(timedelta(seconds=600))
+    async_fire_time_changed(hass)
+    try:
+        for _ in range(200):
+            await asyncio.sleep(0)
+        assert hass.states.is_state("switch.ekstra", "on")
+        assert "switch.ekstra" not in vern.kutt
+        assert LAST in vern.kutt
+    finally:
+        svar.set()
+        await asyncio.sleep(0)
+        await hass.async_block_till_done()
+    assert hass.states.is_state(LAST, "on")
+    assert LAST not in vern.kutt
