@@ -174,7 +174,7 @@ Det var dette som fant timeregnskapet i `coordinator.py`: tretten attributter
 og åtte metoder som ingen andre metoder i klassen rørte.
 
 Motsatt: en fil som bare vokser med flere rader i samme tabell skal stå.
-`faceplate.py` er 1154 linjer fordi STILER har to skiver og resten er rene
+`faceplate.py` er lang fordi STILER har to skiver og resten er rene
 tegnefunksjoner uten delt tilstand. En tredje skive er en ny oppføring, ikke
 en ny gren, og filen kan doble seg uten å bli vanskeligere. Det samme gjelder
 `dso.py`, som er generert og aldri redigeres for hånd.
