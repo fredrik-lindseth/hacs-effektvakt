@@ -165,8 +165,8 @@ const tilstander = {
   // Tilstanden er kostnad_denne_timen_kr, altså kronene den inneværende timen
   // er i ferd med å låse inn. Den er null nesten alltid. Hoppet opp til neste
   // trinn står fast hele måneden og ligger i kostnad_neste_trinn_kr.
-  // Attributtet kapasitetstrinn er utelatt: kortet leser det ikke, og en kopi
-  // av trinn-tabellen her ville stått i veien for --dso.
+  // Attributtet kapasitetstrinn er utelatt: kortet bruker det bare til å se at
+  // tariffen er byttet, og en kopi av trinn-tabellen ville stått i veien for --dso.
   "sensor.effektvakt_kostnad_neste_trinn": {
     state: "0",
     last_updated: "2026-09-21T19:45:00+00:00",
