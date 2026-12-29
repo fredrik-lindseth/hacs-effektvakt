@@ -12,6 +12,7 @@ just zizmor                # sikkerhetssjekk av workflowene
 just test                  # kreves før commit: unit + check
 just test-ha minimum       # ekte HA på lovet minimum
 just test-ha current       # ekte HA på aktuell versjon
+just test-ha-versjon 2027.1.0b0   # ekte HA på en valgt versjon, også beta
 just coverage              # samlet dekning, minst 95 %
 just fmt                   # skriver formatteringsendringer
 ```
@@ -28,6 +29,8 @@ just fmt                   # skriver formatteringsendringer
 Miljøene er atskilt fordi `tests/conftest.py` stubber HA-modulene og ville kollidert med ekte HA. Kvalitetsverktøyene er pinnet til samme versjoner som hookene.
 
 `ha-current` bruker `pytest-homeassistant`, Home Assistants egen testpakke. Den finnes ikke for minimumsversjonen, så `ha-minimum` bruker `pytest-homeassistant-custom-component`. Importer hjelpere som `MockConfigEntry` fra `tests_ha/testpakke.py`, så virker testen på begge.
+
+`just test-ha-versjon` henter en versjon fra PyPI til et midlertidig miljø, uten å endre `pyproject.toml` eller `uv.lock`. Kjør den når en beta kommer, så feilene er rettet før versjonen er ute. Den virker fra 2026.12.4. Når den stabile versjonen er grønn, heves `ha-current` i `pyproject.toml`, og `uv lock` oppdaterer låsefilen.
 
 ## Pre-commit hooks
 
