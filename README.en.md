@@ -16,9 +16,7 @@ Effektvakt projects your average consumption for the current hour and warns when
 
 ## What could you save?
 
-At BKK, moving down one tier from 5–10 to 2–5 kW saves **NOK 165 per month** at 2026 prices. Two to four such months mean NOK 330–660/year, about 2–4% of combined electricity and grid costs for an example home using 16,000 kWh/year. Five months mean NOK 825.
-
-You only save when the average actually lands in a lower tier. In an example from BKK, a 1 kW lower top-three average would have saved NOK 330 across December 2025 and February 2026, while 600 W would not have been enough. EV charging, water heating and space heating are loads you may be able to shift. [Calculation and assumptions](docs/sparepotensial.md).
+At BKK, moving down one capacity tier from 5–10 to 2–5 kW is worth **NOK 225 per month** from 1 January 2027. Two to four such months mean NOK 450–900/year, about 2–4% of electricity and grid costs for an example home using 16,000 kWh/year. You only save when the average actually lands in a lower tier. [Calculation](docs/sparepotensial.md).
 
 <p align="center">
   <img src="docs/bilder/skive-gossen.png" alt="Effektvakt dashboard card: an analogue demand monitor with a kW scale, monthly capacity prices and three indicators" width="420">
@@ -26,15 +24,19 @@ You only save when the average actually lands in a lower tier. In an example fro
 
 ## How it works
 
-Sensors show the projected hourly average, margin, risk, monthly top-three average and available reductions. You can settle for notifications, or let blueprints switch loads off for you. The load guard switches them back on, also after a restart.
+Grid companies base the capacity charge on the month's three highest hours from different days. Effektvakt shows where the current hour is heading and how much it can take. Use notifications only, or let a blueprint switch loads off. The load guard switches them back on, also after a restart.
 
-Effektvakt supports tariffs that use the three highest hours from different days. If readings are missing or too old, the advice becomes unknown. The integration does not schedule by spot price, and [Strømkalkulator](https://github.com/fredrik-lindseth/Stromkalkulator) calculates grid charges, taxes and support schemes.
+Effektvakt does not schedule by spot price. [Strømkalkulator](https://github.com/fredrik-lindseth/Stromkalkulator) calculates grid charges, taxes and support.
 
-Setup, sensors and the card support Norwegian and English. Detailed guides are in Norwegian.
+## What you need
+
+- Home Assistant 2025.1.0 or newer.
+- A sensor for the power your home draws from the grid right now, for example from the AMS/HAN meter.
+- A grid company that uses the average of the three highest hours. 69 of the 71 in the list do.
+
+An energy meter improves the advice. [Sensor requirements](docs/input-sensorer.md).
 
 ## Installation
-
-Requires Home Assistant 2025.1.0 or newer.
 
 <!-- ha-marketplace:exclude-start -->
 ### From the Marketplace
@@ -76,25 +78,12 @@ Register [loads](docs/laster.md) under Configure, and import [blueprints](docs/b
 
 ## Documentation
 
-| Document | Contents |
-| --- | --- |
-| [Setup](docs/oppsett.md) | Configuration step by step |
-| [Input sensors](docs/input-sensorer.md) | Sensor requirements and solar panels |
-| [Loads](docs/laster.md) | Controllable loads and thresholds |
-| [Blueprints](docs/blueprints.md) | Import, inputs and examples |
-| [Dashboard card](docs/dashboard-kort.md) | Lovelace card |
-| [Sensors](docs/sensorer.md) | All sensors and attributes |
-| [Actions](docs/handlinger.md) | Actions for your own automations |
-| [Load profiles](docs/lastprofiler.md) | Estimates of what a reduction gives |
-| [Savings potential](docs/sparepotensial.md) | Monthly target, annual calculation and simulation |
-| [Laundry during cheaper grid periods](docs/scenario-nattvask.md) | What shifting saves |
-| [Norgespris or spot prices](docs/scenario-norgespris.md) | Price schemes and a higher Norgespris |
-| [FAQ](docs/faq.md) | Water heater, EV and solar panels |
-| [Troubleshooting](docs/feilsoking.md) | Unknown advice and other problems |
-| [Limitations](docs/begrensninger.md) | Known limitations |
-| [Removal](docs/fjerning.md) | The order to follow when removing it |
+- Usage: [sensors](docs/sensorer.md), [load profiles](docs/lastprofiler.md), [actions](docs/handlinger.md) and [grid companies](docs/dso.md)
+- Savings: [laundry in cheaper periods](docs/scenario-nattvask.md) and [Norgespris or spot prices](docs/scenario-norgespris.md)
+- Help: [FAQ](docs/faq.md), [troubleshooting](docs/feilsoking.md) and [limitations](docs/begrensninger.md)
+- Development: [development guide](docs/development.md), [formulas](docs/beregninger.md) and [physical panel concept](docs/fysisk-panel.md)
 
-For developers and the curious: [development guide](docs/development.md) with tests and CI, [formulas](docs/beregninger.md), [tariff data](docs/dso.md), [physical panel concept](docs/fysisk-panel.md) and [example measurement report](docs/research/lastprofil-rapport.md).
+Setup, sensors and the card support Norwegian and English. The guides are in Norwegian.
 
 ## License
 
