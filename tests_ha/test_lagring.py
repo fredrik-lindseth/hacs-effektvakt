@@ -11,6 +11,7 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.effektvakt.coordinator import LAGRING_UTSETTELSE_S
 
+from .conftest import POWER_SENSOR
 from .testpakke import async_fire_time_changed
 
 if TYPE_CHECKING:
@@ -20,8 +21,11 @@ if TYPE_CHECKING:
 
 
 async def _tikk(hass: HomeAssistant, freezer, coordinator, *, antall: int, sekunder: int = 15) -> None:
+    """Tikk med en effektsensor som melder seg, ellers regnes avlesningen som gammel."""
     for _ in range(antall):
         freezer.tick(timedelta(seconds=sekunder))
+        effekt = hass.states.get(POWER_SENSOR)
+        hass.states.async_set(POWER_SENSOR, effekt.state, effekt.attributes, force_update=True)
         async_fire_time_changed(hass)
         await coordinator.async_refresh()
         await hass.async_block_till_done()
@@ -68,7 +72,7 @@ async def test_utlasting_skriver_det_som_venter(hass, freezer, oppsett: MockConf
     freezer.move_to(dt_util.now().replace(minute=5, second=0, microsecond=0) + timedelta(hours=1))
     coordinator = oppsett.runtime_data
     await coordinator.async_refresh()
-    await _tikk(hass, freezer, coordinator, antall=2)
+    await _tikk(hass, freezer, coordinator, antall=9)  # forbi første samlede skriving, og ett tikk til
     noekkel = f"effektvakt_{oppsett.entry_id}"
     sist = coordinator._regnskap.siste_effekt_ts.isoformat()
     assert hass_storage[noekkel]["data"]["data"]["siste_effekt_ts"] != sist, "tikket skal vente"
