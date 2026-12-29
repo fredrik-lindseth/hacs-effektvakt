@@ -42,6 +42,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - «Sett sikkerhetsmargin» godtar bare tall fra 0,1 til 5 kW. Negative tall og «nan» ble før tatt i bruk og ga feil risikonivå.
 - «Sett sikkerhetsmargin» og «Nullstill topp-3-buffer» forsvinner ikke lenger når oppsettet er lastet ut, men svarer at ingen oppsett er lastet. Feilmeldingene fra lastkutt følger språket i Home Assistant.
 - Timeregnskapet skrives til disk når noe er låst inn og ellers hvert andre minutt, ikke ved hver oppdatering. Det sparer minnekort.
+- Settes Effektvakt opp midt i en måned, hentes dagsmaksene for dagene før fra Home Assistants statistikk. Før startet måneden på null, og topp-3 og kostnad ble for lave.
 - Nettselskap, sensorer og egne kapasitetstrinn kan endres under **Reconfigure** på oppsettet, uten at månedens dagsmaks går tapt. Før måtte oppsettet slettes.
 - Kortet merker riktig kapasitetstrinn også når to trinn har samme pris.
 - Lange nettselskapsnavn på instrumentskiven krympes eller deles over to linjer, så de ikke lenger går ut i kanten eller inn under viseren.

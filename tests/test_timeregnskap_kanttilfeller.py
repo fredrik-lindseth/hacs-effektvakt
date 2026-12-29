@@ -199,7 +199,7 @@ def test_nullstilt_topp_3_kommer_ikke_tilbake_med_neste_maaleravlesning():
     for minutt in range(1, 61):
         _tick(regnskap, start + timedelta(minutes=minutt), kw=3.0, stand=None)
 
-    regnskap.nullstill_topp_3()
+    regnskap.nullstill_topp_3(now=start + timedelta(minutes=60))
     assert regnskap.daily_max_kw == {}
     _tick(regnskap, start + timedelta(minutes=61), kw=3.0, stand=103.05)
     assert regnskap.daily_max_kw[start.date()] == pytest.approx(3.0, abs=0.06)
