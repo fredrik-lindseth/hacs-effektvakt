@@ -1,6 +1,6 @@
 # Fjerne Effektvakt
 
-Er en last kuttet når du fjerner Effektvakt, må den komme på igjen først. Lastvernet virker til Home Assistant stopper, også etter at oppsettet er slettet, men ikke etter en omstart uten integrasjonen. Følg derfor rekkefølgen:
+**Alle kuttede laster må være på igjen før du starter Home Assistant på nytt uten Effektvakt.** Lastvernet virker til Home Assistant stopper, også etter at oppsettet er slettet, men ikke etterpå. Følg derfor rekkefølgen:
 
 1. Slå av automasjonene du har laget fra [blueprintene](blueprints.md). Da kommer det ingen nye kutt.
 2. Vent til lastene er på igjen, senest ved neste hele time. Er en bryter eller termostat utilgjengelig, venter lastvernet til den svarer.
@@ -18,4 +18,4 @@ Har du alt startet på nytt mens en last var kuttet, må du slå den på selv. F
 - Ta Effektvakt-kortet ut av dashbordene.
 - Fjern linjen med `/effektvakt-static/effektvakt-card.js` hvis du har Lovelace-ressurser i `configuration.yaml`. Ellers forsvinner ressursen når det siste oppsettet slettes.
 
-Dagsmaksene og meldingene i Reparasjoner slettes sammen med oppsettet, så et nytt oppsett starter uten dagsmaksene fra det gamle. Lastvernets egen fil i `/config/.storage` blir liggende, fordi den trengs hvis en last er kuttet. Den brukes ikke uten integrasjonen.
+Dagsmaksene og meldingene i Reparasjoner slettes sammen med oppsettet. Lastvernets egen fil i `/config/.storage` blir liggende, fordi den trengs hvis en last er kuttet. Den brukes ikke uten integrasjonen.

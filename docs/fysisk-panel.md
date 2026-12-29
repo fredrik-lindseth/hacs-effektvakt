@@ -1,10 +1,8 @@
 # Fysisk panel
 
-Skisse til et analogt panel som viser projisert timegjennomsnitt fra HA. [ESPHome-oppsettet](../esphome/effektvakt-panel.yaml) er validert med ESPHome 2026.5.1, men maskinvaren er ikke bygget eller prøvd. Motstandsverdiene må kontrolleres mot instrumentet.
+**Dette er en skisse. Panelet er ikke bygget eller prøvd.** Det skal vise projisert timegjennomsnitt fra Home Assistant over wifi på et analogt DC-instrument. [ESPHome-oppsettet](../esphome/effektvakt-panel.yaml) er validert med ESPHome 2026.5.1, men motstandsverdiene må kontrolleres mot instrumentet ditt.
 
-## Hva originalen målte
-
-Originalen målte strøm i én fase. Dette panelet bruker HA-sensoren over wifi og driver et DC-instrument. Alt er lavspenning; ingen tilkobling til strømnettet eller strømtransformator.
+Alt er lavspenning. **Panelet skal aldri kobles til strømnettet eller en strømtransformator.**
 
 ## Deleliste
 
@@ -19,7 +17,7 @@ Originalen målte strøm i én fase. Dette panelet bruker HA-sensoren over wifi 
 
 ### Krav til instrumentet
 
-Kontroller fullutslagsstrøm, spolemotstand, skivestørrelse, akselplassering og utslagsvinkel før bygging. Skiven er 100 × 100 mm, med navet 50 mm fra venstre og 90 mm fra toppen. Standard sveip er 100°; endre `VINKEL_SVEIP` i `faceplate.py` hvis instrumentet har et annet sveip.
+Sjekk fullutslagsstrøm, spolemotstand, størrelse, akselplassering og utslagsvinkel før du bygger. Skiven er 100 × 100 mm, med navet 50 mm fra venstre og 90 mm fra toppen. Standard sveip er 100°; har instrumentet et annet, endrer du `VINKEL_SVEIP` i `faceplate.py`.
 
 ## Kobling
 
@@ -27,7 +25,7 @@ Kontroller fullutslagsstrøm, spolemotstand, skivestørrelse, akselplassering og
 GPIO25 ──[ 2,2 kΩ ]──[ trim 2 kΩ ]──(+) instrument (−)── GND
 ```
 
-Ved omtrent 3,3 V og 1 mA trengs omtrent 3,3 kΩ totalt, inkludert spolen. Andre fullutslagsstrømmer krever andre motstandsverdier. Koble aldri instrumentet direkte til pinnen. ESP32-S2 bruker GPIO17/GPIO18; endre `dac_pin` tilsvarende.
+**Koble aldri instrumentet direkte til pinnen.** Ved 3,3 V og 1 mA trengs omtrent 3,3 kΩ totalt, inkludert spolen. Med en annen fullutslagsstrøm må verdiene regnes på nytt. ESP32-S2 bruker GPIO17/GPIO18; endre `dac_pin` tilsvarende.
 
 ### Oppløsning og oppdatering
 
@@ -42,7 +40,7 @@ esphome config esphome/effektvakt-panel.yaml
 esphome run esphome/effektvakt-panel.yaml
 ```
 
-Legg enheten til som ESPHome-enhet i HA. Den har kalibreringsmodus, kalibreringsnivå og selvtest. Sett `maks_kw` lik trykt skalatopp. Ved mistet HA-forbindelse eller utilgjengelig sensor parkeres viseren på null innen 30 sekunder.
+Legg den til som ESPHome-enhet i HA, og sett `maks_kw` lik trykt skalatopp. Mister panelet forbindelsen med HA, eller er sensoren utilgjengelig, går viseren til null innen 30 sekunder.
 
 ## Kalibrering
 
@@ -54,7 +52,7 @@ Legg enheten til som ESPHome-enhet i HA. Den har kalibreringsmodus, kalibrerings
 
 ### Kryss mot en kjent verdi
 
-Konstant avvik tyder på nullpunkt; avvik som vokser med utslaget tyder på fullskala. Feil midtverdi kan skyldes skiveplassering eller aksel. Hvis fullutslag ikke nås, kontroller seriemotstanden; ved for stort utslag kan `dac_maks` reduseres etter trim.
+Likt avvik overalt tyder på nullpunktet, avvik som vokser med utslaget på fullskala. Er bare midten feil, sjekk skiveplassering og aksel. Kommer viseren ikke til fullt utslag, kontroller seriemotstanden. Går den for langt etter trimming, reduser `dac_maks`.
 
 ## Skiven
 
@@ -64,20 +62,20 @@ python3 scripts/export_faceplate.py --dso bkk --out geha-bkk.svg
 python3 scripts/export_faceplate.py --dso bkk --png
 ```
 
-Bruk standardvarianten `print`. Oppgitt `--maks-kw` rundes opp til lesbar skalatopp; bruk den ferdige verdien også i ESPHome.
+`--maks-kw` rundes opp til en lesbar skalatopp. Bruk den avrundede verdien også i ESPHome.
 
 ### Fra SVG til plate
 
-Sett fysisk størrelse ved import/utskrift: viewBox `0 0 1000 1000` tilsvarer 100 × 100 mm. Konverter tekst til baner før trykk eller gravering. Bruk matt overflate, stiv plate og akselhull på riktig sted. [Eksportdetaljer](development.md#eksportere-geha-meter-skiven).
+Skiven skal være 100 × 100 mm ved utskrift, tilsvarende viewBox `0 0 1000 1000`. Gjør tekst om til baner før trykk eller gravering, og bruk en stiv plate med matt overflate. [Eksportdetaljer](development.md#eksportere-geha-meter-skiven).
 
 ## Den svarte viseren
 
-Den fysiske svarte viseren er en manuell grensemarkør, ikke en måleviser. Fest pekepinnen med friksjon over akselen og sett den til ønsket trinngrense. Les rett forfra for å unngå parallakse. Dashboard-kortets svarte viser viser derimot momentan effekt.
+På panelet er den svarte viseren en grensemarkør du stiller for hånd. Fest pekepinnen med friksjon over akselen og sett den på trinngrensen du vil holde. På dashbordkortet viser den svarte viseren derimot effekten akkurat nå.
 
 ## Valgfri variant med to instrumenter
 
-Et annet instrument kan vise momentan effekt via GPIO26 (GPIO18 på S2), med egen motstand og trim. Aktiver begge kommenterte blokker under `output:` og `sensor:` i ESPHome-filen. Sett egen effektsensor; fjern divisjonen på 1 000 hvis sensoren allerede viser kW. Begge instrumenter bruker samme `maks_kw`.
+Et ekstra instrument kan vise effekten akkurat nå via GPIO26 (GPIO18 på S2), med egen motstand og trim. Aktiver de kommenterte blokkene under `output:` og `sensor:` i ESPHome-filen, og velg effektsensoren din. Viser den allerede kW, fjerner du divisjonen på 1 000. Begge instrumentene bruker samme `maks_kw`.
 
 ## Montering
 
-Kontroller wifi-dekning, plass til USB-kabel og mekanisk klaring. Hold strømforsyningen utenfor kassen. Panelet skal ikke kobles til strømnettet eller en strømtransformator.
+Kontroller wifi-dekning, plass til USB-kabel og at viseren går fritt. Hold strømforsyningen utenfor kassen.

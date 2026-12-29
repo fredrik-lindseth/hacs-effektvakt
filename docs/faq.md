@@ -2,50 +2,46 @@
 
 ## Er det trygt å skru varmtvannstanken av og på automatisk?
 
-Bruk koblingsutstyr og tidsgrenser som passer berederen. [Lastvernet](blueprints.md#gjeninnkoblingsvern) håndhever gjeninnkobling og minste påtid, men måler ikke vanntemperatur eller varmtvannsbehov.
+Bare med koblingsutstyr som tåler effekten og tidsgrenser som passer berederen. [Lastvernet](blueprints.md#gjeninnkoblingsvern) sørger for gjeninnkobling og minste påtid, men måler ikke vanntemperaturen. Stopper Home Assistant under et kutt, står berederen av til Home Assistant er oppe igjen.
 
 ## Får jeg legionella av dette?
 
-Effektvakt gir ingen hygienegaranti. Behold produsentens temperaturinnstillinger og hygienefunksjoner; ikke senk dem på grunnlag av et lastkutt.
+Effektvakt gir ingen hygienegaranti. Behold produsentens temperaturinnstillinger og hygienefunksjoner, og ikke senk dem på grunn av kuttene.
 
 ## Sliter elementet av at det slås av og på?
 
-Følg apparatets koblingsgrenser. Minste påtid og hysterese begrenser rask kobling; integrasjonen kjenner ikke komponentenes levetid.
+Minste påtid og hysterese begrenser rask av og på, men følg koblingsgrensene til apparatet.
 
 ## Sløser jeg strøm på å varme opp igjen?
 
-Utsatt varme må vanligvis tas igjen og kan lage en ny topp. Lavere kapasitetstrinn kan spare kroner uten å spare kWh. Se [simuleringen](sparepotensial.md#regneeksempel-og-simulert-styring).
+Varmen må som regel tas igjen, og det kan lage en ny topp. Et lavere kapasitetstrinn kan derfor spare kroner uten å spare kWh. Se [simuleringen](sparepotensial.md#regneeksempel-og-simulert-styring).
 
 ## Hvor lenge kan tanken stå av før jeg merker det?
 
-Velg grensen etter tank, temperatur og tapping. Timeskiftet er en styringsfrist, ikke et løfte om nok varmtvann.
+Det avhenger av tanken, temperaturen og hvor mye dere tapper. Kuttet slippes ved neste hele time, men et nytt kan komme etter minste påtid. Sett en kortere grense i blueprinten hvis dere merker det.
 
 ## Hvor mye sparer jeg egentlig på dette?
 
-BKKs trinnskifte fra 5–10 til 2–5 kW sparer 165 kr/måned: to, fire eller fem slike måneder gir 330, 660 eller 825 kr/år. Bare faktisk lavere fakturert trinn sparer kapasitetsledd. [Årsregnestykke](sparepotensial.md#hva-kan-det-bli-på-et-år).
-
-Trinngrense, samtidighet, kulde, elbil, oppvarming og komfort avgjør muligheten. Høyt årsforbruk alene betyr ikke stor kapasitetssparing. Norgespris endrer ikke gevinsten ved et bestemt trinnskifte.
+Hos BKK er ett trinn ned, fra 5–10 til 2–5 kW, verdt 225 kr per måned fra 1. januar 2027. Du sparer bare i måneder der det fakturerte trinnet faktisk blir lavere, så et høyt årsforbruk betyr ikke at det er mye å hente. Norgespris endrer ikke beløpet. [Årsregnestykket](sparepotensial.md#hva-kan-det-bli-på-et-år).
 
 ## Hvor mye effekt får jeg faktisk kuttet ved å slå av VVB?
 
-Effektsensoren viser bidraget når elementet varmer. [Lastprofilen](lastprofiler.md) anslår hvor lenge det ellers ville fortsatt.
+Det effektsensoren viser mens elementet varmer. [Lastprofilen](lastprofiler.md) anslår hvor lenge det ellers ville fortsatt.
 
 ## Hva med elbil-lader?
 
-7,4 kW i en halvtime bidrar med 3,7 kWh til timen. Flytt lading til timer med plass, og behold nok ladetid. Bruk laderens støttede styring; Effektvakt har ingen egen ladeplanlegger.
+En halvtime på 7,4 kW legger 3,7 kWh på timen. Flytt ladingen til timer med plass, og bruk laderens egen styring. Effektvakt planlegger ikke lading.
 
-3 000 kWh flyttet helt fra BKKs dagtariff til natt/helg gir omtrent 685 kr/år i energiledd med 2026-satser. Allerede flyttet lading gir ingen ny gevinst; kapasitet vurderes separat. [Tidsflytting](scenario-nattvask.md).
+Flytter du 3 000 kWh fra BKKs dagtariff til natt og helg, sparer du omtrent 900 kr/år i energiledd med avgifter og mva. Se [tidsflytting](scenario-nattvask.md).
 
 ## Påvirker solceller dette?
 
-Ja: 6 kW forbruk minus 2 kW samtidig produksjon gir 4 kW nettuttak. Kapasitetstrinnet reduseres bare når produksjonen hjelper i de avgjørende topptimene; sommersol hjelper ikke mot vintertopper etter solnedgang.
-
-Mål [nettuttak](input-sensorer.md#solceller), uten å trekke produksjonen fra to ganger. Forbruk i soltimer må sammenlignes med eksportinntekten du gir avkall på. [NVE om egenforbruk](https://www.nve.no/reguleringsmyndigheten/kunde/stroemnettet/prosumenter-og-plusskunder/).
+Ja. Bruker du 6 kW mens solcellene gir 2 kW, henter du 4 kW fra nettet. Det hjelper bare når produksjonen kommer i topptimene, ikke mot vintertopper etter solnedgang. Effektsensoren må måle [nettuttaket](input-sensorer.md#solceller).
 
 ## Hvilke laster bør jeg kutte, i prioritert rekkefølge?
 
-Velg aktive laster som dekker behovet med minst ulempe og innen temperatur/frister. Ikke avbryt apparatprogrammer uten støtte for det.
+Det som gir minst ulempe og er på når toppene kommer. Kutt aldri [noe som må stå på](laster.md), og ikke avbryt apparatprogrammer som ikke tåler det.
 
 ## Hvordan finne ut hva ditt eget hus drar
 
-Typeskilt viser nominell effekt, wattmåling faktisk drift. Termostatmodus er ikke målt aktivitet. [Analyser egen historikk](lastprofiler.md#eksporter-historikken-fra-home-assistant).
+Mål det, for typeskiltet viser bare nominell effekt. Du kan også [analysere historikken](lastprofiler.md#kjør-analysen-selv).

@@ -2,7 +2,7 @@
 
 ## Misjon og avgrensning
 
-Effektvakt hjelper brukeren å holde nettuttaket innenfor et valgt kapasitetstrinn og unngå unødvendig høyt kapasitetsledd. Oppgaven er å regne ut hva timen tåler, gi pålitelige råd og håndtere egne lastkutt med trygg gjeninnkobling. Kapasitetsvakten fungerer uten elbil, lader, solceller, batteri eller kuttbare laster.
+Effektvakt hjelper brukeren å holde nettuttaket innenfor et kapasitetstrinn: regn ut hva timen tåler, gi pålitelige råd, og kutt laster med trygg gjeninnkobling. Den skal fungere uten elbil, solceller, batteri eller kuttbare laster.
 
 | Effektvakt eier | Andre systemer eier |
 | --- | --- |
@@ -11,11 +11,15 @@ Effektvakt hjelper brukeren å holde nettuttaket innenfor et valgt kapasitetstri
 | Målt tilgjengelig kutt og tydelig merkede lastanslag for kapasitetsråd. | Soloverskuddsstyring, batteridisponering og V2H. |
 | Hysterese, watchdog og vedvarende ansvar for egne lastkutt. | Beredskapsreserve, øydrift, nettfrakobling og elektriske vern. |
 
-Andre styringer kan bruke kapasitetsrådene gjennom dokumenterte HA-entiteter. De bestemmer når og hvordan lasten kjøres ut fra egne behov. Rådene beskriver tariffens timegjennomsnitt og effektendring resten av timen; de erstatter ikke momentan strøm- eller fasebegrensning. Bruk eksisterende attributter før et nytt grensesnitt innføres. [Sensorer og attributter](sensorer.md) beskriver enheter og betydning.
+En ny funksjon må gi bedre kapasitetsberegning, bedre råd eller bedre håndtering av egne lastkutt. Har den et eget mål, som å fylle et bilbatteri før avreise, hører den til i en annen styring som bruker rådene fra Effektvakt. Leverandørprotokoller og en generell energiplanlegger er utenfor.
 
-Styring krever gyldig grunnlag; `unknown` og `null` betyr ukjent. To styringer skal ikke samtidig eie samme aktuator. Bruk av kapasitetsrådene må bevare lastvernets eierskap, frister, minste påtid og gjeninnkobling. Solproduksjon som allerede inngår i nettmålingen trekkes ikke fra igjen. Flyttet forbruk er ikke i seg selv spart energi eller dokumentert kostnadsbesparelse.
+Andre styringer leser rådene gjennom [de dokumenterte entitetene](sensorer.md). Se om et eksisterende attributt dekker behovet før du lager et nytt grensesnitt. Tre ting må holde:
 
-En ny funksjon må bidra direkte til bedre kapasitetsberegning, råd eller håndtering av egne lastkutt. Funksjoner med egne mål, som å fylle et bilbatteri før avreise eller holde en beredskapsreserve, hører til en separat styring som kan bruke Effektvakts råd. Leverandørprotokoller og en generell energiplanlegger inngår ikke i Effektvakt.
+- `unknown` og `null` betyr ukjent, og da skal ingen styre etter rådet.
+- To styringer eier aldri samme aktuator, og lastvernets eierskap, frister, minste påtid og gjeninnkobling skal bevares.
+- Rådene gjelder timegjennomsnittet. De erstatter ikke en strøm- eller fasegrense.
+
+Solproduksjon som alt er med i nettmålingen, trekkes ikke fra igjen. Flyttet forbruk er ikke spart energi.
 
 ## Repo-struktur
 
@@ -62,7 +66,7 @@ just fmt                   # skriver formatteringsendringer
 | `ha-minimum` | `.venv-ha-minimum` | 3.13 | 2025.1.0 |
 | `ha-current` | `.venv-ha-current` | 3.14.2 eller nyere | 2026.12.4 |
 
-Miljøene er atskilt fordi `tests/conftest.py` stubber HA-moduler. Ekte HA i unit-miljøet ville kollidert med stubbene. Kvalitetsverktøy er pinnet til hook-versjonene.
+Miljøene er atskilt fordi `tests/conftest.py` stubber HA-modulene og ville kollidert med ekte HA. Kvalitetsverktøyene er pinnet til samme versjoner som hookene.
 
 `ha-current` bruker `pytest-homeassistant`, Home Assistants egen testpakke. Den finnes ikke for minimumsversjonen, så `ha-minimum` bruker `pytest-homeassistant-custom-component`. Importer hjelpere som `MockConfigEntry` fra `tests_ha/testpakke.py`, så virker testen på begge.
 
@@ -82,11 +86,11 @@ pre-commit install --hook-type pre-push
 pre-commit run --files <filene dine>
 ```
 
-Hookene kjører kvalitet og filkontroller; mypy er blokkerende. Pre-push kjører `just test-unit`. DSO-hooken gjelder generator, kildetabell og generert data. Bruk eksplisitte filer ved samtidig agentarbeid.
+Hookene kjører kvalitet og filkontroller, og mypy er blokkerende. Pre-push kjører `just test-unit`. DSO-hooken slår bare inn når generatoren, kildetabellen eller den genererte tabellen er endret. Oppgi filene dine eksplisitt, for flere kan jobbe i samme arbeidstre.
 
 ## Oppdatere DSO-data
 
-Ikke rediger `dso.py` for hånd. Oppdater pinnen, regenerer og les diffen; se [dso.md](dso.md#oppdatere-satsene).
+`dso.py` er generert. Slik [oppdaterer du satsene](satsvedlikehold.md).
 
 ## Eksportere GEHA-METER-skiven
 
@@ -97,11 +101,50 @@ python3 scripts/export_faceplate.py --dso bkk --variant card --png
 python3 scripts/export_faceplate.py --dso sygnir --maks-kw 30
 ```
 
-Standard er `print`: flat skive uten visere. `card` gir skjermvarianten. SVG genereres uten HA; standard filnavn er `geha-meter-<dso>-<variant>.svg`. Skalaverdien rundes opp til lesbar topp. `--png` trenger `rsvg-convert` (`brew install librsvg`) og gir 1181 × 1181 piksler, skjermkorrektur ved 300 dpi/100 mm.
+Standard er `print`: flat skive uten visere. `card` gir skjermvarianten. Filen heter `geha-meter-<dso>-<variant>.svg` når du ikke oppgir navn, og skalaen rundes opp til lesbar topp. `--png` trenger `rsvg-convert` (`brew install librsvg`) og gir 1181 × 1181 piksler, altså 300 dpi på 100 mm.
 
-### Mål og tekst
+Mål og klargjøring for trykk står i [panelguiden](fysisk-panel.md#fra-svg-til-plate).
 
-viewBox `0 0 1000 1000` tilsvarer 100 × 100 mm ved riktig importskala. Konverter `<text>` til baner før trykk/gravering. Se [panelguiden](fysisk-panel.md).
+## Analysere lastprofiler
+
+Verktøyet trenger Python 3.11 eller nyere, men ikke Home Assistant. Dette er en kunstig `profil.json` med én hel påperiode på tjue minutter:
+
+```json
+{
+  "punkter": [
+    {"tid": "2026-01-01T00:00:00+01:00", "watt": 0},
+    {"tid": "2026-01-01T00:10:00+01:00", "watt": 300},
+    {"tid": "2026-01-01T00:30:00+01:00", "watt": 0},
+    {"tid": "2026-01-01T01:00:00+01:00", "watt": null}
+  ],
+  "vinduer": [["2026-01-01T00:00:00+01:00", "2026-01-01T01:00:00+01:00"]]
+}
+```
+
+```bash
+uv run --group unit python scripts/analyser_lastprofil.py profil.json --start 2026-01-01T00:00:00+01:00 --slutt 2026-01-01T01:00:00+01:00 --terskel-w 100 --allerede-paa-minutter 10 --minst-videre-minutter 5 > rapport.json
+```
+
+Resultatet er 100 Wh, 33,3 % påandel, 300 W når lasten er på, og én hel syklus. Den støtter også anslaget for restvarighet etter ti minutter. I `vinduer` kan du legge inn husets faktiske topptimer.
+
+### Hente historikk
+
+Lag et langvarig tilgangstoken i HA-profilen din, og bytt ut adresse, sensor og tidsrom. Verktøyet spør etter tokenet uten å vise det eller lagre det i shell-historikken.
+
+```bash
+uv run --group unit python scripts/hent_lastprofil.py --url https://ha.example --sensor sensor.example_power --start 2026-01-01T00:00:00+01:00 --slutt 2026-01-08T00:00:00+01:00 --utfil profil.json
+uv run --group unit python scripts/analyser_lastprofil.py profil.json --start 2026-01-01T00:00:00+01:00 --slutt 2026-01-08T00:00:00+01:00 --terskel-w 100 > rapport.json
+```
+
+Bare `tid` og `watt` lagres, uten token, navn eller entitets-ID, og W/kW regnes om til W. Behold filen lokalt, for den viser når dere bruker strøm.
+
+`HA_URL` og `HA_TOKEN` kan også settes i miljøet, men tokenet godtas ikke som kommandolinjeargument. Tidsavbruddet er 60 sekunder som standard, og omdirigering avvises. Er historikken tom, kan sensoren være utelatt fra recorder, dataene være slettet eller tilgangen mangle.
+
+### Slik regner verktøyet
+
+En måling gjelder fram til den neste, og lasten er aktiv når effekten er strengt over terskelen. Dekningen er andelen av målevinduet med kjent effekt. Den sier ikke om målingene er ferske, men med `--maks-hold-sekunder 600` blir en verdi ukjent etter ti minutter uten rapport.
+
+Restvarigheten bygger bare på hele påperioder som er minst like lange som tiden lasten alt har stått på. Perioder med ukjent effekt eller over kanten av vinduet er ikke med, og det kan gi overvekt av korte sykluser. Tidspunktene må ha tidssone.
 
 ## Regenerere ikonet
 
@@ -110,7 +153,7 @@ python3 scripts/generate_brand_images.py
 python3 scripts/generate_brand_images.py --sjekk
 ```
 
-Kilden er `images/icon.svg`; resultatene er 256/512-pikslers PNG-er i `brand/`. Krever `rsvg-convert`. Rediger SVG-en, aldri PNG-ene. Tester kontrollerer kildehash, størrelser, transparens, trimming og kontrast. Farger ligger i SVG-ens `<style>`; vurder også 24/48-pikslers visning på lys og mørk bakgrunn.
+Rediger `images/icon.svg`, aldri PNG-ene på 256 og 512 piksler i `brand/`. Scriptet krever `rsvg-convert`. Testene kontrollerer kildehash, størrelser, transparens, trimming og kontrast. Se selv på ikonet i 24 og 48 piksler på lys og mørk bakgrunn.
 
 ## Prøve Lovelace-kortet
 
@@ -118,13 +161,13 @@ Kilden er `images/icon.svg`; resultatene er 256/512-pikslers PNG-er i `brand/`. 
 python3 docs/kort-harness/server.py
 ```
 
-Åpner `http://127.0.0.1:8799/docs/kort-harness/`, med ekte kortfil og SVG-er generert ved hver forespørsel. `--dso`, `--port` og `--ingen-nettleser` tilpasser kjøringen.
+Prøvebenken åpnes på `http://127.0.0.1:8799/docs/kort-harness/`, med den ekte kortfilen og SVG-er som lages ved hver forespørsel. Den viser begge stiler, 30 kW og manglende målinger, og `?sen=3000` simulerer forsinket websocket-registrering. Valgene er `--dso`, `--port` og `--ingen-nettleser`.
 
-Benken viser begge stiler, 30 kW og manglende målinger. `?sen=3000` simulerer forsinket websocket-registrering. Testverdier ligger i `FELLES`, `tilstander` og `oppsett` i `index.html`; hold dem konsistente med terskelmodellen. Konsollen viser aria-tekst, farger, trinn og vinkler. Skjermlesertekst og redusert animasjon inngår i kortet. [Brukerveiledning](dashboard-kort.md).
+Testverdiene ligger i `FELLES`, `tilstander` og `oppsett` i `index.html` og må stemme med terskelmodellen. Konsollen viser aria-tekst, farger, trinn og vinkler. Sjekk også skjermlesertekst og redusert animasjon. [Brukerveiledning](dashboard-kort.md).
 
 ## Deploye til lokal HA
 
-HA er produksjon. Ta tidsstemplet backup før endring; ikke opprett testdashbord eller automasjoner der. Kopier integrasjonsfilene, start HA på nytt og kontroller logg og sensorverdier. Følg [AGENTS.md](../AGENTS.md#home-assistant-hos-fredrik).
+**HA er produksjon.** Ta tidsstemplet backup først, og ikke opprett testdashbord eller automasjoner der. Kopier integrasjonsfilene, start HA på nytt, og kontroller logg og sensorverdier. Følg [AGENTS.md](../AGENTS.md#home-assistant-hos-fredrik).
 
 ## CI-workflows
 
@@ -151,10 +194,10 @@ Codecov-opplasting er rådgivende; lokal coverage-port er blokkerende. `validate
 
 ## Diagnostics
 
-Last ned fra **Settings → Devices & Services → Effektvakt → Download diagnostics**. Filen er laget for å kunne legges ved en offentlig sak som den er.
+Diagnostikkfilen skal kunne legges ved en offentlig sak som den er. [Slik lastes den ned](feilsoking.md#last-ned-diagnostikk).
 
-Den inneholder valgene i oppsettet, lastene med terskel og profil, coordinator-data, hysterese, kapasitetstrinn og lastvernets aktive kutt og frister. Entitets-ID-er og entry-tittelen står som aliaser som er stabile innenfor én nedlasting: `sensor.alias_1`, `switch.alias_3`, `automation.alias_5` og `tittel_1`. Samme entitet har samme alias i alle seksjonene, og domenet beholdes, så man ser at bryteren lastvernet holder er den samme som lasten i oppsettet. Lastene heter `last_1`, `last_2` i den rekkefølgen de står i oppsettet, og `last_alias` på en rad sier hvilken last den gjelder.
+Den inneholder valgene i oppsettet, lastene med terskel og profil, coordinator-data, hysterese, kapasitetstrinn og lastvernets aktive kutt og frister. Entitets-ID-er og tittelen er byttet ut med aliaser som `sensor.alias_1` og `tittel_1`. Samme entitet har samme alias i hele filen, men aliasene gjelder bare for den ene nedlastingen. Lastene heter `last_1`, `last_2` i rekkefølgen fra oppsettet, og `last_alias` sier hvilken last en rad gjelder.
 
-Navnene brukeren har gitt lastene, friendly_name fra andre integrasjoner, meldingsteksten fra siste feil og ukjente felt i `entry.data` og `entry.options` er ikke med. Listen `utelatt_med_vilje` i filen sier det samme.
+Navn på laster, friendly_name fra andre integrasjoner, meldingsteksten fra siste feil og ukjente felt i `entry.data` og `entry.options` er utelatt. Filen lister dette selv i `utelatt_med_vilje`.
 
-`diagnostics.py` bygger alt fra tillatelseslister, både på nøklene og på strengverdiene. En streng som ikke er et kjent ord eller en ISO-dato, blir `<tekst utelatt>`. Får coordinatoren, en last eller lastvernet et nytt felt, feller `tests/test_diagnostics.py` til feltet er tatt med eller utelatt med en begrunnelse. Endrer du feltsettet, bump `DIAGNOSTICS_SCHEMA_VERSION` og legg det nye fingeravtrykket inn i testen. `tests_ha/test_diagnostics.py` laster ned filen gjennom HAs eget endepunkt med personnavn og målepunkt-ID i entitets-ID-er, tittel, lastnavn og enhetsnavn, og feller hvis noe av det står i filen.
+`diagnostics.py` bygger på tillatelseslister for både nøkler og strenger. En streng som ikke er et kjent ord eller en ISO-dato, blir `<tekst utelatt>`. Får coordinatoren, en last eller lastvernet et nytt felt, feller `tests/test_diagnostics.py` til feltet er tatt med eller utelatt med en begrunnelse. Da bumper du `DIAGNOSTICS_SCHEMA_VERSION` og legger det nye fingeravtrykket i testen. `tests_ha/test_diagnostics.py` laster ned filen gjennom HA med personnavn og målepunkt-ID i navnene, og feller hvis noe av det står igjen.
