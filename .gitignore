@@ -29,3 +29,6 @@ _private/
 .dogcats/
 .dogcatrc
 .beads/
+
+# Funn og genererte verdier fra `just fuzz`
+fuzz/funn/

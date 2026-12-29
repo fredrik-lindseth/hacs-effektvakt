@@ -802,7 +802,7 @@ class Timeregnskap:
         regnskap.maalehull = _les_maalehull(rå, hour_start=regnskap.current_hour_start, dekket_fra=regnskap.dekket_fra)
         regnskap.siste_dekket_ts = parse_stored_datetime(rå.get("siste_dekket_ts")) or regnskap.siste_effekt_ts
         regnskap.ventende_time = les_ventende_time(rå.get("ventende_time"))
-        regnskap.previous_month_top_3_snitt_kw = rå.get("previous_month_top_3_snitt_kw")
+        regnskap.previous_month_top_3_snitt_kw = _les_snitt(rå.get("previous_month_top_3_snitt_kw"))
         regnskap.previous_month_name = rå.get("previous_month_name")
         # Lagring fra før feltet fantes har ingen dager å rette arkivet i, og da
         # står arkivet slik det ble skrevet.
@@ -836,6 +836,12 @@ def _les_maalehull(data: dict, *, hour_start: datetime | None, dekket_fra: datet
     return hull
 
 
+def _les_snitt(rå: object) -> float | None:
+    """Et lagret snitt. None når det mangler eller ikke er et tall, for 0 ville sett ut som et ekte snitt."""
+    verdi = stored_float(rå, math.nan)
+    return None if math.isnan(verdi) else verdi
+
+
 def _les_dager(rå: object) -> dict[date, float]:
     """Dagsmakser fra Store. Datoer eller tall som ikke lar seg lese, hoppes over."""
     dager: dict[date, float] = {}
@@ -843,9 +849,12 @@ def _les_dager(rå: object) -> dict[date, float]:
         return dager
     for date_str, kw in rå.items():
         try:
-            dager[date.fromisoformat(date_str)] = float(kw)
+            dag, verdi = date.fromisoformat(date_str), float(kw)
         except (ValueError, TypeError):
             continue
+        # «nan» lar seg lese som tall, men ville gjort topp-3 ubrukelig.
+        if math.isfinite(verdi):
+            dager[dag] = verdi
     return dager
 
 
