@@ -8,6 +8,10 @@ Rolig drift sjekkes hvert 60. sekund, høy risiko hvert 15.–30. sekund. En br�
 
 Nominell effekt sier ikke om lasten varmer nå eller hvor lenge den ellers ville fortsatt. Bruk [målt effekt](laster.md) for tilgjengelig kutt og [lastprofiler](lastprofiler.md) for et energianslag. Manuelle profiler uten wattmåling gir bare planleggingsanslag.
 
+## Lastkutt passer ikke for kjøling
+
+Et kutt senker temperaturen på termostaten. Står en varmepumpe i kjølemodus, bruker den da mer strøm, ikke mindre. Slå av automasjonen mens du kjøler.
+
 ## Den første måneden er vakten streng i starten
 
 Standardmålet er billigste trinn måneden fortsatt kan ende på, med forrige måneds topp-3 som gulv. Den første måneden etter oppsett finnes ikke noe gulv, og de første dagene kan vakten da forsvare et trinn huset aldri lander på, for eksempel 0 til 2 kW. Et valgt [månedsmål](sparepotensial.md#et-mål-for-måneden) gir et relevant tak fra første dag. Gulvet er husets eget forbruk, ikke en prognose: var forrige måned uvanlig høy, sikter vakten de første dagene høyere enn nødvendig til en rolig dag viser at det går lavere.

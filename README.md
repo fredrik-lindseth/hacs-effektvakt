@@ -8,6 +8,7 @@ Norsk · [English](README.en.md)
   <a href="https://github.com/fredrik-lindseth/hacs-effektvakt/releases/latest"><img src="https://img.shields.io/github/v/release/fredrik-lindseth/hacs-effektvakt" alt="Release"></a>
   <a href="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/ci.yml"><img src="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/validate.yml"><img src="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/validate.yml/badge.svg" alt="HACS Validation"></a>
+  <a href="https://github.com/fredrik-lindseth/hacs-effektvakt/attestations"><img src="https://img.shields.io/badge/GitHub-attestations-2ea44f.svg" alt="Attestasjoner"></a>
   <a href="https://app.codecov.io/gh/fredrik-lindseth/hacs-effektvakt"><img src="https://codecov.io/gh/fredrik-lindseth/hacs-effektvakt/branch/main/graph/badge.svg" alt="Codecov"></a>
 </p>
 <!-- ha-marketplace:exclude-end -->
@@ -63,6 +64,8 @@ Last ned `effektvakt.zip` fra [siste release](https://github.com/fredrik-lindset
 Når Effektvakt er installert og Home Assistant er startet på nytt, legger du den til under **Settings → Devices & Services → Add Integration → Effektvakt**. Velg nettselskap og effektsensor. [Oppsett](docs/oppsett.md).
 
 [![Legg til Effektvakt](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=effektvakt)
+
+Koden har samme tilgang som Home Assistant selv. [Sikkerhet](SECURITY.md) sier hva du stoler på når du installerer, hvilke enheter Effektvakt kan styre, og hvordan du kontrollerer det selv.
 
 Skal du ta den bort igjen, står rekkefølgen i [Fjerne Effektvakt](docs/fjerning.md).
 

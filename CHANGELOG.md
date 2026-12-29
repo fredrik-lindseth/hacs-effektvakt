@@ -42,9 +42,12 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - «Sett sikkerhetsmargin» og «Nullstill topp-3-buffer» forsvinner ikke lenger når oppsettet er lastet ut, men svarer at ingen oppsett er lastet. Feilmeldingene fra lastkutt følger språket i Home Assistant.
 - Sletter du oppsettet, forsvinner meldingene i Reparasjoner og den lagrede målehistorikken med det samme. Før ble meldingen stående til Home Assistant startet på nytt. En last som er kuttet, kobles fortsatt inn igjen.
 - En avslått hovedbryter slår seg ikke lenger på når du endrer entitets-ID-en dens i Home Assistant eldre enn 2026.11.
+- En bryter eller termostat som ikke svarer, holder ikke lenger tilbake gjeninnkoblingen av de andre lastene. Lastvernet gir opp kallet etter 30 sekunder og prøver igjen.
+- Brukere som bare har lesetilgang i Home Assistant, kan ikke lenger kutte laster, endre sikkerhetsmarginen eller nullstille topp-3 gjennom handlingene til Effektvakt. Automasjoner og vanlige brukere merker ingen forskjell.
 
 ### Dokumentasjon
 
+- [SECURITY.md](SECURITY.md) sier hva du stoler på når du installerer, hvilke enheter Effektvakt kan styre, og hvordan du kontrollerer det selv. Sårbarheter meldes nå privat på GitHub.
 - [Handlinger](docs/handlinger.md) beskriver de tre handlingene for den som lager egne automasjoner, og sier at en endret sikkerhetsmargin gjelder til integrasjonen lastes på nytt.
 - README beskriver installasjon fra Marketplace, med HACS for Home Assistant eldre enn 2026.11.
 - Ny veiledning for [feilsøking](docs/feilsoking.md), blant annet når alle rådene er ukjente, og for hvordan du [fjerner Effektvakt](docs/fjerning.md) uten at en kuttet last blir stående av.
