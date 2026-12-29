@@ -229,6 +229,10 @@
     "fastledd_metode_ikke_stoettet": {
       "title": "Unsupported capacity tariff method",
       "description": "The grid company {dso} uses {metode}. Effektvakt currently supports only the average of three daily peaks. Risk and cost advice is disabled to avoid controlling loads with the wrong tariff model. Keep this configuration while waiting for support; do not select another grid company to bypass this check."
+    },
+    "maaltrinn_ugyldig": {
+      "title": "Your target is not in the grid company's tariff",
+      "description": "You have chosen a target of {maal_kw} kW, but the tariff that applies now has no tier ending there. Until you change it, Effektvakt uses the standard target, the cheapest tier the month can still end in. Open Configure on the Effektvakt configuration and choose a new monthly capacity target, or turn the target off."
     }
   },
   "selector": {

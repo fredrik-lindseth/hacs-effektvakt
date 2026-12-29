@@ -11,6 +11,7 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import selector
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_BRUK_LASTPROFILER,
@@ -368,8 +369,8 @@ class EffektvaktConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: i
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
-            info = KAPASITETSTRINN_PER_DSO.get(user_input[CONF_DSO])
-            if info is not None and info["fastledd_metode"] != "TRE_DØGNMAX_MND":
+            tariff = les_trinn(dso_id=user_input[CONF_DSO], custom=None, paa=dt_util.now().date())
+            if tariff.metode_ikke_stoettet:
                 errors[CONF_DSO] = "fastledd_metode_ikke_stoettet"
             else:
                 self._data.update(user_input)
@@ -540,7 +541,11 @@ class EffektvaktOptionsFlow(config_entries.OptionsFlow):
     async def async_step_maaltrinn(self, user_input: dict[str, Any] | None = None) -> FlowResult:
         """Valgfritt maanedsmaal, uten aa endre standardmodus for eksisterende oppsett."""
         data = self.config_entry.data
-        trinn = les_trinn(dso_id=data.get(CONF_DSO), custom=data.get(CONF_KAPASITETSTRINN_CUSTOM)).trinn
+        trinn = les_trinn(
+            dso_id=data.get(CONF_DSO),
+            custom=data.get(CONF_KAPASITETSTRINN_CUSTOM),
+            paa=dt_util.now().date(),
+        ).trinn
         errors: dict[str, str] = {}
         if user_input is not None:
             verdi = user_input.get(CONF_VALGT_MAAL_KW, "av")

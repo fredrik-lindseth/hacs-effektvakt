@@ -12,7 +12,7 @@ Nettselskapet må bruke snittet av de tre høyeste dagene. Et snitt på nøyakti
 
 Er neste tariff alt med i din versjon, bytter Effektvakt ved midnatt den dagen den gjelder fra, uten omstart. Dagsmaksene og forrige måneds topp-3 følger med, og leses mot de nye grensene.
 
-Finnes ikke månedsmålet ditt i den nye tariffen, får det status `ugyldig`, og du må velge et nytt. Imens brukes standardmålet. Har den nye tariffen en metode Effektvakt ikke støtter, blir rådene ukjente fra datoen. En tariff uten etterfølger gjelder til du får en ny versjon.
+Finnes ikke månedsmålet ditt i den nye tariffen, får det status `ugyldig`, og du må velge et nytt. Imens brukes standardmålet. Har den nye tariffen en metode Effektvakt ikke støtter, blir rådene ukjente fra datoen. Begge deler gir en melding i Reparasjoner. En tariff uten etterfølger gjelder til du får en ny versjon.
 
 ## Nettselskap som ikke følger NVE-modellen
 

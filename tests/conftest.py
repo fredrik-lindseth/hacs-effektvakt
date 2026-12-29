@@ -79,6 +79,9 @@ class _DataUpdateCoordinatorStub:
         self.name = name
         self.update_interval = update_interval
 
+    def async_add_listener(self, _update_callback, _context=None):
+        return lambda: None
+
 
 class _CoordinatorEntityStub:
     """Minimal stub for CoordinatorEntity so subclasses can use normal __setattr__."""

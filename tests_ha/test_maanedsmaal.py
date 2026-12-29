@@ -3,12 +3,17 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+import pytest
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import issue_registry as ir
 
-from custom_components.effektvakt.const import CONF_VALGT_MAAL_KW
+from custom_components.effektvakt.const import CONF_VALGT_MAAL_KW, DOMAIN
+from custom_components.effektvakt.dso import KAPASITETSTRINN_PER_DSO
 
 from .conftest import POWER_SENSOR, lag_entry
 from .test_config_flow import _meny
+
+OSLO = ZoneInfo("Europe/Oslo")
 
 
 async def test_velg_og_slaa_av_maal_beholder_resten_av_oppsettet(hass, maalere):
@@ -53,3 +58,86 @@ async def test_proaktivt_maal_er_synlig_uten_fiktive_sparekroner(hass, maalere, 
     await entry.runtime_data.async_request_refresh()
     assert entry.runtime_data.data["maal_status"] is None
     assert entry.runtime_data.data["maal_kutt_anbefalt"] is None
+
+
+def _med_nye_grenser(monkeypatch, *, metode: str = "TRE_DØGNMAX_MND") -> None:
+    """BKK bytter 5 kW-trinnet mot 6 kW ved nyttår."""
+    monkeypatch.setitem(
+        KAPASITETSTRINN_PER_DSO,
+        "bkk",
+        {
+            **KAPASITETSTRINN_PER_DSO["bkk"],
+            "kapasitetstrinn": [(2.0, 100.0), (5.0, 200.0), (float("inf"), 500.0)],
+            "kommende_tariffer": [
+                {
+                    "gyldig_fra": "2027-01-01",
+                    "fastledd_metode": metode,
+                    "terskel_inkludert": True,
+                    "kapasitetstrinn": [(2.0, 110.0), (6.0, 210.0), (float("inf"), 510.0)],
+                }
+            ],
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    ("dag", "etiketter"),
+    [
+        (datetime(2026, 12, 31, 23, 59, tzinfo=OSLO), ["av", "2 kW (100 NOK)", "5 kW (200 NOK)"]),
+        (datetime(2027, 1, 1, 0, 1, tzinfo=OSLO), ["av", "2 kW (110 NOK)", "6 kW (210 NOK)"]),
+    ],
+)
+async def test_maalene_foelger_tariffen_som_gjelder_i_dag(hass, maalere, freezer, monkeypatch, dag, etiketter):
+    _med_nye_grenser(monkeypatch)
+    await hass.config.async_set_time_zone("Europe/Oslo")
+    freezer.move_to(dag)
+    entry = lag_entry()
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+
+    res = await _meny(hass, entry, "maaltrinn")
+    velger = next(iter(res["data_schema"].schema.values()))
+    assert [valg["label"] for valg in velger.config["options"]] == etiketter
+
+    nytt = etiketter[-1].split()[0]
+    res = await hass.config_entries.options.async_configure(res["flow_id"], {CONF_VALGT_MAAL_KW: f"{nytt}.0"})
+    assert res["type"] is FlowResultType.MENU
+    assert entry.data[CONF_VALGT_MAAL_KW] == float(nytt)
+
+
+@pytest.mark.parametrize(
+    ("metode", "noekkel"),
+    [("TRE_DØGNMAX_MND", "maaltrinn_ugyldig"), ("MND_MAX", "fastledd_metode_ikke_stoettet")],
+)
+async def test_tariffskiftet_sier_fra_i_reparasjoner_uten_omstart(hass, maalere, freezer, monkeypatch, metode, noekkel):
+    """Uten meldingen byttet vakten stille til standardmålet, eller sluttet å gi råd."""
+    _med_nye_grenser(monkeypatch, metode=metode)
+    await hass.config.async_set_time_zone("Europe/Oslo")
+    freezer.move_to(datetime(2026, 12, 31, 23, 59, 30, tzinfo=OSLO))
+    entry = lag_entry(valgt_maal_kw=5.0)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    issues = ir.async_get(hass)
+    assert not [i for d, i in issues.issues if d == DOMAIN]
+
+    freezer.move_to(datetime(2027, 1, 1, 0, 0, 30, tzinfo=OSLO))
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert [i for d, i in issues.issues if d == DOMAIN] == [f"{noekkel}_{entry.entry_id}"]
+
+
+async def test_nytt_maal_rydder_meldingen_om_ugyldig_maal(hass, maalere):
+    entry = lag_entry(valgt_maal_kw=3.0)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    sak = ir.async_get(hass).async_get_issue(DOMAIN, f"maaltrinn_ugyldig_{entry.entry_id}")
+    assert sak is not None
+    assert sak.translation_placeholders == {"maal_kw": "3"}
+
+    res = await _meny(hass, entry, "maaltrinn")
+    await hass.config_entries.options.async_configure(res["flow_id"], {CONF_VALGT_MAAL_KW: "5.0"})
+    await hass.async_block_till_done()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"maaltrinn_ugyldig_{entry.entry_id}") is None

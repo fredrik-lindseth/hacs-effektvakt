@@ -229,6 +229,10 @@
     "fastledd_metode_ikke_stoettet": {
       "title": "Fastledd-metoden støttes ikke",
       "description": "Nettselskapet {dso} bruker {metode}. Effektvakt støtter foreløpig bare snittet av tre døgnmakser. Risiko- og kostnadsråd er satt på pause for å unngå styring etter feil tariffmodell. Behold oppsettet mens du venter på støtte; ikke velg et annet nettselskap for å omgå kontrollen."
+    },
+    "maaltrinn_ugyldig": {
+      "title": "Målet ditt finnes ikke i nettselskapets tariff",
+      "description": "Du har valgt et mål på {maal_kw} kW, men tariffen som gjelder nå, har ikke noe trinn som slutter der. Imens bruker Effektvakt standardmålet, altså det billigste trinnet måneden fortsatt kan ende på. Åpne Konfigurer på Effektvakt-oppsettet og velg et nytt mål for månedens kapasitetstrinn, eller slå målet av."
     }
   },
   "selector": {

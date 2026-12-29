@@ -34,6 +34,7 @@ from custom_components.effektvakt.const import (
     DOMAIN,
     ENTRY_VERSION,
 )
+from custom_components.effektvakt.dso import KAPASITETSTRINN_PER_DSO
 
 from .conftest import (
     ALLE_ENTITETER,
@@ -533,3 +534,16 @@ async def test_egendefinert_nettselskap_har_oversettbar_etikett(hass: HomeAssist
     valg = next(iter(resultat["data_schema"].schema.values()))
     assert valg.config["translation_key"] == "dso"
     assert {"value": "custom", "label": "custom"} in valg.config["options"]
+
+
+@pytest.mark.parametrize(("dag", "steg"), [("2027-01-10", "user"), ("2026-12-10", "sensors")])
+async def test_nettselskapet_vurderes_etter_tariffen_som_gjelder_i_dag(hass, maalere, freezer, monkeypatch, dag, steg):
+    """Metoden kan skifte med tariffen. Tabellens øverste nivå sier bare hva som gjaldt da den ble laget."""
+    kommende = {**KAPASITETSTRINN_PER_DSO["sor_aurdal_energi"], "gyldig_fra": "2027-01-01"}
+    monkeypatch.setitem(
+        KAPASITETSTRINN_PER_DSO, "bkk", {**KAPASITETSTRINN_PER_DSO["bkk"], "kommende_tariffer": [kommende]}
+    )
+    freezer.move_to(dag)
+    resultat = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    resultat = await hass.config_entries.flow.async_configure(resultat["flow_id"], {CONF_DSO: "bkk"})
+    assert resultat["step_id"] == steg

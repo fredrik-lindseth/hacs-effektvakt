@@ -17,9 +17,11 @@ from .coordinator import EffektvaktCoordinator, dt_util_now, is_coordinator_stal
 from .frontend import async_register_frontend, async_unregister_frontend
 from .laster import migrer_til_laster
 from .lastvern import DATA_LASTVERN, async_setup_lastvern
+from .modell import gyldig_maaltrinn
 from .profilhistorikk import Profilhistorikk
 from .reparasjoner import (
     ISSUE_FASTLEDD_METODE,
+    ISSUE_MAALTRINN_UGYLDIG,
     ISSUE_MANGLER_TOPPTRINN,
     ISSUE_UKJENT_DSO,
     sett_repair,
@@ -47,10 +49,12 @@ PLATFORMS: list[Platform] = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.S
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
-def _meld_oppsettsproblemer(hass: HomeAssistant, entry: ConfigEntry, oppsett: TrinnOppsett) -> None:
+def _meld_oppsettsproblemer(
+    hass: HomeAssistant, entry: ConfigEntry, oppsett: TrinnOppsett, *, valgt_maal_kw: float | None
+) -> None:
     """Gjoer hullene i trinn-tabellen om til noe brukeren faktisk ser.
 
-    Loggen alene naar ingen. Begge tilfellene gjoer vakten taus, saa de hoerer
+    Loggen alene naar ingen. Tilfellene gjoer vakten taus, saa de hoerer
     hjemme i Reparasjoner der HA viser dem uoppfordret. Ingen av dem lar seg
     fikse med en knapp: trinnene velges i oppsettsflyten, saa meldingen sier
     hva brukeren skal gjoere.
@@ -79,6 +83,17 @@ def _meld_oppsettsproblemer(hass: HomeAssistant, entry: ConfigEntry, oppsett: Tr
         aktiv=oppsett.metode_ikke_stoettet,
         severity=ir.IssueSeverity.ERROR,
         placeholders={"dso": oppsett.dso_noekkel, "metode": oppsett.fastledd_metode},
+    )
+    # Uten trinn er det en av meldingene over som er forklaringen.
+    sett_repair(
+        hass,
+        entry,
+        noekkel=ISSUE_MAALTRINN_UGYLDIG,
+        aktiv=valgt_maal_kw is not None
+        and bool(oppsett.trinn)
+        and not gyldig_maaltrinn(trinn=oppsett.trinn, valgt_maal_kw=valgt_maal_kw),
+        severity=ir.IssueSeverity.WARNING,
+        placeholders={"maal_kw": _kw_tekst(valgt_maal_kw)},
     )
 
 
@@ -132,10 +147,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await async_register_frontend(hass)
 
     coordinator = EffektvaktCoordinator(hass, entry)
-    _meld_oppsettsproblemer(hass, entry, coordinator.trinn_oppsett)
+    meldt = coordinator.trinn_oppsett
+    _meld_oppsettsproblemer(hass, entry, meldt, valgt_maal_kw=coordinator.valgt_maal_kw)
     await coordinator.async_config_entry_first_refresh()
 
     entry.runtime_data = coordinator
+
+    @callback
+    def _meld_etter_tariffskifte() -> None:
+        """Den nye tariffen kan ha andre trinn eller en metode vi ikke stoetter."""
+        nonlocal meldt
+        if coordinator.trinn_oppsett == meldt:
+            return
+        meldt = coordinator.trinn_oppsett
+        _meld_oppsettsproblemer(hass, entry, meldt, valgt_maal_kw=coordinator.valgt_maal_kw)
+
+    entry.async_on_unload(coordinator.async_add_listener(_meld_etter_tariffskifte))
 
     terskler = {
         last.effekt_sensor: last.terskel_w
