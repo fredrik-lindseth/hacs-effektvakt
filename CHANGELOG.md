@@ -4,7 +4,7 @@ Endringene i Effektvakt står her, både det brukeren merker og, under «Vedlike
 
 Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten, altså teksten brukeren ser når oppdateringen åpnes i Home Assistant. Resten står bare her. Overskriften får utgivelsesdatoen sin den dagen versjonen faktisk går ut; fram til da sier den «Ikke sluppet», og release-flyten nekter å slippe en versjon uten dato.
 
-## [0.5.0] - Ikke sluppet
+## [0.5.0] - 2026-12-29
 
 ### Lagt til
 
