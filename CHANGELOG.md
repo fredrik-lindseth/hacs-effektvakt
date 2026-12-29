@@ -14,6 +14,8 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 ### Vedlikehold
 
 - Egenskapstestene kjøres også med Atheris, som leter etter verdier som får beregningene til å feile. [Fuzzing](docs/testing.md#fuzzing).
+- `quality_scale.yaml` viser hvilke av kvalitetsreglene i Home Assistant Effektvakt oppfyller, og hva som mangler. Det er vår egen vurdering, ikke en godkjenning.
+- `just test-ha-versjon` kjører testene mot en valgt Home Assistant-versjon, også en beta.
 
 ## [0.5.0] - 2026-12-29
 

@@ -56,6 +56,18 @@ test-ha target="current" *args:
     UV_PROJECT_ENVIRONMENT=".venv-ha-$target" uv run --frozen --python "$python" \
         --group "ha-$target" pytest tests_ha $valg -o asyncio_default_fixture_loop_scope=function {{args}}
 
+# Henter versjonen fra PyPI til et eget midlertidig miljø, så pyproject.toml og
+# uv.lock står urørt. Begge pakkene er skrevet ut fordi uv bare slipper gjennom
+# en beta som er oppgitt ved navn. Versjoner før 2026.12.4 feiler i oppsettet,
+# fordi testpakken deres ikke låser bluetooth-pakkene den trenger. CI kjører
+# ikke denne.
+#
+# tests_ha/ mot en valgt Home Assistant, for eksempel en beta: 2027.1.0b0.
+test-ha-versjon versjon *args:
+    uv run --isolated --no-project --python 3.14 \
+        --with "homeassistant=={{versjon}}" --with "pytest-homeassistant=={{versjon}}" \
+        pytest tests_ha -p no:respx -p no:cacheprovider -o asyncio_default_fixture_loop_scope=function {{args}}
+
 # Lint, formatsjekk, typer og død kode. Samme verktøyversjoner som hookene.
 # mypy er blokkerende: den var rådgivende med `|| true` fram til september
 # 2026, og de 26 feilene den samlet opp var nettopp det en rådgivende port

@@ -12,6 +12,7 @@ just zizmor                # sikkerhetssjekk av workflowene
 just test                  # kreves før commit: unit + check
 just test-ha minimum       # ekte HA på lovet minimum
 just test-ha current       # ekte HA på aktuell versjon
+just test-ha-versjon 2027.1.0b0   # ekte HA på en valgt versjon, også beta
 just coverage              # samlet dekning, minst 95 %
 just fmt                   # skriver formatteringsendringer
 ```
@@ -28,6 +29,8 @@ just fmt                   # skriver formatteringsendringer
 Miljøene er atskilt fordi `tests/conftest.py` stubber HA-modulene og ville kollidert med ekte HA. Kvalitetsverktøyene er pinnet til samme versjoner som hookene.
 
 `ha-current` bruker `pytest-homeassistant`, Home Assistants egen testpakke. Den finnes ikke for minimumsversjonen, så `ha-minimum` bruker `pytest-homeassistant-custom-component`. Importer hjelpere som `MockConfigEntry` fra `tests_ha/testpakke.py`, så virker testen på begge.
+
+`just test-ha-versjon` henter en versjon fra PyPI til et midlertidig miljø, uten å endre `pyproject.toml` eller `uv.lock`. Kjør den når en beta kommer, så feilene er rettet før versjonen er ute. Den virker fra 2026.12.4. Når den stabile versjonen er grønn, heves `ha-current` i `pyproject.toml`, og `uv lock` oppdaterer låsefilen.
 
 ## Pre-commit hooks
 
@@ -47,9 +50,16 @@ Hookene kjører kvalitet og filkontroller, og mypy er blokkerende. Pre-push kjø
 | Oppsett, entiteter, tjenester, lagring eller lastvern | I tillegg `just test-ha minimum` og `just test-ha current` |
 | Ny kode | I tillegg `just coverage` |
 | Workflowene | I tillegg `just zizmor` |
+| En regel i `quality_scale.yaml` | `just test-unit -k quality_scale` |
 | Lovelace-kortet | I tillegg [prøvebenken](development.md#prøve-lovelace-kortet), i lyst og mørkt tema |
 
 En feilretting skal ha en test som er rød uten rettingen.
+
+## Kvalitetsreglene
+
+`custom_components/effektvakt/quality_scale.yaml` vurderer koden mot [kvalitetsreglene i Home Assistant](https://contributors.home-assistant.io/core/quality-scale/). De gjelder integrasjonene i Core, så dette er vår egen vurdering og ingen godkjenning. `done` betyr at regelen er oppfylt, `todo` sier hva som mangler, og `exempt` hvorfor regelen ikke gjelder.
+
+hassfest hopper over filen for integrasjoner utenfor Core. `tests/test_quality_scale.py` krever derfor at alle reglene er med, og feiler når en status ikke stemmer med koden. Regler som ikke kan leses ut av koden, som testdekning og loggføring, må du kontrollere selv før du setter dem til `done`.
 
 ## Fuzzing
 
