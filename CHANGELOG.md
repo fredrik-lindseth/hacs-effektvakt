@@ -32,6 +32,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 
 - Varsel-blueprinten viser prisforskjellen til neste kapasitetstrinn også når den aktuelle timen ennå ikke øker nettleien. Importer «Kun varsel» på nytt for å bruke rettelsen. <!--kort-->
 - Lastvernet sender alltid `turn_on` når et kutt slippes. En bryter som fortsatt viste `on` fordi tilstanden hang etter kuttet, ble før regnet som gjenopprettet og kunne bli stående av uten at noen eide den. Har bryteren eller termostaten aldri vist kuttet, følger lastvernet med til minste påtid er ute, og retter lasten hvis kuttet slår igjennom for sent. <!--kort-->
+- En termostat som kjøler eller avfukter, kuttes ikke lenger. Et lavere setpunkt fikk varmepumpen til å bruke mer strøm. <!--kort-->
 - En feil eller et tidsavbrudd på én last stopper ikke lenger gjeninnkoblingen av de andre. En enhet som aldri svarer, holder de andre igjen i høyst 30 sekunder. <!--kort-->
 - En termostat som runder kuttsetpunktet eller løfter det til sin egen minstetemperatur, får originaltemperaturen tilbake. Før ble avviket tolket som et manuelt valg. <!--kort-->
 - En energimåler som et øyeblikk viser en lavere stand, gir ikke lenger en falsk dagsmaks når den er tilbake på riktig stand. Avlesninger som krever mer effekt enn en bolig kan trekke, brukes heller ikke. <!--kort-->

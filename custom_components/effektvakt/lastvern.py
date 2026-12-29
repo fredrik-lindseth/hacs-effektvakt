@@ -388,6 +388,8 @@ class Lastvern:
             kutt_temp = None
             if domain == "switch" and state.state != "on":
                 return
+            if domain == "climate" and _kjoeler(state):
+                return
             if domain == "climate":
                 original = state.attributes.get("temperature")
                 kutt_temp = data["min_temp"]
@@ -415,6 +417,16 @@ class Lastvern:
                 kutt.slipp = True
                 await self._lagre()
                 raise
+
+
+def _kjoeler(state: State) -> bool:
+    """Om termostaten kjoeler. Et lavere setpunkt gir da mer forbruk, ikke mindre.
+
+    I `auto` og `heat_cool` sier modusen ingenting om hva den gjoer naa, og da
+    er det `hvac_action` som avgjoer. Oppgir termostaten den ikke, regner vi
+    med varme, som foer.
+    """
+    return state.state in ("cool", "dry") or state.attributes.get("hvac_action") in ("cooling", "drying")
 
 
 def _noter_virkning(kutt: Lastkutt, state: State | None) -> None:

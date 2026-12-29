@@ -653,3 +653,30 @@ async def test_stoppet_automasjon_avbryter_ikke_kallet(hass, vern, henger, monke
     await styr(hass, False)
     assert hass.states.is_state(LAST, "on")
     assert LAST not in vern.kutt
+
+
+@pytest.mark.parametrize(
+    ("modus", "attributter", "kuttes"),
+    [
+        ("cool", {}, False),
+        ("dry", {}, False),
+        ("auto", {"hvac_action": "cooling"}, False),
+        ("auto", {"hvac_action": "heating"}, True),
+        ("auto", {}, True),
+        ("heat", {"hvac_action": "idle"}, True),
+    ],
+)
+async def test_termostat_som_kjoeler_kuttes_ikke(hass, vern, modus, attributter, kuttes):
+    """Et lavere setpunkt under kjoeling faar varmepumpen til aa bruke mer stroem."""
+    hass.states.async_set(ROM, modus, {"temperature": 21, **attributter})
+    await styr(hass, entity_id=ROM)
+    assert (ROM in vern.kutt) is kuttes
+    assert hass.states.get(ROM).attributes["temperature"] == (10 if kuttes else 21)
+
+
+async def test_kutt_slippes_selv_om_termostaten_er_satt_til_kjoeling_imens(hass, vern):
+    await styr(hass, entity_id=ROM)
+    hass.states.async_set(ROM, "cool", {"temperature": 10})
+    await styr(hass, False, entity_id=ROM)
+    assert hass.states.get(ROM).attributes["temperature"] == 21
+    assert ROM not in vern.kutt

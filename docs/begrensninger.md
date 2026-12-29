@@ -8,9 +8,9 @@ Rolig drift sjekkes hvert 60. sekund, høy risiko hvert 15.–30. sekund. En br�
 
 Nominell effekt sier ikke om lasten varmer nå eller hvor lenge den ellers ville fortsatt. Bruk [målt effekt](laster.md) for tilgjengelig kutt og [lastprofiler](lastprofiler.md) for et energianslag. Manuelle profiler uten wattmåling gir bare planleggingsanslag.
 
-## Lastkutt passer ikke for kjøling
+## Lastkutt virker ikke på kjøling
 
-Et kutt senker temperaturen på termostaten. Står en varmepumpe i kjølemodus, bruker den da mer strøm, ikke mindre. Slå av automasjonen mens du kjøler.
+Et kutt senker temperaturen på termostaten, og under kjøling gir det mer forbruk. Effektvakt lar derfor en termostat som kjøler eller avfukter, være i fred. Står den i automatisk modus uten å melde hva den gjør, regnes den som oppvarming. Slå da av automasjonen mens du kjøler.
 
 ## En enhet som aldri svarer, blir ikke koblet inn før den svarer
 
