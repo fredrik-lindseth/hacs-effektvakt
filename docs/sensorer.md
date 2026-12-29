@@ -1,6 +1,6 @@
 # Sensorer
 
-Entitetene deler én enhet. Visningsnavn følger HA-språket, mens entitets-ID-ene er like på norsk og engelsk; egne omdøpinger beholdes. Alle beregninger krever ferskt målegrunnlag og støttet tariff. Se [sensorinnganger](input-sensorer.md) og [formler](beregninger.md).
+Entitetene deler én enhet. Navnene følger språket i Home Assistant, mens entitets-ID-ene er like på norsk og engelsk. Uten ferske målinger og en støttet tariff er rådene ukjente, og [feilsøkingen](feilsoking.md#alle-rådene-er-ukjente) sier hva du gjør. Regnestykkene står i [beregninger](beregninger.md).
 
 ## Oversikt
 
@@ -16,25 +16,25 @@ Entitetene deler én enhet. Visningsnavn følger HA-språket, mens entitets-ID-e
 | `binary_sensor.effektvakt_kutt_ned_anbefalt` | on/off | -           |
 | `switch.effektvakt_automatikk`               | on/off | -           |
 
-Tilgjengelig kutt opprettes med minst én målt last. Estimert kuttenergi opprettes med minst én aktivert profil; den er et anslag i kWh uten device class eller state class for akkumulert energi.
+Tilgjengelig kutt finnes bare når minst én last har effektsensor, og estimert kuttenergi bare når minst én last har profil.
 
 ## `sensor.effektvakt_projisert_time_snitt`
 
-Forventet timegjennomsnitt hvis effekten fortsetter som nå: `actual_kwh_this_hour + current_kw × gjenstående_timer`. Tidlig i timen dominerer framskrivningen. Oppdateres hvert 60. sekund ved lav risiko, 30. sekund like under terskelen og 15. sekund over.
+Timegjennomsnittet du ender på hvis effekten fortsetter som nå. Tidlig i timen er tallet mest framskrivning. Det oppdateres hvert 60. sekund ved lav risiko, hvert 30. like under terskelen og hvert 15. over.
 
 ## `sensor.effektvakt_margin_til_neste_trinn`
 
-`time_tak_kw − projisert_time_snitt`. Positiv verdi er margin, negativ verdi er overskridelse av timetaket. Taket tar hensyn til andre dager og dagens registrerte topp. Negativ margin betyr ikke alltid dyrere nettleie; se [terskelmodellen](beregninger.md#terskelmodellen).
+Hvor mye timesnittet tåler å stige: `time_tak_kw − projisert_time_snitt`. Er tallet negativt, ligger timen an til å passere taket. Det betyr ikke alltid dyrere nettleie, se [terskelmodellen](beregninger.md#terskelmodellen).
 
-Marginen sier hvor mye timen du står i tåler å stige. [Strømkalkulator](https://github.com/fredrik-lindseth/Stromkalkulator) har en sensor med samme visningsnavn, «Margin til neste trinn» (`margin_neste_trinn`), som er trinngrensen minus topp-3-snittet. Den sier hvor langt måneden er fra neste trinn, ikke hva denne timen tåler, og de to tallene er sjelden like. Med høye topper på andre dager kan marginen her være negativ mens Strømkalkulator viser god avstand til neste trinn. Entitets-ID-ene er ulike, `sensor.effektvakt_margin_til_neste_trinn` her.
+Marginen er også ukjent på øverste kapasitetstrinn, der det ikke finnes noe dyrere trinn. Da er `beregning_gyldig` sann.
 
-Ukjent margin kan skyldes manglende måling, sperret tariff eller øverste kapasitetstrinn. Bare det siste betyr at et dyrere trinn ikke finnes; les `beregning_gyldig` og `maalegrunnlag_problem`.
+[Strømkalkulator](https://github.com/fredrik-lindseth/Stromkalkulator) har en sensor med samme navn, «Margin til neste trinn» (`margin_neste_trinn`), men den er trinngrensen minus topp-3-snittet. Den sier hvor langt måneden er fra neste trinn, ikke hva denne timen tåler, så de to tallene er sjelden like.
 
 ## `sensor.effektvakt_topp_3_snitt_denne_maned`
 
-Summen av de inntil tre høyeste registrerte timegjennomsnittene fra ulike dager, alltid delt på tre. Manglende dager teller som null. Fullførte timer oppdaterer grunnlaget; sene måleravlesninger kan korrigere det. Nullstilles automatisk ved månedsskiftet.
+Summen av de inntil tre høyeste timegjennomsnittene fra ulike dager, alltid delt på tre. Dager som mangler, teller som null, så tallet er det laveste måneden kan ende på. Det nullstilles ved månedsskiftet.
 
-Tallet er den laveste verdien måneden kan ende på, ikke et anslag. Strømkalkulator deler på antall dager som finnes, så de første to dagene viser de forskjellige tall: dag 1 med 7 kW er 2,33 her og 7 der. Trinnet måneden ligger an til står i `trinn_na_kr` på kostnadssensoren, og det bruker forrige måneds topp-3 som gulv.
+Strømkalkulator deler på antall dager som finnes, og viser derfor et høyere tall de første to dagene: 7 kW på dag 1 er 2,33 her og 7 der. Trinnet måneden ligger an til, står i `trinn_na_kr` på kostnadssensoren.
 
 | Attributt                 | Type  | Beskrivelse                                                             |
 | ------------------------- | ----- | ----------------------------------------------------------------------- |
@@ -42,11 +42,11 @@ Tallet er den laveste verdien måneden kan ende på, ikke et anslag. Strømkalku
 | `topp_3_inkluderer_i_dag` | bool  | Om dagens egen dagsmaks alt er en av de tre                             |
 | `dag_som_ryker`           | dict  | Dagen en høyere dagsmaks i dag ville skjøvet ut, eller `null`           |
 
-`dag_som_ryker` er `null` når dagens topp allerede teller med eller færre enn tre dager er registrert. En ny time på samme nivå som dagens topp øker ikke dagsmaksen.
+`dag_som_ryker` er `null` når dagens topp allerede teller med eller færre enn tre dager er registrert.
 
 ## `sensor.effektvakt_risiko_niva`
 
-Risiko følger margin, sikkerhetsbuffer og [kuttkriterium](beregninger.md#kuttkriteriet-flytter-denne-timen-trinnet). Tabellen viser marginens nivå før kuttkriteriet og hysterese:
+Nivået følger marginen og sikkerhetsmarginen fra oppsettet. Bruk kodene i venstre kolonne i automasjoner.
 
 | Nivå                  | Vises som             | Betingelse                                        |
 | --------------------- | --------------------- | ------------------------------------------------- |
@@ -55,13 +55,11 @@ Risiko følger margin, sikkerhetsbuffer og [kuttkriterium](beregninger.md#kuttkr
 | `like_under_terskel`  | Like under terskelen  | 0 < margin <= sikkerhetsbuffer                    |
 | `over_terskel`        | Over terskelen        | Margin <= 0 (terskelen er overskredet)            |
 
-Høy rå risiko krever kuttkriteriet eller et aktivt månedsmål. `like_under_terskel` oppstår normalt på vei ned gjennom hysterese. Oppgang er umiddelbar; nedgang krever holdetiden per trinn, standard fem minutter. Automatisering bruker kodene i venstre kolonne, ikke oversatte navn.
+De to høyeste nivåene krever i tillegg at et kutt fortsatt kan unngå dyrere nettleie eller beskytte et aktivt månedsmål, se [kuttkriteriet](beregninger.md#kuttkriteriet-flytter-denne-timen-trinnet). Derfor ser du `like_under_terskel` mest på vei ned. Risikoen stiger med en gang, men synker ett trinn om gangen med holdetid, som standard er fem minutter.
 
 ## `sensor.effektvakt_tilgjengelig_kutt`
 
-Sum av målte laster strengt over sin terskel, i kW. Viser tilgjengelig effekt, ikke risiko eller energi som kan flyttes. Manuelle profiler uten effektsensor bidrar ikke.
-
-`kuttet_naa_kw` beskriver last som står kuttet av Effektvakt. Se [lastoppsett](laster.md).
+Effekten du kan kutte nå, i kW: summen av målte laster som ligger strengt over sin egen terskel. `kuttet_naa_kw` er lasten Effektvakt alt har kuttet. Se [lastoppsett](laster.md).
 
 ### `kutt_kilder`
 
@@ -79,11 +77,13 @@ Sum av målte laster strengt over sin terskel, i kW. Viser tilgjengelig effekt, 
 | `kuttet`       | Om lasten står kuttet av Effektvakt akkurat nå                                      |
 | `kuttet_siden` | ISO 8601-tidspunktet kuttet begynte, eller `null`                                   |
 
-`null` betyr ukjent, ikke null watt eller bekreftet avslag. `kuttet` krever eierskap i lastvernet; et samtidig manuelt avslag er ikke bevis på Effektvakt-kutt. Summen av `effekt_w` med `teller_med: true`, delt på 1 000, gir sensortilstanden.
+`null` betyr ukjent, ikke null watt eller at bryteren er av.
 
 ## `sensor.effektvakt_kostnad_neste_trinn`
 
-Viser `kostnad_denne_timen_kr`: forskjellen mellom trinnet måneden ligger an til med dagens projeksjon, og trinnet vakten forsvarer. Det er det aktive månedsmålet, ellers det billigste trinnet måneden kan ende på med forrige måneds topp-3 som gulv. Eksempel: 415 − 250 = 165 kr ekstra for måneden. En time som bare bekrefter det trinnet huset uansett lander på, koster 0. Enheten er `kr/mnd`, ikke en timepris; ingen pro rata eller monetary device class brukes.
+Hvor mye timen er i ferd med å legge til nettleien for måneden. Ligger timen an til å flytte deg fra trinnet til 325 kr til trinnet til 550 kr, viser sensoren 225. Bekrefter timen bare trinnet huset uansett lander på, er tallet 0. Enheten er `kr/mnd`, ikke en timepris.
+
+Tallet er forskjellen mellom trinnet måneden ligger an til og trinnet vakten forsvarer. Det siste er månedsmålet ditt, ellers det billigste trinnet måneden kan ende på, med forrige måneds topp-3 som gulv. Se [regnestykket](beregninger.md#kostnad-for-neste-trinn).
 
 | Attributt                   | Enhet  | Beskrivelse                                                                             |
 | --------------------------- | ------ | --------------------------------------------------------------------------------------- |
@@ -100,17 +100,17 @@ Viser `kostnad_denne_timen_kr`: forskjellen mellom trinnet måneden ligger an ti
 | `minste_mulige_topp_3_kw`   | kW     | Nedre skranke: sum av inntil tre høyeste låste dagsmaks delt på 3                       |
 | `kapasitetstrinn`           | liste  | Hele trinn-tabellen som `[kW, kr]`-par                                                  |
 
-`kapasitetstrinn` inneholder `[øvre_kW_grense, månedspris]`. Øverste grense er `null`, fordi uendelig ikke kan sendes som JSON. Tidlig i måneden er to eller tre dagsplasser fortsatt tomme. Kostnaden beskriver nåværende grunnlag, ikke en prognose for resten av måneden.
+Hvert par i `kapasitetstrinn` er `[øvre_kW_grense, månedspris]`, med `null` som grense på øverste trinn.
 
 ## `binary_sensor.effektvakt_kutt_ned_anbefalt`
 
-`on` når risikoen etter hysterese når konfigurert minste nivå, standard `like_under_terskel`. `off` betyr ingen anbefaling; `unknown` betyr manglende grunnlag eller stoppet coordinator. Velger du `naermer_seg_terskel`, kan rådet komme uten tariffvirkning.
+`on` når risikoen er på eller over nivået du har valgt, som standard `like_under_terskel`. `off` betyr ingen anbefaling, og `unknown` betyr at Effektvakt ikke vet. Velger du `naermer_seg_terskel`, kan du få kutt som ikke påvirker nettleien.
 
-`automatikk_aktiv` speiler hovedbryteren. Anbefalingen beregnes også med bryteren av; den beviser ikke at en automasjon kutter.
+`automatikk_aktiv` viser om hovedbryteren er på. Anbefalingen kommer også når den er av.
 
 ## `switch.effektvakt_automatikk`
 
-På som standard, husker lagret av-stilling. Hindrer nye kutt fra blueprints som har fått bryteren i `automatikk_switch`. Beregningene fortsetter. Eide laster slippes ved neste blueprint-vurdering, senest innen ett minutt; lastvernets frister og gjenforsøk gjelder uansett. Varsler stoppes ikke. Se [blueprintene](blueprints.md#hovedbryteren).
+Hovedbryteren for automasjoner der den er valgt i `automatikk_switch`. Den er på som standard. Slår du den av, kommer det ingen nye kutt, og laster som er kuttet, kobles inn igjen innen ett minutt. Beregninger og varsler fortsetter. Se [blueprintene](blueprints.md#hovedbryteren).
 
 ## Felles attributter
 
@@ -134,17 +134,17 @@ På som standard, husker lagret av-stilling. Hindrer nye kutt fra blueprints som
 | `beregning_gyldig`            | bool | Om både målegrunnlag og støttet tariffgrunnlag finnes |
 | `maalegrunnlag_problem`       | tekst | Årsak til at beregningen ikke kan gi råd, ellers `null`: `effekt_ukjent_eller_utdatert`, `maalehull_i_timen`, `kapasitetstrinn_mangler` eller `fastledd_utenfor_kildegrunnlag` |
 
-`kan_legge_paa_kw` gjelder endring av hele timegjennomsnittet; `kan_legge_paa_resten_av_timen_kw` gjelder effekt du kan slå på nå. Med ti minutter igjen og 1 kW margin er sistnevnte 6 kW. Taket ligger ett målesteg på 0,001 kW under terskelen når nettselskapet legger et snitt på nøyaktig terskelen i trinnet over, så den som legger på nøyaktig dette, holder seg i trinnet. Uten terskel eller gyldig grunnlag er terskelrådene `null`.
+`kan_legge_paa_kw` er hvor mye hele timegjennomsnittet tåler, mens `kan_legge_paa_resten_av_timen_kw` er lasten du kan slå på nå. Med ti minutter igjen og 1 kW margin er det siste tallet 6 kW. Uten terskel eller gyldig grunnlag er begge `null`.
 
-Lastattributter finnes på tilgjengelig-kutt-sensoren, kostnadsattributter på kostnadssensoren. En attributt leses for eksempel med `{{ state_attr('sensor.effektvakt_projisert_time_snitt', 'kutt_anbefalt_kw') }}`.
+En attributt leses for eksempel med `{{ state_attr('sensor.effektvakt_projisert_time_snitt', 'kutt_anbefalt_kw') }}`.
 
 ## Valgt månedsmål
 
-Alle sensorene har `valgt_maal_kw` (terskel eller `null`), `maal_status` (`ikke_valgt`, `aktiv`, `tapt`, `ugyldig`) og `maal_kutt_anbefalt` (kan kuttet begrense en ny dagsmaks?). De to siste er `null` uten gyldig grunnlag. Målet gir ikke et eget sparebeløp. Mens målet er aktivt, regner kostnadsattributtene fra måltrinnet. Se [månedsmålet](sparepotensial.md#et-mål-for-måneden).
+Alle sensorene har `valgt_maal_kw` (terskel eller `null`), `maal_status` (`ikke_valgt`, `aktiv`, `tapt`, `ugyldig`) og `maal_kutt_anbefalt`, som sier om et kutt kan begrense en ny dagsmaks. De to siste er `null` uten gyldig grunnlag. Se [månedsmålet](sparepotensial.md#et-mål-for-måneden).
 
 ## Lastprofiler og estimert kuttenergi
 
-`sensor.effektvakt_estimert_kuttenergi_resten_av_timen` anslår energi som kan fjernes fra timen innenfor tillatt kuttvarighet. Den må ikke brukes som målt forbruk eller spart energi i Energy-dashbordet. Målt tilgjengelig kutt beholder kW.
+`sensor.effektvakt_estimert_kuttenergi_resten_av_timen` anslår hvor mye energi et kutt kan ta ut av timen, innenfor tillatt kuttvarighet. Ikke bruk den som målt forbruk eller spart energi i Energy-dashbordet.
 
 Hver profilert last får `lastprofil` i `kutt_kilder`:
 
@@ -163,4 +163,4 @@ Hver profilert last får `lastprofil` i `kutt_kilder`:
 | `stoette_antall` | Historiske sykluser som støtter restvarighetsanslaget |
 | `maks_kutt_minutter` | Lastens konfigurerte grense for estimatet |
 
-Profilgrunnlaget vises også på estimatsensoren. Med det valgfrie profilvalget på brukes anslag fra målte aktive laster i kuttvurderingen. Manuelle profiler uten måling er bare planleggingsanslag. Profiler velger ikke enkeltlaster og erstatter ikke blueprintenes tidsgrenser. Se [metodikken](lastprofiler.md).
+[Lastprofiler](lastprofiler.md) forklarer metoden og hvordan anslagene kan brukes i kuttvurderingen.

@@ -1,10 +1,10 @@
 # Oppsett
 
-Åpne **Settings → Devices & Services → Add Integration → Effektvakt**. Installasjonen står i [README](../README.md#installasjon).
+[Installer Effektvakt](../README.md#installasjon), og åpne **Settings → Devices & Services → Add Integration → Effektvakt**.
 
 ## Steg 1: Nettselskap
 
-Velg nettselskap eller **Egendefinert** for egne kapasitetstrinn. Kildetabellen har 71 nettselskap; 69 bruker støttet topp-3-metode. Sør Aurdal Energi og Tinfos er sperret på grunn av annen eller ukjent metode. Se [tariffgrunnlaget](dso.md).
+Velg nettselskapet ditt, eller **Egendefinert** for å skrive inn [egne kapasitetstrinn](dso.md#egendefinert-dso). Sør Aurdal Energi og Tinfos er sperret, fordi avregningsmetoden deres er en annen eller ikke bekreftet.
 
 ## Steg 2: Sensorer
 
@@ -13,30 +13,28 @@ Velg nettselskap eller **Egendefinert** for egne kapasitetstrinn. Kildetabellen 
 | Effekt | Påkrevd: målt øyeblikkseffekt i W eller kW. |
 | Energi | Anbefalt: kumulativ Wh/kWh-teller med `total_increasing`. |
 
-Uten energimåler beregnes timens forbruk fra effektintegrasjon. Peak- og snittnavn gir advarsel og krever bekreftelse. Enheter, ferskhet og solcelleoppsett står i [sensorkravene](input-sensorer.md).
+Tyder navnet på en topp- eller snittsensor, må du bekrefte valget. Har du solceller, les [sensorkravene](input-sensorer.md#solceller) først.
 
 ## Innstillingene: Configure
 
-Under **Konfigurer** kan du endre innstillinger og legge til, redigere eller fjerne laster. Endringer lagres med en gang.
+Under **Konfigurer** endrer du innstillinger, laster og månedsmål. Alt lagres med en gang.
 
 | Innstilling | Standard | Virkning |
 | --- | --- | --- |
-| Sikkerhetsbuffer | 1 kW | Tidspunkt for forvarsel. |
-| Min risiko for kutt | Like under terskelen | Laveste nivå som gir kuttanbefaling. |
-| Risiko-holdetid | 5 minutter | Ventetid per trinn ned i risiko. Oppgang er umiddelbar. |
+| Sikkerhetsmargin (kW) | 1 kW | Hvor nær terskelen timen kan komme før du får forvarsel. |
+| Kutt fra og med dette nivået | Like under terskelen | Laveste risiko som gir kuttanbefaling. |
+| Holdetid på risiko-sensor ved nedgang (min) | 5 minutter | Ventetid per trinn ned i risiko. Oppgang er umiddelbar. |
 
-Buffer alene gir ikke høy risiko: [kuttkriteriet](beregninger.md#kuttkriteriet-flytter-denne-timen-trinnet) må også være oppfylt. Begynn med standardverdiene og observer noen dager før du endrer dem.
+Se an noen dager med standardverdiene før du endrer dem. En større margin gir ikke høy risiko alene, for timen må også [kunne gjøre nettleien dyrere](beregninger.md#kuttkriteriet-flytter-denne-timen-trinnet).
 
 ## Kuttbare laster
 
-Registrer effektmåling, terskel og eventuell aktuator under **Legg til en kuttbar last**. Registreringen beskriver lasten; automatisk kutt krever en [blueprint-automasjon](blueprints.md). Se [lastoppsett](laster.md).
+Velg **Legg til en kuttbar last** for hver last. Selve kuttet krever i tillegg en automasjon fra en [blueprint](blueprints.md). Feltene er forklart i [Kuttbare laster](laster.md).
 
 ## Mål for måneden
 
-Månedsmålet er valgfritt: velg kapasitetsterskel eller **Av**. Et mål kan gi tidligere og flere kutt, men overtas av vanlig vurdering hvis registrerte topper gjør det umulig. Valget beholdes til neste måned. Se [månedsmålet](sparepotensial.md#et-mål-for-måneden).
+**Mål for månedens kapasitetstrinn** er valgfritt og står på **Av**. Et mål kan gi tidligere og flere kutt. [Slik virker månedsmålet](sparepotensial.md#et-mål-for-måneden).
 
 ## Lastprofil per last
 
-Velg **Av**, **Historikk (siste sju dager)** eller **Manuell** ved oppretting/redigering av last. Historikk krever effektsensor i recorder. Manuell krever navn, nominell effekt og arbeidssyklus; typisk påtid er valgfri. Uten effektmåling er profilen bare et planleggingsanslag.
-
-Sett maksimal kuttvarighet etter lasten og blueprinten. **Bruk lastprofiler i kuttvurderingen** er av som standard; på bruker energi-estimatet for målte aktive laster. Se [lastprofiler](lastprofiler.md#profiler-inne-i-home-assistant).
+En profil anslår hvor mye et kutt gir resten av timen. Også den er valgfri. Se [lastprofiler](lastprofiler.md#profiler-inne-i-home-assistant).

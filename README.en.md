@@ -16,13 +16,7 @@ Effektvakt projects your average consumption for the current hour and warns when
 
 ## What could you save?
 
-At BKK, moving from the 5–10 kW tier to 2–5 kW saves **NOK 165 per month**. Two to four such months mean NOK 330–660/year; five mean NOK 825. EV charging, water heating and space heating can provide flexibility to shift peaks.
-
-This is conditional potential. For an example home using 16,000 kWh/year, NOK 330–660 represents about 2–4% of combined electricity and grid costs. See the [annual calculation and assumptions](docs/sparepotensial.md#hva-kan-det-bli-på-et-år).
-
-## A savings example from BKK
-
-A 1 kW lower top-three average would have reduced capacity charges by NOK 330 across December 2025 and February 2026; 600 W would not have been enough. Duration and reheating determine feasibility. [Historical figures and simulation](docs/sparepotensial.md).
+At BKK, moving down one capacity tier from 5–10 to 2–5 kW is worth **NOK 225 per month** from 1 January 2027. Two to four such months mean NOK 450–900/year, about 2–4% of electricity and grid costs for an example home using 16,000 kWh/year. You only save when the average actually lands in a lower tier. [Calculation](docs/sparepotensial.md).
 
 <p align="center">
   <img src="docs/bilder/skive-gossen.png" alt="Effektvakt dashboard card: an analogue demand monitor with a kW scale, monthly capacity prices and three indicators" width="420">
@@ -30,15 +24,19 @@ A 1 kW lower top-three average would have reduced capacity charges by NOK 330 ac
 
 ## How it works
 
-Sensors show the projected hourly average, margin, risk, monthly top-three average and available reductions. Use notifications or blueprints to control loads; the load guard retains responsibility for restoration across restarts.
+Grid companies base the capacity charge on the month's three highest hours from different days. Effektvakt shows where the current hour is heading and how much it can take. Use notifications only, or let a blueprint switch loads off. The load guard switches them back on, also after a restart.
 
-Supports tariffs using the three highest hourly averages from different days. Missing or stale readings give unknown advice. Automatic spot-price scheduling is not implemented. [Strømkalkulator](https://github.com/fredrik-lindseth/Stromkalkulator) calculates grid charges, taxes and support schemes.
+Effektvakt does not schedule by spot price. [Strømkalkulator](https://github.com/fredrik-lindseth/Stromkalkulator) calculates grid charges, taxes and support.
 
-Setup, sensors and the card support Norwegian and English. Detailed guides are in Norwegian.
+## What you need
+
+- Home Assistant 2025.1.0 or newer.
+- A sensor for the power your home draws from the grid right now, for example from the AMS/HAN meter.
+- A grid company that uses the average of the three highest hours. 69 of the 71 in the list do.
+
+An energy meter improves the advice. [Sensor requirements](docs/input-sensorer.md).
 
 ## Installation
-
-Requires Home Assistant 2025.1.0 or newer.
 
 <!-- ha-marketplace:exclude-start -->
 ### From the Marketplace
@@ -74,36 +72,18 @@ Add `custom:effektvakt-card` to your dashboard. [Card setup and indicators](docs
   <img src="docs/bilder/dashboard.png" alt="Dashboard with the demand dial, remaining-hour cards and weekly chart" width="900">
 </p>
 
-Register [loads](docs/laster.md) under Configure and import [blueprints](docs/blueprints.md) for notifications or reductions. Choose time limits to suit each load; [profiles](docs/lastprofiler.md) estimate the remaining-hour contribution.
+Register [loads](docs/laster.md) under Configure, and import [blueprints](docs/blueprints.md) for notifications or reductions.
 
-## Quality and development
-
-CI tests the promised minimum and current Home Assistant versions, checks the package with hacs/action and hassfest, and requires 95% combined test coverage. [Codecov](https://app.codecov.io/gh/fredrik-lindseth/hacs-effektvakt) publishes the reports. See the [development guide](docs/development.md) for environments and commands.
+**Do not let Effektvakt switch off anything that must stay on, such as a freezer, medical equipment or an alarm.** If Home Assistant stops while a load is off, the load stays off until Home Assistant is running again.
 
 ## Documentation
 
-| Document | Contents |
-| --- | --- |
-| [Savings potential](docs/sparepotensial.md) | Monthly target and historical simulation |
-| [Laundry during cheaper grid periods](docs/scenario-nattvask.md) | Consumption, timing and grid charges |
-| [Norgespris or spot prices](docs/scenario-norgespris.md) | Price schemes and a higher Norgespris |
-| [Load profiles](docs/lastprofiler.md) | Method, local analysis and interpretation |
-| [Measurement report](docs/research/lastprofil-rapport.md) | Synthetic example and reporting guide |
-| [Setup](docs/oppsett.md) | Configuration step by step |
-| [Sensors](docs/sensorer.md) | Sensors and attributes |
-| [Calculations](docs/beregninger.md) | Formulas and calculation logic |
-| [Input sensors](docs/input-sensorer.md) | Sensor requirements and known sources |
-| [Loads](docs/laster.md) | Controllable loads and thresholds |
-| [Blueprints](docs/blueprints.md) | Import, inputs and examples |
-| [Dashboard card](docs/dashboard-kort.md) | Lovelace card |
-| [Physical panel](docs/fysisk-panel.md) | ESP32 panel concept, not built |
-| [Limitations](docs/begrensninger.md) | Known limitations |
-| [DSO data](docs/dso.md) | Tariff data and updates |
-| [Development](docs/development.md) | Developer guide |
-| [Actions](docs/handlinger.md) | Actions for your own automations |
-| [Troubleshooting](docs/feilsoking.md) | Unknown advice and other problems |
-| [Removal](docs/fjerning.md) | Removing Effektvakt safely |
-| [FAQ](docs/faq.md) | Frequently asked questions |
+- Usage: [sensors](docs/sensorer.md), [load profiles](docs/lastprofiler.md), [actions](docs/handlinger.md) and [grid companies](docs/dso.md)
+- Savings: [laundry in cheaper periods](docs/scenario-nattvask.md) and [Norgespris or spot prices](docs/scenario-norgespris.md)
+- Help: [FAQ](docs/faq.md), [troubleshooting](docs/feilsoking.md) and [limitations](docs/begrensninger.md)
+- Development: [development guide](docs/development.md), [formulas](docs/beregninger.md) and [physical panel concept](docs/fysisk-panel.md)
+
+Setup, sensors and the card support Norwegian and English. The guides are in Norwegian.
 
 ## License
 

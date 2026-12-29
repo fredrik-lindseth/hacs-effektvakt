@@ -1,37 +1,35 @@
 # Kuttbare laster
 
-Registrer laster under **Konfigurer → Legg til en kuttbar last**. Du kan også redigere og fjerne dem der. Velg bare forbruk som kan utsettes innenfor lastens behov og tidsgrenser.
+Registrer laster under **Konfigurer → Legg til en kuttbar last**. Selve kuttet krever i tillegg en automasjon fra en [blueprint](blueprints.md).
+
+**Velg bare forbruk som tåler å stå av en stund.** Fryser, medisinsk utstyr og alarm skal ikke kuttes. Stopper Home Assistant under et kutt, står lasten av til Home Assistant er oppe igjen. Er Effektvakt [fjernet](fjerning.md) før omstarten, må du slå på lasten selv.
 
 | Felt | Bruk |
 | --- | --- |
-| Effektsensor | Målt aktivitet; kan utelates ved manuell profil. |
-| Bryter/aktuator | Valgfri switch eller climate-entitet; bruk samme entitet som blueprinten styrer. |
-| Terskel (W) | Lasten teller når målt effekt er strengt over terskelen. Standard 100 W. |
-| Navn | Valgfritt visningsnavn; ellers brukes sensorens navn. |
+| Effektsensor | Målt effekt for bare denne lasten; kan utelates ved manuell profil. |
+| Styringsenhet | Valgfri switch eller climate; velg den samme entiteten som blueprinten styrer. |
+| Terskel for «på» (W) | Lasten teller når målt effekt er strengt over terskelen. Standard 100 W. |
+| Navn | Valgfritt; ellers brukes sensorens navn. |
 
 ## Terskelen
 
-Velg terskel over standby og under aktiv effekt. Eksempel: en bereder på 2 000 W kan ha terskel 1 000 W; varmekabler på 550 W kan ha 100 W. Bruk målinger fra din last, ikke typeskiltet som bevis på aktivitet.
+Velg en terskel over standby og under aktiv effekt. En bereder på 2 000 W kan ha 1 000 W, varmekabler på 550 W kan ha 100 W. Gå ut fra det du måler, ikke typeskiltet.
 
 ## Bryteren
 
-Aktuatoren kobler målingen til lastvernets eierskap. `kuttet` betyr at Effektvakt faktisk har overtatt lasten, ikke bare at bryteren er av. Termostatmodus `heat` betyr heller ikke at elementet varmer. Utilgjengelig aktuator gir ukjent tilstand.
-
-Styring opprettes separat med [blueprints](blueprints.md). Å registrere en last lager ingen kutt-automasjon.
+Med styringsenheten ser Effektvakt når den selv har kuttet lasten. `kuttet` gjelder bare slike kutt, ikke en bryter du har slått av for hånd. At en termostat står i `heat`, betyr ikke at den varmer akkurat nå.
 
 ## Hva sensoren viser
 
-`sensor.effektvakt_tilgjengelig_kutt` summerer effekten til målte laster over terskelen, i kW. Den opprettes bare med minst én målt last. Manuelle profiler uten måling gir separat energi-estimat.
-
-`kutt_kilder` viser alle konfigurerte laster, også de som ikke teller nå. `effekt_w: null` betyr ukjent, ikke null watt. Se [feltene](sensorer.md#kutt_kilder).
+`sensor.effektvakt_tilgjengelig_kutt` er summen av målte laster over terskelen, i kW, og finnes bare når minst én last har effektsensor. `kutt_kilder` viser alle lastene, også de som ikke teller nå. Se [feltene](sensorer.md#kutt_kilder).
 
 ## Et eksempel
 
-En aktiv bereder på 2 000 W og aktive varmekabler på 550 W gir 2,55 kW tilgjengelig kutt. Varigheten avgjør hvor mye energi som kan fjernes fra timen; nominell effekt eller momentan sum er ikke et løfte om en hel times bidrag.
+En aktiv bereder på 2 000 W og aktive varmekabler på 550 W gir 2,55 kW tilgjengelig kutt. Hvor mye timen faktisk går ned, avhenger av hvor lenge de ellers ville stått på. Det er dette [lastprofilene](lastprofiler.md) anslår.
 
 ## Sammenhengen med blueprintene
 
-Enkel lastkutt og climate-blueprinten leser kuttanbefalingen; prioritert lastkutt leser risiko. Varsel-blueprinten foreslår den største målte lasten som teller nå. Egne automasjoner kan kreve målt tilgjengelig effekt:
+Enkel lastkutt og climate-blueprinten følger kuttanbefalingen, mens prioritert lastkutt følger risikoen. Varsel-blueprinten foreslår den største målte lasten som teller nå. I egne automasjoner kan du også kreve at det finnes noe å kutte, her mer enn 0,5 kW:
 
 ```yaml
 condition:
@@ -43,12 +41,6 @@ condition:
     above: 0.5
 ```
 
-Her må tilgjengelig kutt være strengt over 0,5 kW.
-
 ## Fra strategier til laster
 
-Oppsett før entry-versjon 2 migreres automatisk: beredersensor får terskel 1 000 W, ekstra sensorer 100 W. Aktuatorer kunne ikke migreres; koble dem til under Konfigurer.
-
-## Lastprofiler
-
-Historikk eller manuell profil anslår bidraget over tid. En manuell profil uten wattmåling brukes bare til planlegging. Maks kuttvarighet i profilen må passe lastens grenser og blueprinten. Se [lastprofiler](lastprofiler.md).
+Oppsett fra før entry-versjon 2 flyttes over automatisk: beredersensoren får terskel 1 000 W og ekstra sensorer 100 W. Styringsenheten må du velge selv under Konfigurer.
