@@ -36,7 +36,6 @@ from .const import (
     DOMAIN,
     LEGACY_RISIKO_MAPPING,
     RISIKO_GOD_MARGIN,
-    RISIKO_LEVELS,
     RISIKO_RANK,
     STORAGE_VERSION,
     TICK_INTERVAL_BY_RISIKO,
@@ -211,7 +210,7 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
 
     def nullstill_topp_3(self) -> None:
         """Glem dagsmaksene for inneværende måned. Neste tick skriver det til disk."""
-        self._regnskap.daily_max_kw = {}
+        self._regnskap.nullstill_topp_3()
 
     # --- Store-I/O --------------------------------------------------------
 
@@ -225,29 +224,17 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
             return
         data = stored.get("data", {})
         self._regnskap = Timeregnskap.fra_lagring(data, now=dt_util_now())
-        self._les_hysterese(data.get("hysterese_state", {}))
-
-    def _les_hysterese(self, rå: object) -> None:
-        """Sett hysterese-nivået fra lagring. Ukjente nivåer lar det ferske stå."""
-        if not isinstance(rå, dict):
-            return
-        lagret_nivå = str(rå.get("nivå", ""))
-        lagret_nivå = LEGACY_RISIKO_MAPPING.get(lagret_nivå, lagret_nivå)
-        if lagret_nivå in RISIKO_LEVELS:
-            self._hysterese_state.nivå = lagret_nivå
+        self._hysterese_state = HystereseState.fra_lagring(
+            data.get("hysterese_state"), ellers=self._hysterese_state.nivå
+        )
 
     async def _persist(self) -> None:
         """Skriv regnskapet og hysteresen til disk."""
-        pending_since = self._hysterese_state.pending_since
         await self._store.async_save(
             {
                 "data": {
                     **self._regnskap.til_lagring(),
-                    "hysterese_state": {
-                        "nivå": self._hysterese_state.nivå,
-                        "pending_nivå": self._hysterese_state.pending_nivå,
-                        "pending_since": None if pending_since is None else pending_since.isoformat(),
-                    },
+                    "hysterese_state": self._hysterese_state.til_lagring(),
                 }
             }
         )

@@ -41,6 +41,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - Diagnostikkfilen inneholder ikke lenger entitets-ID-er, navnet på oppsettet, navnene du har gitt lastene eller navn fra andre integrasjoner. Entitetene står som aliaser som `sensor.alias_1` og `switch.alias_4`, med samme alias overalt i filen, så den kan legges ved en sak som den er. Filen kan også lastes ned når oppsettet ikke er lastet, og øverste kapasitetstrinn gir ikke lenger ugyldig JSON.
 - «Sett sikkerhetsmargin» godtar bare tall fra 0,1 til 5 kW. Negative tall og «nan» ble før tatt i bruk og ga feil risikonivå.
 - «Sett sikkerhetsmargin» og «Nullstill topp-3-buffer» forsvinner ikke lenger når oppsettet er lastet ut, men svarer at ingen oppsett er lastet. Feilmeldingene fra lastkutt følger språket i Home Assistant.
+- «Nullstill topp-3-buffer» nullstiller også dagsmaksen når den kjøres like etter et timeskifte. Før kunne den komme tilbake med neste måleravlesning.
 - Sletter du oppsettet, forsvinner meldingene i Reparasjoner og den lagrede målehistorikken med det samme. Før ble meldingen stående til Home Assistant startet på nytt. En last som er kuttet, kobles fortsatt inn igjen.
 - En avslått hovedbryter slår seg ikke lenger på når du endrer entitets-ID-en dens i Home Assistant eldre enn 2026.11.
 - Brukere som bare har lesetilgang i Home Assistant, kan ikke lenger kutte laster, endre sikkerhetsmarginen eller nullstille topp-3 gjennom handlingene til Effektvakt. Automasjoner og vanlige brukere merker ingen forskjell.
