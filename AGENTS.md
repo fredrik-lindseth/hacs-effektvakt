@@ -50,7 +50,9 @@ galt en gang, så reglene er ufravikelige:
   en annens commit uten å vite det.
 - `pre-commit run --files <dine filer>`, ikke `--all-files`. Sistnevnte
   formaterer og retter filer andre holder på med.
-- Ikke push med mindre du er bedt om det.
+- Ikke push med mindre du er bedt om det. `main` tar bare imot pull requests
+  med grønn `Releaseport`, og en merge kan publisere en release. Se
+  [docs/release-notes.md](docs/release-notes.md).
 
 Ser du endringer i `git status` du ikke har gjort, er det noen andre. La dem
 være.

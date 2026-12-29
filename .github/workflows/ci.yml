@@ -291,9 +291,8 @@ jobs:
   # Pinnen låser bare selve actionen. Begge starter et containerbilde med
   # flyttbar tagg, så reglene kan fortsatt endre seg uten at noe her er endret.
   # Jobbene har derfor bare lesetilgang og leverer ingen filer til releasen.
-  # validate.yml følger `main` og `master`. Er de trege eller ustabile,
-  # blokkerer de framfor å slippe
-  # noe gjennom, og det er riktig vei å feile. Timeouten er der for at en
+  # validate.yml kjører de samme to om natten. Er de trege eller ustabile,
+  # blokkerer de framfor å slippe noe gjennom, og det er riktig vei å feile. Timeouten er der for at en
   # hengende validator ikke skal holde en kjøring i timevis.
   hacs:
     name: HACS-validering
@@ -322,6 +321,9 @@ jobs:
   # feiler; da er hele poenget å rapportere hvem. skipped og cancelled teller
   # som feil: en jobb som ikke kjørte har ikke sagt at noe er i orden.
   release-gate:
+    # Navnet står i regelsettet for main på GitHub: uten en grønn sjekk med
+    # akkurat dette navnet kan ingen PR merges. Endres det, må regelsettet
+    # endres samtidig.
     name: Releaseport
     if: always()
     needs: [test-unit, test-ha, coverage, check, hacs, hassfest]

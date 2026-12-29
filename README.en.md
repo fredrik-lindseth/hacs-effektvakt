@@ -7,8 +7,8 @@
   <a href="https://www.home-assistant.io/integrations/marketplace/"><img src="https://img.shields.io/badge/Marketplace-Add_from_link-41BDF5.svg" alt="Marketplace: Add from link"></a>
   <a href="https://github.com/fredrik-lindseth/hacs-effektvakt/releases/latest"><img src="https://img.shields.io/github/v/release/fredrik-lindseth/hacs-effektvakt" alt="Release"></a>
   <a href="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/ci.yml"><img src="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/validate.yml"><img src="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/validate.yml/badge.svg" alt="HACS Validation"></a>
-  <a href="https://github.com/fredrik-lindseth/hacs-effektvakt/attestations"><img src="https://img.shields.io/badge/GitHub-attestations-2ea44f.svg" alt="Attestations"></a>
+  <a href="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/codeql.yml"><img src="https://github.com/fredrik-lindseth/hacs-effektvakt/actions/workflows/codeql.yml/badge.svg" alt="CodeQL"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/fredrik-lindseth/hacs-effektvakt"><img src="https://api.scorecard.dev/projects/github.com/fredrik-lindseth/hacs-effektvakt/badge" alt="OpenSSF Scorecard"></a>
   <a href="https://app.codecov.io/gh/fredrik-lindseth/hacs-effektvakt"><img src="https://codecov.io/gh/fredrik-lindseth/hacs-effektvakt/branch/main/graph/badge.svg" alt="Codecov"></a>
 </p>
 <!-- ha-marketplace:exclude-end -->

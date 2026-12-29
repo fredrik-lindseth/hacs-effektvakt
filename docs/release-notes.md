@@ -17,7 +17,14 @@ just release-plan
 
 Les noten slik brukeren møter den. Hvert punkt skal si hva brukeren får, merker eller må gjøre. En kort overskrift gjør ikke et langt teknisk avsnitt kort.
 
-Push til `main` kjører CI. Er testene, HA-versjonsmatrisen, dekning, kvalitet, HACS og hassfest grønne, **publiseres den daterte versjonen**. En versjon uten dato slippes ikke.
+`main` tar ikke imot direkte push, heller ikke fra eieren. Commit på en gren, push grenen, åpne en PR mot `main` og vent til `Releaseport` er grønn. Grenen må være oppdatert mot `main`. Godkjenning kreves ikke.
+
+**Mergen slipper den daterte versjonen.** Den starter `release.yml`, som kjører CI på nytt for mergecommiten og publiserer når testene, HA-versjonsmatrisen, dekning, kvalitet, HACS og hassfest er grønne. En versjon uten dato slippes ikke.
+
+- Bruk merge eller squash. GitHub signerer ikke commitene når du velger rebase, og da stemmer ikke [SECURITY.md](../SECURITY.md) lenger.
+- Ikke skriv `[skip ci]`. I siste commit på grenen gjør det at `Releaseport` aldri kjører, så PR-en blir stående til du pusher en ny commit. I mergecommiten gjør det at `release.yml` ikke starter.
+
+ZIP-en og attestasjonen som `effektvakt.zip.intoto.jsonl` lastes opp til et utkast og leses tilbake før utgivelsen publiseres. En låst utgivelse kan ikke få filer i ettertid.
 
 Etter publisering:
 
