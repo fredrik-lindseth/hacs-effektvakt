@@ -42,7 +42,6 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - «Sett sikkerhetsmargin» og «Nullstill topp-3-buffer» forsvinner ikke lenger når oppsettet er lastet ut, men svarer at ingen oppsett er lastet. Feilmeldingene fra lastkutt følger språket i Home Assistant.
 - Sletter du oppsettet, forsvinner meldingene i Reparasjoner og den lagrede målehistorikken med det samme. Før ble meldingen stående til Home Assistant startet på nytt. En last som er kuttet, kobles fortsatt inn igjen.
 - En avslått hovedbryter slår seg ikke lenger på når du endrer entitets-ID-en dens i Home Assistant eldre enn 2026.11.
-- En bryter eller termostat som ikke svarer, holder ikke lenger tilbake gjeninnkoblingen av de andre lastene. Lastvernet gir opp kallet etter 30 sekunder og prøver igjen.
 - Brukere som bare har lesetilgang i Home Assistant, kan ikke lenger kutte laster, endre sikkerhetsmarginen eller nullstille topp-3 gjennom handlingene til Effektvakt. Automasjoner og vanlige brukere merker ingen forskjell.
 
 ### Dokumentasjon

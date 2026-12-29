@@ -42,10 +42,6 @@ TILLATTE_KALL: frozenset[tuple[str, str]] = frozenset(
     {("switch", "turn_off"), ("switch", "turn_on"), ("climate", "set_temperature")}
 )
 
-# HA har ingen tidsgrense paa et kall som venter paa svar. Uten denne ville en
-# integrasjon som henger, holdt laasen og hindret gjeninnkobling av alle laster.
-KALL_FRIST_SEKUNDER = 30
-
 SKJEMA = vol.Schema(
     {
         vol.Required("entity_id"): cv.entity_id,
@@ -215,12 +211,11 @@ class Lastvern:
                     await self._slipp(entity_id, kutt)
 
     async def _kall(self, service: str, data: dict[str, Any]) -> None:
-        """Send ett av de tillatte kallene til en last, med tidsgrense."""
+        """Send ett av de tillatte kallene til en last."""
         domain = data["entity_id"].split(".")[0]
         if (domain, service) not in TILLATTE_KALL:
             raise ValueError(f"Effektvakt kaller ikke {domain}.{service}")
-        async with asyncio.timeout(KALL_FRIST_SEKUNDER):
-            await self.hass.services.async_call(domain, service, data, blocking=True)
+        await self.hass.services.async_call(domain, service, data, blocking=True)
 
     async def _slipp(self, entity_id: str, kutt: Lastkutt) -> None:
         state = self.hass.states.get(entity_id)
