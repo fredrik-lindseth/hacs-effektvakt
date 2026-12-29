@@ -396,7 +396,6 @@ class Timeregnskap:
         # av måleren. Neste avlesning bytter den ut, så de to aldri legges oppå
         # hverandre.
         self.estimert_siden_maaler_kwh: float = 0.0
-        self.nullstilt: datetime | None = None
         self.siste_maaler_kwh: float | None = None
         self.siste_maaler_ts: datetime | None = None
         self.siste_effekt_kw: float = 0.0
@@ -587,45 +586,13 @@ class Timeregnskap:
         self.siste_maaler_kwh = None
         self.siste_maaler_ts = None
 
-    def historikkvindu(self, *, now: datetime) -> tuple[datetime, datetime] | None:
-        """Tiden i måneden som statistikken kan svare for, eller None.
-
-        Fram til timen vi selv holder på med, og ikke forbi en nullstilling
-        brukeren har bedt om.
-        """
-        if self.current_hour_start is None or self.current_month != now.strftime("%Y-%m"):
-            return None
-        til = self.ventende_time.hour_start if self.ventende_time is not None else self.current_hour_start
-        fra = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        if self.nullstilt is not None:
-            fra = max(fra, self.nullstilt, key=tidslinje)
-        return (fra, til) if tidslinje(fra) < tidslinje(til) else None
-
-    def fyll_fra_historikk(self, dagsmaks: dict[date, float]) -> int:
-        """Ta med dagsmakser fra statistikken. Egen måling senkes aldri.
-
-        Returnerer hvor mange dager som ble løftet.
-        """
-        loeftet = 0
-        for dag, kw in dagsmaks.items():
-            if dag.strftime("%Y-%m") != self.current_month:
-                continue
-            if self.ventende_time is not None and self.ventende_time.hour_start.date() == dag:
-                # Rettes timen ned, er det denne verdien dagen faller tilbake til.
-                self.ventende_time.dagsmaks_foer = max(self.ventende_time.dagsmaks_foer, kw)
-            if kw > self.daily_max_kw.get(dag, 0.0):
-                self.daily_max_kw[dag] = kw
-                loeftet += 1
-        return loeftet
-
-    def nullstill_topp_3(self, *, now: datetime) -> None:
-        """Glem dagsmaksene for inneværende måned, også dem statistikken har.
+    def nullstill_topp_3(self) -> None:
+        """Glem dagsmaksene for inneværende måned.
 
         Timen som nettopp sluttet, kan vente på måleren. Den husker dagsmaksen
         fra før seg, og uten dette kom den tilbake med neste avlesning.
         """
         self.daily_max_kw = {}
-        self.nullstilt = now
         if self.ventende_time is not None:
             self.ventende_time.dagsmaks_foer = 0.0
 
@@ -775,7 +742,6 @@ class Timeregnskap:
         return {
             "current_month": self.current_month,
             "daily_max_kw": {d.isoformat(): kw for d, kw in self.daily_max_kw.items()},
-            "nullstilt": iso_eller_none(self.nullstilt),
             "current_hour_kwh": self.current_hour_kwh,
             "current_hour_start": iso_eller_none(hour_start),
             "estimert_siden_maaler_kwh": self.estimert_siden_maaler_kwh,
@@ -823,7 +789,6 @@ class Timeregnskap:
         regnskap.current_hour_start = parse_stored_datetime(rå.get("current_hour_start"))
         regnskap.estimert_siden_maaler_kwh = stored_float(rå.get("estimert_siden_maaler_kwh"))
         regnskap.siste_maaler_kwh = _les_siste_maalerstand(rå, current_hour_kwh=regnskap.current_hour_kwh)
-        regnskap.nullstilt = parse_stored_datetime(rå.get("nullstilt"))
         regnskap.siste_maaler_ts = parse_stored_datetime(rå.get("siste_maaler_ts"))
         if regnskap.siste_maaler_ts is None and "siste_maaler_kwh" not in rå:
             # Lagring fra før avstemmingen har ingen tid å måle standen mot.

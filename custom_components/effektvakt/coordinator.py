@@ -41,7 +41,6 @@ from .const import (
     TICK_INTERVAL_BY_RISIKO,
     WATCHDOG_STALE_THRESHOLD_SECONDS,
 )
-from .historikk import hent_dagsmaks
 from .hysterese import HystereseState, apply_hysteresis
 from .laster import (
     KuttSporing,
@@ -182,8 +181,6 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
         self._kuttsporing: dict[str, KuttSporing] = {}
         self._store = lag_store(hass, entry.entry_id)
         self._store_loaded = False
-        self.historikk_status = "ikke_hentet"
-        self.historikk_dager = 0
         self._lagring_venter = False
         self._sist_laast_inn: tuple[object, ...] | None = None
 
@@ -219,29 +216,7 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
 
     def nullstill_topp_3(self) -> None:
         """Glem dagsmaksene for inneværende måned. Neste tick skriver det til disk."""
-        self._regnskap.nullstill_topp_3(now=dt_util_now())
-
-    async def hent_historikk(self) -> None:
-        """Fyll månedens dagsmaks med timene fra før Effektvakt målte selv."""
-        vindu = self._regnskap.historikkvindu(now=dt_util_now())
-        if vindu is None:
-            self.historikk_status = "ikke_noedvendig"
-            return
-        fra, til = vindu
-        dagsmaks = await hent_dagsmaks(
-            self.hass, effektsensor=self.power_sensor, energisensor=self.energy_sensor, fra=fra, til=til
-        )
-        if dagsmaks is None:
-            self.historikk_status = "utilgjengelig"
-            return
-        self.historikk_status = "hentet"
-        # Måneden kan ha rullet, eller brukeren ha nullstilt, mens vi ventet på databasen.
-        naa = self._regnskap.historikkvindu(now=dt_util_now())
-        if naa is None or naa[0] != fra:
-            return
-        self.historikk_dager = self._regnskap.fyll_fra_historikk(dagsmaks)
-        if self.historikk_dager:
-            await self.async_request_refresh()
+        self._regnskap.nullstill_topp_3()
 
     # --- Store-I/O --------------------------------------------------------
 

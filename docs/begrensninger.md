@@ -40,9 +40,9 @@ Risikonivået lagres, men nedtelling for ventende nedgang starter på nytt etter
 
 Uten energimåler bygger timeregnskapet bare på effektintegrasjon. Projeksjonen er særlig følsom for kortvarige laster tidlig i timen. En [energimåler](input-sensorer.md#energy-sensor-anbefalt) korrigerer anslaget.
 
-## Månedens dagsmaks før oppsettet kommer fra statistikken
+## Ingen historikk mellom instanser
 
-Setter du opp Effektvakt midt i en måned, hentes de tidligere dagene fra [Home Assistants langtidsstatistikk](beregninger.md#dager-før-effektvakt-ble-satt-opp). Har sensoren ingen statistikk, starter måneden på null, og topp-3 blir for lav til den er over.
+Data lagres per `entry_id`. Sletter og oppretter du integrasjonen på nytt midt i måneden, mangler tidligere døgnmaks i det nye oppsettet.
 
 ## Lastprofil er et anslag for planlegging
 

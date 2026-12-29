@@ -163,8 +163,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _meld_oppsettsproblemer(hass, entry, meldt, valgt_maal_kw=coordinator.valgt_maal_kw)
 
     entry.async_on_unload(coordinator.async_add_listener(_meld_etter_tariffskifte))
-    # I bakgrunnen: en stor database skal ikke holde igjen oppsettet.
-    entry.async_create_background_task(hass, coordinator.hent_historikk(), "effektvakt dagsmaks fra statistikk")
 
     terskler = {
         last.effekt_sensor: last.terskel_w

@@ -444,7 +444,6 @@ def _fingeravtrykk(felt: set[str]) -> str:
 # Linjene over er historikk og skal ikke røres.
 SKJEMA_FINGERAVTRYKK: dict[int, str] = {
     1: "965ec9dd0ea89499",
-    2: "c3c2fd7bf53c5a2a",
 }
 
 

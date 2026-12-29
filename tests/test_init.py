@@ -47,9 +47,6 @@ class _FakeCoordinator:
     async def async_request_refresh(self) -> None:
         self.refresh_count += 1
 
-    async def hent_historikk(self) -> None:
-        pass
-
 
 def _make_hass(entries: list | None = None):
     """hass-mock med et ekte tjenesteregister, saa vi kan telle registreringer."""

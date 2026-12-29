@@ -63,7 +63,7 @@ if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
 
-DIAGNOSTICS_SCHEMA_VERSION: int = 2
+DIAGNOSTICS_SCHEMA_VERSION: int = 1
 
 # Valgene brukeren har tatt i oppsettet. Tall, bool og våre egne ord: de sier
 # hva vakten regnet med, ikke hvem den regnet for.
@@ -284,10 +284,6 @@ HISTORIKK_STATUSER: frozenset[str] = frozenset(
         "klar",
         "historikk_utdatert",
         "manuell",
-        # Månedens dagsmaks fra statistikken.
-        "ikke_noedvendig",
-        "utilgjengelig",
-        "hentet",
     }
 )
 
@@ -538,8 +534,6 @@ def _coordinator_seksjon(coordinator: Any, laster: _Laster) -> dict[str, Any]:
         "siste_oppdatering_vellykket": vellykket if isinstance(vellykket, bool) else None,
         "siste_feil_type": _feiltype(coordinator),
         "daily_max_kw_count": len(getattr(regnskap, "daily_max_kw", None) or {}),
-        "historikk_status": rens_trygg(getattr(coordinator, "historikk_status", None)),
-        "historikk_dager": rens_trygg(getattr(coordinator, "historikk_dager", None)),
         "previous_month_top_3_snitt_kw": rens_trygg(getattr(regnskap, "previous_month_top_3_snitt_kw", None)),
         "hysterese_state": {
             "nivå": rens_trygg(getattr(hysterese, "nivå", None)),

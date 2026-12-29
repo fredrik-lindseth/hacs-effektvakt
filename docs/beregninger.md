@@ -55,12 +55,6 @@ Mangler mer enn fem minutter[^fem] av timen, ville projeksjonen blitt for lav. R
 
 Med `TRE_DØGNMAX_MND` lagres én dagsmaks per dato: dagens høyeste fullførte timegjennomsnitt, med tre desimaler. Summen av de inntil tre høyeste deles alltid på tre, og dager som mangler, teller som null. Tallet er derfor det laveste måneden kan ende på. `MND_MAX` og ukjent tariffmetode gir ingen råd.
 
-### Dager før Effektvakt ble satt opp
-
-Ved hver oppstart leses månedens timer fra Home Assistants langtidsstatistikk. Energisensoren går foran effektsensoren. En dag får den høyeste verdien av egen måling og statistikk, så ingenting telles dobbelt. Har Home Assistant vært nede en time, brukes ikke energien i timen etter, for den kan inneholde forbruket fra hele pausen.
-
-Kjører du «Nullstill topp-3-buffer», hentes ikke timene før nullstillingen tilbake.
-
 ### Snitt på nøyaktig en terskel
 
 De fleste nettselskap legger et snitt på nøyaktig 5,000 kW i trinnet over. Noen skriver trinnene «til og med» og holder det i trinnet under. `terskel_inkludert` i [tariffdataene](satsvedlikehold.md#formatet) sier hva som gjelder.[^grensetreff] Egendefinerte trinn regnes som det vanlige, altså trinnet over.

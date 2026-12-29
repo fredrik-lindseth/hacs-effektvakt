@@ -29,7 +29,6 @@ Solproduksjon som alt er med i nettmålingen, trekkes ikke fra igjen. Flyttet fo
 | `coordinator.py`, `avlesning.py` | Hente målinger, kjøre domenelogikk og lagre tilstand. |
 | `modell.py`, `timeregnskap.py`, `hysterese.py` | Terskler, timeregnskap og risiko uten HA-import. |
 | `laster.py`, `lastprofil.py`, `profilestimat.py`, `lastprofiler.py` | Lastbidrag og profilanalyse. |
-| `historikk.py` | Månedens dagsmaks fra recorderens timestatistikk. |
 | `profilhistorikk.py`, `lastvern.py` | Recorder-adapter og vedvarende kuttansvar. |
 | `services.py`, `tilgang.py` | Tjenestene for sikkerhetsmargin og topp-3, og tilgangskravet for alle tre. |
 | `reparasjoner.py`, `sensorvakt.py` | Meldingene i Reparasjoner, også når en sensor er borte. |

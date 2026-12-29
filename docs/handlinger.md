@@ -20,7 +20,7 @@ Verdien gjelder til integrasjonen lastes på nytt, for eksempel når Home Assist
 
 ## Nullstill topp-3
 
-`effektvakt.reset_topp_3` sletter dagsmaksene Effektvakt har registrert denne måneden. Bruk den hvis en feil i måleren har gitt en topp som ikke fantes. Slettingen kan ikke angres, timene hentes ikke tilbake fra statistikken, og nettselskapets fakturagrunnlag endres ikke.
+`effektvakt.reset_topp_3` sletter dagsmaksene Effektvakt har registrert denne måneden. Bruk den hvis en feil i måleren har gitt en topp som ikke fantes. Slettingen kan ikke angres, og nettselskapets fakturagrunnlag endres ikke.
 
 ```yaml
 action: effektvakt.reset_topp_3
