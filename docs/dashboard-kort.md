@@ -1,10 +1,8 @@
 # Effektvakt-kortet
 
-Kortet følger med integrasjonen og finnes i Home Assistants kortvelger. Etiketter og editor følger HA-språket på norsk og engelsk.
-
 ## Legg det inn
 
-Velg Effektvakt i kortvelgeren, eller bruk YAML:
+Kortet følger med integrasjonen. Velg Effektvakt i kortvelgeren, eller bruk YAML:
 
 ```yaml
 type: custom:effektvakt-card
@@ -12,7 +10,7 @@ entity: sensor.effektvakt_projisert_time_snitt
 tittel: Effektvakt
 ```
 
-Bruk din egen entitets-ID hvis den er omdøpt. For dashbordet fra README: lim inn [dashboard-eksempel.yaml](dashboard-eksempel.yaml) i et nytt dashbord via «Rediger i YAML». Bytt `BYTT_MEG` til din kumulative energisensor, og tilpass Effektvakt-entitetene ved behov.
+Vil du ha hele dashbordet fra README, limer du [dashboard-eksempel.yaml](dashboard-eksempel.yaml) inn i et nytt dashbord via «Rediger i YAML». Bytt `BYTT_MEG` til din kumulative energisensor. Har du døpt om Effektvakt-entitetene, må ID-ene også rettes.
 
 ## Hva viser kortet?
 
@@ -24,25 +22,21 @@ Bruk din egen entitets-ID hvis den er omdøpt. For dashbordet fra README: lim in
 | Ytre bånd | Kapasitetstrinn og månedspris. Forventet trinn er tykt, neste trinn rødt. |
 | `---` | Ingen gyldig måling. Viserne parkeres på null; meldingen under forklarer hvorfor. |
 
-Trekanten nullstilles ved månedsskiftet og huskes per entitet og nettleser. En ny nettleser starter med sensorens verdi. En lav rød viser senker ikke allerede registrerte månedstopper.
-
-De faste instrumentmerkene er dekor fra originalskivene. De beskriver ikke nøyaktigheten eller funksjonene til Effektvakt.
+Trekanten nullstilles ved månedsskiftet og huskes per entitet og nettleser. De andre merkene på skiven er dekor fra originalinstrumentene og sier ingenting om nøyaktigheten til Effektvakt.
 
 ## Kortvalg
-
-Valgene finnes også i den visuelle editoren.
 
 | Nøkkel | Betydning |
 | --- | --- |
 | `entity` | Påkrevd: sensoren for projisert timegjennomsnitt. |
 | `kostnad_entity` | Valgfri kostnadssensor; finnes automatisk på samme enhet. |
-| `maks_kw` | Skalatopp, standard 15 kW. Rundes opp til en lesbar skalatopp. |
+| `maks_kw` | Skalatopp, standard 15 kW. Rundes opp til nærmeste lesbare verdi. |
 | `stil` | `geha` (lineær, standard) eller `gossen` (komprimert mot toppen). |
 | `tittel` | Valgfri overskrift. |
 
 ## Ressurser i YAML-modus
 
-Vanligvis registreres kortressursen automatisk. Bruker du Lovelace-ressurser i `configuration.yaml`, legg den inn selv:
+Kortressursen registreres automatisk. Unntaket er når du bruker Lovelace-ressurser i `configuration.yaml`. Da legger du den inn selv:
 
 ```yaml
 lovelace:
@@ -60,6 +54,6 @@ Sett `v` til installert versjon fra `manifest.json`, og oppdater ved oppgraderin
 | Kortet mangler eller viser «Konfigurasjonsfeil» | Se Innstillinger → Dashbord → Ressurser og YAML-oppsettet over. Last siden på nytt uten cache. |
 | «Fikk ikke hentet skiven» | Kontroller `entity` og integrasjonens oppstartslogg. Kortet prøver igjen automatisk. |
 | Ingen trinn er merket | Kontroller kostnadssensoren, eller sett `kostnad_entity` eksplisitt. |
-| Trekanten står for høyt | Den husker maksimum. Nullstilles ved månedsskiftet; kan også slettes fra nettleserens `localStorage`. |
+| Trekanten står for høyt | Den husker det høyeste snittet til månedsskiftet. Vil du nullstille den før, slett den fra nettleserens `localStorage`. |
 
 Utvikling og prøvebenk står i [utviklerguiden](development.md#prøve-lovelace-kortet).
