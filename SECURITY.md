@@ -1,31 +1,33 @@
 # Sikkerhet og verifisering
 
+## Kort fortalt
+
+- Effektvakt kan slå brytere av og på og endre temperaturen på termostater. Det skjer bare når en automasjon, et skript eller en bruker ber om det.
+- Integrasjonen bruker ikke nettet og installerer ingen Python-pakker.
+- Home Assistant har ingen sandkasse. Alle egendefinerte integrasjoner får full tilgang, så du må stole på den som har laget dem.
+- Du kan [sjekke koden](#sjekk-selv) og [kontrollere ZIP-filen](#verifiser-en-utgivelse) selv.
+- Har du funnet en sårbarhet, [meld den privat](https://github.com/fredrik-lindseth/hacs-effektvakt/security/advisories/new).
+
 ## Hva du stoler på når du installerer
 
-Home Assistant kjører egendefinerte integrasjoner uten sandkasse. Koden her har samme tilgang som Home Assistant selv, både til hjemmet ditt og til dataene dine. [Dokumentasjonen for Marketplace](https://www.home-assistant.io/integrations/marketplace/) sier at Home Assistant-prosjektet ikke tester, reviderer eller støtter det som ligger der, og at du installerer på egen risiko.
-
-Du må stole på vedlikeholderen og GitHub-kontoen bak repoet. Det er én vedlikeholder, og en push til `main` blir en utgivelse når versjonen har fått dato i endringsloggen og de automatiske testene er grønne. Attestasjonen viser hvilken commit ZIP-filen er bygget fra, ikke at innholdet i commiten er trygt. Commits på `main` etter `9ab9d49` (6. desember 2026) er signert. Eldre commits er usignert.
+Home Assistant-prosjektet [tester eller støtter ikke](https://www.home-assistant.io/integrations/marketplace/) det som ligger i Marketplace. Du må stole på vedlikeholderen, som er én person, og på GitHub-kontoen bak repoet. Attestasjonen viser hvilken commit ZIP-filen er bygget fra, ikke at koden er trygg. Commits på `main` etter `9ab9d49` (6. desember 2026) er signert, eldre er usignert.
 
 ### Enhetene Effektvakt kan styre
 
-Effektvakt kan slå brytere (`switch`) av og på og endre temperaturen på termostater (`climate`). Integrasjonen kaller ingen andre tjenester. Det skjer bare gjennom handlingen `effektvakt.styr_last`, som blueprintene bruker. Uten en automasjon, et script eller en bruker som ber om kutt, styrer Effektvakt ingenting.
+All styring går gjennom handlingen `effektvakt.styr_last`, som blueprintene bruker.
 
-- Handlingen godtar alle brytere og termostater i Home Assistant, ikke bare lastene i oppsettet. Velg derfor ikke en bryter som må stå på, for eksempel til fryser, medisinsk utstyr eller alarm.
-- Bare brytere som står på, og termostater som står høyere enn temperaturen under kuttet, blir kuttet. Den temperaturen kan ikke settes under 5 °C.
-- Lasten kobles inn igjen ved neste hele time eller etter lengste kuttid, det som kommer først. Det virker også om beregningene stopper eller oppsettet slettes.
-- Stopper Home Assistant under et kutt, forblir lasten av til Home Assistant er oppe igjen. Kommer den ikke opp, eller er Effektvakt fjernet før omstarten, må du slå på lasten selv. Se [Fjerne Effektvakt](docs/fjerning.md).
-- Hovedbryteren stopper bare automasjoner der den er valgt. Den hindrer nye kutt, ikke gjeninnkobling.
-- Brukere med bare lesetilgang blir avvist. Andre brukere og automasjoner kan be om kutt av laster de ellers har lov til å styre.
+- Den godtar alle brytere (`switch`) og termostater (`climate`), ikke bare lastene i oppsettet. Velg ikke noe som må stå på, som fryser, medisinsk utstyr eller alarm.
+- Den kutter bare brytere som står på, og termostater som står høyere enn kuttemperaturen. Kuttemperaturen kan ikke settes under 5 °C.
+- Lasten kobles inn igjen ved neste hele time eller etter lengste kuttid, det som kommer først, også om beregningene stopper eller oppsettet slettes. Unntaket er at en enhet som aldri svarer, [kan holde igjen de andre](docs/begrensninger.md#en-enhet-som-aldri-svarer-kan-holde-igjen-de-andre).
+- Stopper Home Assistant under et kutt, står lasten av til Home Assistant er oppe igjen. Kommer den ikke opp, eller er Effektvakt [fjernet](docs/fjerning.md) før omstarten, må du slå på lasten selv.
+- Hovedbryteren stopper bare nye kutt, og bare fra automasjoner der den er valgt.
+- Brukere uten rett til å styre enheten i Home Assistant blir avvist. Automasjoner som starter av seg selv, har ingen bruker og blir ikke sjekket.
 
-Effektvakt erstatter ikke sikringer, termostater eller andre elektriske vern.
+Effektvakt erstatter ikke sikringer eller andre elektriske vern.
 
-### Data og nettverk
+### Data
 
-Effektvakt gjør ingen nettverkskall og installerer ingen Python-pakker. Integrasjonen leser sensorene du velger, og siste ukes historikk for laster med automatisk profil. Målinger og aktive kutt lagres i Home Assistants egen lagringsmappe.
-
-Kortet laster ingenting fra andre nettsteder og styrer ingen enheter. Det henter skiven med én lesende kommando, som alle innloggede brukere kan bruke og som viser nettselskap og kapasitetstrinn. Månedens høyeste verdi huskes i nettleseren. Effektvakt legger kortet til i dashbordressursene og fjerner det når det siste oppsettet slettes. Selve kortfilen kan hentes uten innlogging, men inneholder ingen data fra hjemmet ditt.
-
-Diagnostikkfilen bygges fra en liste over tillatte felt, uten navn og entitets-ID-er. Den inneholder forbrukstall og nettselskap, så les den før du deler den.
+Effektvakt leser sensorene du velger, og siste ukes historikk for laster med automatisk profil. Målinger og aktive kutt lagres i Home Assistant. Kortet laster ingenting fra andre nettsteder og styrer ingen enheter. Alle innloggede brukere kan hente skiven, som viser nettselskap og kapasitetstrinn. Diagnostikkfilen inneholder forbrukstall og nettselskap, så les den før du deler den.
 
 ### Sjekk selv
 
@@ -76,6 +78,8 @@ shasum -a 256 ~/Downloads/effektvakt.zip /tmp/effektvakt.zip
 `just release-verify v0.5.0` kontrollerer tagg, ZIP-fil og attestasjon samlet. Den krever [just](https://github.com/casey/just) og GitHub CLI. Se også [releaseflyten](docs/release-notes.md).
 
 Den samlede kontrollen feiler for v0.4.0. Historikken i repoet ble skrevet om etter den utgivelsen, så attestasjonen viser til en commit taggen ikke lenger peker på. ZIP-filen er lik et nytt bygg fra dagens tagg.
+
+Nye utgivelser etter v0.4.0 [låses av GitHub](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases) når de publiseres. Da kan verken taggen eller ZIP-filen byttes ut, men tittel og notater kan fortsatt endres. En låst utgivelse er merket «Immutable» under tittelen på utgivelsessiden. v0.4.0 er ikke låst.
 
 ## Rapportere sikkerhetsproblemer
 
