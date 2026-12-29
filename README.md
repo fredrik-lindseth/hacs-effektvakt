@@ -16,13 +16,9 @@ Effektvakt regner ut hvor høyt time-snittet ditt ender, og sier fra i tide hvis
 
 ## Hva kan du spare?
 
-Hos BKK gir ett lavere kapasitetstrinn fra 5–10 til 2–5 kW **165 kr mindre nettleie per måned**. To til fire slike måneder gir 330–660 kr/år; fem gir 825 kr. Elbil, bereder og oppvarming gir fleksibilitet til å flytte toppene.
+Hos BKK gir ett lavere kapasitetstrinn, fra 5–10 til 2–5 kW, **165 kr mindre nettleie per måned** med 2026-prisene. To til fire slike måneder gir 330–660 kr/år, omtrent 2–4 % av samlet kraftkostnad og nettleie i et eksempelhus med 16 000 kWh/år. Fem måneder gir 825 kr.
 
-Dette er betinget potensial. I et eksempelhus med 16 000 kWh/år tilsvarer 330–660 kr omtrent 2–4 % av samlet kraftkostnad og nettleie. Se [årsregnestykket og forutsetningene](docs/sparepotensial.md#hva-kan-det-bli-på-et-år).
-
-## Et regneeksempel fra BKK
-
-1 kW lavere topp-3-snitt ville gitt 330 kr mindre kapasitetsledd over desember 2025 og februar 2026; 600 W ville ikke vært nok. Varighet og gjenoppvarming avgjør om det er mulig. [Historiske tall og simulering](docs/sparepotensial.md).
+Du sparer bare når snittet faktisk havner i et lavere trinn. I et regneeksempel fra BKK ville 1 kW lavere topp-3-snitt gitt 330 kr mindre over desember 2025 og februar 2026, mens 600 W ikke ville vært nok. Elbil, bereder og oppvarming er laster det går an å flytte på. [Regnestykket og forutsetningene](docs/sparepotensial.md).
 
 <p align="center">
   <img src="docs/bilder/skive-gossen.png" alt="Effektvakt-kortet: en gjenskapt analog effektvakt med kW-skala, kapasitetstrinn med månedspris, og tre visere" width="420">
@@ -30,9 +26,9 @@ Dette er betinget potensial. I et eksempelhus med 16 000 kWh/år tilsvarer 330�
 
 ## Hvordan det virker
 
-Sensorene viser projisert timegjennomsnitt, margin, risiko, topp-3-snitt og tilgjengelig kutt. Bruk varsler eller blueprints til å styre laster; lastvernet husker gjeninnkoblingsansvaret gjennom omstart.
+Sensorene viser projisert timegjennomsnitt, margin, risiko, topp-3-snitt og tilgjengelig kutt. Du kan nøye deg med varsler, eller la blueprints kutte laster for deg. Lastvernet kobler dem inn igjen, også etter en omstart.
 
-Støtter kapasitetstariffer med tre høyeste timer fra ulike dager. Manglende eller gamle målinger gir ukjent råd. Automatisk spotprisplanlegging er ikke implementert. [Strømkalkulator](https://github.com/fredrik-lindseth/Stromkalkulator) beregner nettleie, avgifter og støtteordninger.
+Effektvakt støtter kapasitetstariffer som bruker de tre høyeste timene fra ulike dager. Mangler målingene eller er de for gamle, blir rådene ukjente. Integrasjonen planlegger ikke etter spotpris, og [Strømkalkulator](https://github.com/fredrik-lindseth/Stromkalkulator) beregner nettleie, avgifter og støtteordninger.
 
 Oppsett, sensorer og kort støtter norsk og engelsk. Detaljveiledningene er norske.
 
@@ -74,36 +70,31 @@ Legg `custom:effektvakt-card` til i dashbordet. [Kortoppsett og visere](docs/das
   <img src="docs/bilder/dashboard.png" alt="Dashbord med effektskive, kort for resten av timen og ukesgraf" width="900">
 </p>
 
-Registrer [laster](docs/laster.md) under Konfigurer og importer [blueprints](docs/blueprints.md) for varsling eller kutt. Velg tidsgrenser etter lasten; [profiler](docs/lastprofiler.md) anslår bidraget resten av timen.
+Registrer [laster](docs/laster.md) under Konfigurer, og importer [blueprints](docs/blueprints.md) for varsling eller kutt.
 
-## Kvalitet og utvikling
-
-CI tester lovet minimum og aktuell Home Assistant-versjon, kontrollerer pakken med hacs/action og hassfest og krever 95 % samlet testdekning. [Codecov](https://app.codecov.io/gh/fredrik-lindseth/hacs-effektvakt) viser rapportene. Miljøer og kommandoer står i [utviklerguiden](docs/development.md).
+**Ikke la Effektvakt kutte noe som må stå på, som fryser, medisinsk utstyr eller alarm.** Stopper Home Assistant under et kutt, står lasten av til Home Assistant er oppe igjen.
 
 ## Dokumentasjon
 
-| Dokument                                           | Innhold                            |
-| -------------------------------------------------- | ---------------------------------- |
-| [Sparepotensial](docs/sparepotensial.md) | Månedsmål og historisk simulering |
-| [Vask og oppvask i lavpristiden](docs/scenario-nattvask.md) | Forbruk, tidspunkt og nettleie |
+| Dokument | Innhold |
+| --- | --- |
+| [Oppsett](docs/oppsett.md) | Konfigurasjonen steg for steg |
+| [Input-sensorer](docs/input-sensorer.md) | Sensorkrav og solceller |
+| [Laster](docs/laster.md) | Kuttbare laster og terskler |
+| [Blueprints](docs/blueprints.md) | Import, input og eksempler |
+| [Dashbordkort](docs/dashboard-kort.md) | Lovelace-kortet |
+| [Sensorer](docs/sensorer.md) | Alle sensorer og attributter |
+| [Handlinger](docs/handlinger.md) | Handlinger for egne automasjoner |
+| [Lastprofiler](docs/lastprofiler.md) | Anslag for hva et kutt gir |
+| [Sparepotensial](docs/sparepotensial.md) | Månedsmål, årsregnestykke og simulering |
+| [Vask og oppvask i lavpristiden](docs/scenario-nattvask.md) | Hva tidsflytting sparer |
 | [Norgespris eller spotpris](docs/scenario-norgespris.md) | Prisordninger og høyere Norgespris |
-| [Lastprofiler](docs/lastprofiler.md) | Metode, lokal analyse og tolkning |
-| [Målerapport](docs/research/lastprofil-rapport.md) | Kunstig eksempel og rapportmal |
-| [docs/oppsett.md](docs/oppsett.md)                 | Konfigurasjonsflyten steg for steg |
-| [docs/sensorer.md](docs/sensorer.md)               | Alle sensorer og attributter       |
-| [docs/beregninger.md](docs/beregninger.md)         | Formler og beregningslogikk        |
-| [docs/input-sensorer.md](docs/input-sensorer.md)   | Sensorkrav og kjente kilder        |
-| [docs/laster.md](docs/laster.md)                   | Kuttbare laster og terskler        |
-| [docs/blueprints.md](docs/blueprints.md)           | Import, input og eksempler         |
-| [docs/dashboard-kort.md](docs/dashboard-kort.md)   | Lovelace-kortet                    |
-| [docs/fysisk-panel.md](docs/fysisk-panel.md)       | ESP32-panel, skisse (ikke bygget)  |
-| [docs/begrensninger.md](docs/begrensninger.md)     | Kjente begrensninger               |
-| [docs/dso.md](docs/dso.md)                         | DSO-data og oppdatering            |
-| [docs/development.md](docs/development.md)         | Utvikler-guide                     |
-| [docs/handlinger.md](docs/handlinger.md)           | Handlinger for egne automasjoner   |
-| [docs/feilsoking.md](docs/feilsoking.md)           | Ukjente råd og andre problemer     |
-| [docs/fjerning.md](docs/fjerning.md)               | Fjerne Effektvakt trygt            |
-| [docs/faq.md](docs/faq.md)                         | Ofte stilte spørsmål               |
+| [Ofte stilte spørsmål](docs/faq.md) | Bereder, elbil og solceller |
+| [Feilsøking](docs/feilsoking.md) | Ukjente råd og andre problemer |
+| [Begrensninger](docs/begrensninger.md) | Kjente begrensninger |
+| [Fjerne Effektvakt](docs/fjerning.md) | Rekkefølgen når du fjerner den |
+
+For utviklere og spesielt interesserte: [utviklerguide](docs/development.md) med tester og CI, [formler](docs/beregninger.md), [tariffdata](docs/dso.md), [skisse til fysisk panel](docs/fysisk-panel.md) og [eksempel på målerapport](docs/research/lastprofil-rapport.md).
 
 ## Lisens
 
