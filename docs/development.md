@@ -42,56 +42,19 @@ Solproduksjon som alt er med i nettmålingen, trekkes ikke fra igjen. Flyttet fo
 
 Integrasjonsfilene ligger i `custom_components/effektvakt/`. Arkitekturregler står i [AGENTS.md](../AGENTS.md).
 
-## Kjøre tester
+## Tester og CI
 
-Bruk [just](https://github.com/casey/just) og [uv](https://docs.astral.sh/uv/), med låste avhengigheter fra `uv.lock`.
+Kjør `just test` før hver commit. Porter, miljøer, hooker og CI-jobber står i [Testing](testing.md).
 
-```bash
-just test-unit             # tests/ med stubbet HA
-just test-unit -k terskel   # send argumenter til pytest
-just check                 # ruff, format, mypy, vulture
-just zizmor                # sikkerhetssjekk av workflowene
-just test                  # kreves før commit: unit + check
-just test-ha minimum       # ekte HA på lovet minimum
-just test-ha current       # ekte HA på aktuell versjon
-just coverage              # samlet dekning, minst 95 %
-just fmt                   # skriver formatteringsendringer
-```
+## Oppdatere DSO-data
 
-### Miljøene
-
-| Gruppe | Miljø | Python | HA |
-| --- | --- | --- | --- |
-| `unit` | `.venv-unit` | 3.13 | Stubbet |
-| `kvalitet` | `.venv-kvalitet` | 3.13 | Ingen |
-| `ha-minimum` | `.venv-ha-minimum` | 3.13 | 2025.1.0 |
-| `ha-current` | `.venv-ha-current` | 3.14.2 eller nyere | 2026.12.4 |
-
-Miljøene er atskilt fordi `tests/conftest.py` stubber HA-modulene og ville kollidert med ekte HA. Kvalitetsverktøyene er pinnet til samme versjoner som hookene.
-
-`ha-current` bruker `pytest-homeassistant`, Home Assistants egen testpakke. Den finnes ikke for minimumsversjonen, så `ha-minimum` bruker `pytest-homeassistant-custom-component`. Importer hjelpere som `MockConfigEntry` fra `tests_ha/testpakke.py`, så virker testen på begge.
-
-### DSO-tabellen
+`dso.py` er generert. Slik [oppdaterer du satsene](satsvedlikehold.md).
 
 ```bash
 just dso-hent                # pinnet kilde til _fri-nettleie/
 just dso-sjekk _fri-nettleie  # uten nett
 just dso-sjekk               # last ned kilden
 ```
-
-## Pre-commit hooks
-
-```bash
-pre-commit install
-pre-commit install --hook-type pre-push
-pre-commit run --files <filene dine>
-```
-
-Hookene kjører kvalitet og filkontroller, og mypy er blokkerende. Pre-push kjører `just test-unit`. DSO-hooken slår bare inn når generatoren, kildetabellen eller den genererte tabellen er endret. Oppgi filene dine eksplisitt, for flere kan jobbe i samme arbeidstre.
-
-## Oppdatere DSO-data
-
-`dso.py` er generert. Slik [oppdaterer du satsene](satsvedlikehold.md).
 
 ## Eksportere GEHA-METER-skiven
 
@@ -169,25 +132,6 @@ Testverdiene ligger i `FELLES`, `tilstander` og `oppsett` i `index.html` og må 
 ## Deploye til lokal HA
 
 **HA er produksjon.** Ta tidsstemplet backup først, og ikke opprett testdashbord eller automasjoner der. Kopier integrasjonsfilene, start HA på nytt, og kontroller logg og sensorverdier. Følg [AGENTS.md](../AGENTS.md#home-assistant-hos-fredrik).
-
-## CI-workflows
-
-`ci.yml` har seks jobber og en releaseport:
-
-| Jobb | Kontroll |
-| --- | --- |
-| `test-unit` | Replay-fixturer, unit-tester og unit-dekning. |
-| `test-ha` | Ekte HA på minimum og aktuell versjon. |
-| `coverage` | Samlet dekning fra begge suitene; `just coverage-gate` krever 95 %. |
-| `check` | Kvalitet, `just zizmor`, DSO-kilde, manifest og versjonssamsvar. |
-| `hacs`, `hassfest` | Integrasjonsvalidering. |
-| `release-gate` | Alle seks må være `success`; skipped/cancelled er feil. |
-
-Codecov-opplasting er rådgivende; lokal coverage-port er blokkerende. `validate.yml` gjentar HACS/hassfest nattlig. [Releaseflyt](release-notes.md).
-
-`just zizmor` sjekker workflowene og Dependabot-oppsettet med en låst versjon av [zizmor](https://docs.zizmor.sh/). Funn på middels og høyt nivå feller sjekken, og unntak begrunnes i `.github/zizmor.yml`. Actions pinnes til full commit-SHA med versjonen som kommentar, og Dependabot foreslår nye versjoner ukentlig. Unntaket er `validate.yml`, som følger `main` og `master` for å fange nye krav. CodeQL (`codeql.yml`) analyserer Python, JavaScript og workflowene ved push til `main`, i pull requests og ukentlig. Funnene vises under Security på GitHub og stopper ikke en utgivelse.
-
-`tests/test_sikkerhetspaastander.py` holder påstandene i [SECURITY.md](../SECURITY.md) sanne, blant annet listen over tjenestekall. Blir den rød, rett koden, eller endre test og tekst sammen.
 
 ## Tjenester
 
