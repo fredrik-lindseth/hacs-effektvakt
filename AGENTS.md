@@ -107,6 +107,8 @@ være.
    originaltilstand, frist og minste påtid før kutt. Lasten slippes ved
    timeskiftet eller `max_off_minutes`, det som kommer først. Minste påtid
    regnes fra bekreftet gjeninnkobling og overlever blink, reload og restart.
+   Har aktuatoren aldri vist kuttet, kan `on` være den gamle tilstanden, og
+   ansvaret beholdes da ut minste påtid.
    Bare overtatte laster gjenopprettes; manuelle setpunkt beholdes.
    Hovedbryteren hindrer nye kutt, aldri gjeninnkobling. Vernet overlever
    entry-unload og prøver igjen når en utilgjengelig aktuator kommer tilbake.

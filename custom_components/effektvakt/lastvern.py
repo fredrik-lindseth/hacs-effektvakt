@@ -29,7 +29,7 @@ from .tilgang import async_krev_styring
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from homeassistant.core import Event, HomeAssistant, ServiceCall
+    from homeassistant.core import Event, HomeAssistant, ServiceCall, State
 
 _LOGGER = logging.getLogger(__name__)
 DATA_LASTVERN = f"{DOMAIN}_lastvern"
@@ -66,6 +66,20 @@ class Lastkutt:
     kutt_temp: float | None = None
     slipp: bool = False
     start: float | None = None
+    # De to under lagres ikke. Etter en omstart vet vi ikke hva enheten viste
+    # imens, og da er det tryggest aa begynne paa nytt.
+    #
+    # Om aktuatoren har vist noe annet enn foer kuttet. Til da kan tilstanden
+    # vaere den gamle, og `on` sier ikke at lasten er paa.
+    virkning_sett: bool = False
+    # Da vi ba om gjeninnkobling uten aa ha sett virkningen av kuttet.
+    sluppet: float | None = None
+
+    def til_lagring(self) -> dict[str, Any]:
+        """Radene i lagringen. Et ukjent felt faar en eldre versjon til aa kaste ansvaret."""
+        rad = asdict(self)
+        del rad["virkning_sett"], rad["sluppet"]
+        return rad
 
 
 class Lastvern:
@@ -191,7 +205,7 @@ class Lastvern:
         self._rydd_profilkutt(dt_util.utcnow().timestamp())
         await self.store.async_save(
             {
-                "kutt": {entity_id: asdict(kutt) for entity_id, kutt in self.kutt.items()},
+                "kutt": {entity_id: kutt.til_lagring() for entity_id, kutt in self.kutt.items()},
                 "tidligst_kutt": self.tidligst_kutt,
                 "profilkutt": self._profilkutt,
             }
@@ -199,7 +213,9 @@ class Lastvern:
         self._planlegg_frist()
 
     async def _async_endret(self, event: Event) -> None:
-        if event.data.get("entity_id") in self.kutt:
+        kutt = self.kutt.get(event.data.get("entity_id", ""))
+        if kutt is not None:
+            _noter_virkning(kutt, event.data.get("new_state"))
             await self.async_sjekk()
 
     async def async_sjekk(self, _now: datetime | None = None) -> None:
@@ -220,6 +236,13 @@ class Lastvern:
     async def _slipp(self, entity_id: str, kutt: Lastkutt) -> None:
         state = self.hass.states.get(entity_id)
         if state is None or state.state in ("unknown", "unavailable"):
+            return
+        _noter_virkning(kutt, state)
+        if kutt.sluppet is not None and not kutt.virkning_sett:
+            # Kuttet kan fortsatt slaa igjennom. Vi eier lasten til minste
+            # paatid er ute, saa et sent `off` blir rettet og ikke staaende.
+            if dt_util.utcnow().timestamp() >= kutt.sluppet + kutt.min_paatid:
+                await self._gi_fra_seg(entity_id, kutt, paa_siden=kutt.sluppet)
             return
         domain = entity_id.split(".")[0]
         if domain == "switch":
@@ -258,13 +281,23 @@ class Lastvern:
                     state.state == "on" if domain == "switch" else state.attributes.get("temperature") == kutt.original
                 )
             )
-        if ferdig:
-            naa = dt_util.utcnow().timestamp()
-            start = kutt.start if kutt.start is not None else naa - timedelta(days=7).total_seconds()
-            self._noter_profilkutt(entity_id, start, naa)
-            self.tidligst_kutt[entity_id] = dt_util.utcnow().timestamp() + kutt.min_paatid
-            del self.kutt[entity_id]
-            await self._lagre()
+        if not ferdig:
+            return
+        naa = dt_util.utcnow().timestamp()
+        # Kallet kan ha gitt oss virkningen og gjeninnkoblingen i samme slengen.
+        _noter_virkning(kutt, self.hass.states.get(entity_id))
+        if kutt.virkning_sett:
+            await self._gi_fra_seg(entity_id, kutt, paa_siden=naa)
+        else:
+            kutt.sluppet = naa
+
+    async def _gi_fra_seg(self, entity_id: str, kutt: Lastkutt, *, paa_siden: float) -> None:
+        """Gjeninnkoblingen er bekreftet. Minste paatid regnes fra `paa_siden`."""
+        start = kutt.start if kutt.start is not None else paa_siden - timedelta(days=7).total_seconds()
+        self._noter_profilkutt(entity_id, start, paa_siden)
+        self.tidligst_kutt[entity_id] = paa_siden + kutt.min_paatid
+        del self.kutt[entity_id]
+        await self._lagre()
 
     async def async_styr(self, call: ServiceCall) -> None:
         """Be om kutt eller slipp. Gjentatte kutt forlenger aldri fristen."""
@@ -336,6 +369,17 @@ class Lastvern:
                 kutt.slipp = True
                 await self._lagre()
                 raise
+
+
+def _noter_virkning(kutt: Lastkutt, state: State | None) -> None:
+    """Husk om aktuatoren har vist at noe skjedde etter kuttet."""
+    if state is None or state.state in ("unknown", "unavailable"):
+        return
+    if kutt.original is None:
+        virket = state.state != "on"
+    else:
+        virket = state.attributes.get("temperature") != kutt.original
+    kutt.virkning_sett = kutt.virkning_sett or virket
 
 
 def _er_kuttsetpunkt(temperatur: float, *, kutt: Lastkutt, attributter: Any) -> bool:

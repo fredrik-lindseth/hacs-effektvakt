@@ -291,7 +291,14 @@ async def test_blueprint_blink_under_paatid_kutter_ikke_paa_nytt(hass, freezer, 
 
 
 async def test_entry_unload_avbryter_ikke_aktivt_vern(hass, freezer, vern, oppsett):
+    # Oppsettet laster den ekte switch-plattformen, som tar over tjenestene fra `vern`.
+    async def bryter(call: ServiceCall):
+        hass.states.async_set(call.data["entity_id"], "off" if call.service == "turn_off" else "on")
+
+    hass.services.async_register("switch", "turn_off", bryter)
+    hass.services.async_register("switch", "turn_on", bryter)
     await styr(hass)
+    assert hass.states.is_state(LAST, "off")
     assert await hass.config_entries.async_unload(oppsett.entry_id)
     await tikk(hass, freezer, 600)
     assert not vern.kutt
@@ -482,3 +489,79 @@ async def test_termostat_som_justerer_kuttsetpunktet_gjenopprettes(hass, vern, m
     await styr(hass, False, entity_id=ROM)
     assert hass.states.get(ROM).attributes["temperature"] == 21
     assert ROM not in vern.kutt
+
+
+async def test_kutt_som_slaar_igjennom_etter_slippet_rettes(hass, freezer, vern):
+    """Bryteren viser `on` hele veien, og melder `off` foerst etter at vi har slaatt den paa."""
+    kall: list[str] = []
+
+    async def uten_kvittering(call):
+        kall.append(call.service)
+
+    hass.services.async_register("switch", "turn_off", uten_kvittering)
+    hass.services.async_register("switch", "turn_on", uten_kvittering)
+    await styr(hass)
+    await styr(hass, False)
+    assert kall == ["turn_off", "turn_on"]
+    await tikk(hass, freezer, 60)
+    assert kall == ["turn_off", "turn_on"], "ventingen skal ikke gi flere kall"
+
+    hass.states.async_set(LAST, "off")
+    await hass.async_block_till_done()
+    assert kall == ["turn_off", "turn_on", "turn_on"]
+    hass.states.async_set(LAST, "on")
+    await hass.async_block_till_done()
+    assert LAST not in vern.kutt
+    # Naa er lasten bekreftet paa, og det brukeren gjoer etterpaa, er brukerens valg.
+    kall.clear()
+    hass.states.async_set(LAST, "off")
+    await tikk(hass, freezer, 600)
+    assert kall == []
+
+
+async def test_setpunkt_som_slaar_igjennom_etter_slippet_rettes(hass, freezer, vern):
+    kall: list[float] = []
+
+    async def uten_kvittering(call: ServiceCall):
+        kall.append(call.data["temperature"])
+
+    hass.services.async_register("climate", "set_temperature", uten_kvittering)
+    await styr(hass, entity_id=ROM)
+    await styr(hass, False, entity_id=ROM)
+    hass.states.async_set(ROM, "heat", {"temperature": 10})
+    await hass.async_block_till_done()
+    assert kall == [10, 21, 21]
+    hass.states.async_set(ROM, "heat", {"temperature": 21})
+    await hass.async_block_till_done()
+    assert ROM not in vern.kutt
+
+
+async def test_bryter_som_aldri_viser_kuttet_slippes_etter_minste_paatid(hass, freezer, vern):
+    """Ansvaret varer ikke evig, og ventetiden legges ikke oppaa minste paatid."""
+
+    async def ingenting(_call):
+        pass
+
+    hass.services.async_register("switch", "turn_off", ingenting)
+    hass.services.async_register("switch", "turn_on", ingenting)
+    await styr(hass)
+    await styr(hass, False)
+    sluppet = datetime.now(UTC).timestamp()
+    await tikk(hass, freezer, 270)
+    assert LAST in vern.kutt
+    await tikk(hass, freezer, 30)
+    assert LAST not in vern.kutt
+    assert vern.tidligst_kutt[LAST] == sluppet + 300
+
+
+async def test_lagringen_har_bare_felt_forrige_versjon_kan_lese(hass, vern, hass_storage):
+    await styr(hass)
+    assert set(hass_storage[DATA_LASTVERN]["data"]["kutt"][LAST]) == {
+        "eier",
+        "frist",
+        "min_paatid",
+        "original",
+        "kutt_temp",
+        "slipp",
+        "start",
+    }

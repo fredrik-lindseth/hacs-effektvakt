@@ -75,8 +75,13 @@ async def test_feilet_opprinnelig_kutt_maskeres_konservativt(hass, freezer, vern
     freezer.tick(timedelta(minutes=1))
     assert vern.profilvinduer(LAST, dt_util.utcnow()) == [(start, dt_util.utcnow())]
     await vern.async_sjekk()
+    sluppet = dt_util.utcnow()
+    # Kuttet er aldri sett, saa ansvaret beholdes ut minste paatid.
+    assert LAST in vern.kutt
+    freezer.tick(timedelta(minutes=5))
+    await vern.async_sjekk()
     assert not vern.kutt
-    assert vern.profilvinduer(LAST, dt_util.utcnow()) == [(start, dt_util.utcnow())]
+    assert vern.profilvinduer(LAST, dt_util.utcnow()) == [(start, sluppet)]
 
 
 async def test_gammelt_ansvar_uten_start_utelater_hele_vinduet(hass, freezer, vern):
@@ -91,8 +96,11 @@ async def test_gammelt_ansvar_uten_start_utelater_hele_vinduet(hass, freezer, ve
     freezer.tick(timedelta(minutes=1))
     hass.states.async_set(LAST, "on")
     await ny.async_sjekk()
+    sluppet = dt_util.utcnow()
+    freezer.tick(timedelta(minutes=5))
+    await ny.async_sjekk()
     assert not ny.kutt
-    assert ny.profilvinduer(LAST, dt_util.utcnow()) == [(dt_util.utcnow() - timedelta(days=7), dt_util.utcnow())]
+    assert ny.profilvinduer(LAST, dt_util.utcnow()) == [(dt_util.utcnow() - timedelta(days=7), sluppet)]
 
 
 async def test_historikk_prunes_til_syvdager_og_ugyldige_rader_ignoreres(hass, vern):
