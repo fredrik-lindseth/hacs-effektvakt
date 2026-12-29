@@ -51,6 +51,12 @@ Hookene kjører kvalitet og filkontroller, og mypy er blokkerende. Pre-push kjø
 
 En feilretting skal ha en test som er rød uten rettingen.
 
+## Fuzzing
+
+[Hypothesis](https://hypothesis.readthedocs.io/) prøver egenskapstestene med noen hundre tilfeldige verdier. [Atheris](https://github.com/google/atheris) kjører de samme testene, men velger verdiene etter hvilken kode de når, og kan lete så lenge du vil. `just fuzz timeregnskap_egenskaper 60` kjører ett mål i ett minutt, i en container hvis du ikke er på Linux x86-64. Målene står i `fuzz/run.py`.
+
+`fuzz.yml` kjører ett minutt per mål på pull requests som rører koden, og femten minutter hver lørdag. Den er ikke en del av releaseporten. Finner den en feil, skriver du en vanlig test med verdiene som feilet, sammen med rettingen.
+
 ## CI-workflows
 
 `ci.yml` har seks jobber og en releaseport:
