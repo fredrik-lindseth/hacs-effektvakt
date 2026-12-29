@@ -306,6 +306,8 @@ class Tekstlinje(NamedTuple):
     anker: str = "middle"
     bare_variant: Variant | None = None
     i_sveipet: bool = False
+    # Bredden linjen maa holde seg innenfor. None er en fast tekst som passer.
+    plass: float | None = None
 
 
 class Symbol(NamedTuple):
@@ -360,7 +362,7 @@ STILER: Final[dict[str, Stil]] = {
         # skiven "EHA-METER" ved lave avlesninger. Det staar naa i lomma nede til
         # hoeyre sammen med klassemerket, som alltid har ligget utenfor sveipet.
         tekst=(
-            Tekstlinje(500, 92, "{dso}", 24, vekt="500", sperring=6),
+            Tekstlinje(500, 92, "{dso}", 24, vekt="500", sperring=6, plass=700),
             Tekstlinje(500, 570, "KW", 86, familie=SLAB, vekt="700", sperring=10, i_sveipet=True),
             Tekstlinje(898, 640, "KL.1,5", 30, sperring=2, anker="end"),
             Tekstlinje(898, 700, "GEHA-METER", 26, vekt="600", sperring=3, anker="end"),
@@ -399,7 +401,7 @@ STILER: Final[dict[str, Stil]] = {
             Tekstlinje(500, 556, "kW", 84, familie=SLAB, vekt="700", sperring=4, i_sveipet=True),
             Tekstlinje(500, 622, "100 mA", 34, vekt="500", sperring=4, bare_variant="print", i_sveipet=True),
             Tekstlinje(790, 690, "1,5", 28, sperring=2),
-            Tekstlinje(880, 738, "{dso}", 28, vekt="600", sperring=4, anker="end"),
+            Tekstlinje(880, 738, "{dso}", 28, vekt="600", sperring=4, anker="end", plass=236),
         ),
         palett=PALETT_GOSSEN,
         slitasje=False,
@@ -575,6 +577,52 @@ def _tilpasset_storrelse(tekst: str, plass: float) -> float | None:
             return storrelse
         storrelse -= 1.0
     return None
+
+
+# Mindre enn dette er ikke lesbart paa et kort i vanlig bredde.
+TEKST_LINJE_MINSTE: Final = 18.0
+
+
+def _tilpass_linje(linje: Tekstlinje, innhold: str) -> list[tuple[str, Tekstlinje]]:
+    """Faa et navn inn paa plassen sin: uten parentesen, saa mindre, saa over to linjer.
+
+    Nettselskapene heter alt fra BKK til 40 tegn med en kommuneliste i parentes.
+    Parentesen skiller aldri to selskap fra hverandre alene.
+    """
+    if linje.plass is None:
+        return [(innhold, linje)]
+    sperring = linje.sperring or 0.0
+
+    def passer(tekst: str, storrelse: float) -> bool:
+        return _tekstbredde(tekst, storrelse, sperring * storrelse / linje.storrelse) <= (linje.plass or 0.0)
+
+    def i_storrelse(storrelse: float, y: float) -> Tekstlinje:
+        return linje._replace(storrelse=storrelse, sperring=sperring * storrelse / linje.storrelse, y=y)
+
+    if passer(innhold, linje.storrelse):
+        return [(innhold, linje)]
+    innhold = innhold.split(" (")[0]
+    storrelse = linje.storrelse
+    while storrelse >= TEKST_LINJE_MINSTE:
+        if passer(innhold, storrelse):
+            return [(innhold, i_storrelse(storrelse, linje.y))]
+        storrelse -= 1.0
+
+    ord_ = innhold.split(" ")
+    delt = min(
+        ((" ".join(ord_[:i]), " ".join(ord_[i:])) for i in range(1, len(ord_))),
+        key=lambda par: max(len(par[0]), len(par[1])),
+        default=(innhold, ""),
+    )
+    # Litt ned fra midten: rett over navnet staar klassemerket og stjernen.
+    storrelse = TEKST_LINJE_MINSTE
+    while storrelse > 1.0 and not all(passer(del_, storrelse) for del_ in delt):
+        storrelse -= 1.0
+    nederst = linje.y + linje.storrelse * VERSAL_SENTER
+    return [
+        (delt[0], i_storrelse(storrelse, nederst - storrelse * 1.1)),
+        (delt[1], i_storrelse(storrelse, nederst)),
+    ]
 
 
 # Versalhoeyden er om lag 0,7 em; halve den loefter grunnlinjen slik at y blir
@@ -848,18 +896,19 @@ def _trykk_tekst(stil: Stil, skala: Skala, dso_navn: str | None, variant: Varian
         innhold = linje.mal.format(**felter)
         if not innhold.strip():
             continue
-        ut.append(
+        ut.extend(
             _tekst(
-                linje.x,
-                linje.y,
-                innhold,
-                storrelse=linje.storrelse,
-                familie=linje.familie,
-                vekt=linje.vekt,
-                sperring=linje.sperring,
-                anker=linje.anker,
+                tilpasset.x,
+                tilpasset.y,
+                del_,
+                storrelse=tilpasset.storrelse,
+                familie=tilpasset.familie,
+                vekt=tilpasset.vekt,
+                sperring=tilpasset.sperring,
+                anker=tilpasset.anker,
                 stil=stil,
             )
+            for del_, tilpasset in _tilpass_linje(linje, innhold)
         )
     ut.extend(_symboler(stil))
     return ut

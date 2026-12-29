@@ -8,13 +8,13 @@ Rolig drift sjekkes hvert 60. sekund, høy risiko hvert 15.–30. sekund. En br�
 
 Nominell effekt sier ikke om lasten varmer nå eller hvor lenge den ellers ville fortsatt. Bruk [målt effekt](laster.md) for tilgjengelig kutt og [lastprofiler](lastprofiler.md) for et energianslag. Manuelle profiler uten wattmåling gir bare planleggingsanslag.
 
-## Lastkutt passer ikke for kjøling
+## Lastkutt virker ikke på kjøling
 
-Et kutt senker temperaturen på termostaten. Står en varmepumpe i kjølemodus, bruker den da mer strøm, ikke mindre. Slå av automasjonen mens du kjøler.
+Et kutt senker temperaturen på termostaten, og under kjøling gir det mer forbruk. Effektvakt lar derfor en termostat som kjøler eller avfukter, være i fred. Står den i automatisk modus uten å melde hva den gjør, regnes den som oppvarming. Slå da av automasjonen mens du kjøler.
 
-## En enhet som aldri svarer, kan holde igjen de andre
+## En enhet som aldri svarer, blir ikke koblet inn før den svarer
 
-Lastvernet styrer én last om gangen og venter på svar. Svarer en bryter eller termostat verken med suksess eller feil, venter gjeninnkoblingen av de andre lastene også, i verste fall til Home Assistant startes på nytt. En enhet som melder feil eller er utilgjengelig, holder ikke igjen de andre.
+Lastvernet styrer én last om gangen og venter høyst 30 sekunder på svar. Svarer en bryter eller termostat verken med suksess eller feil, går lastvernet videre til de andre lastene. Kommandoen avbrytes ikke, for enheten kan utføre den senere likevel, og den samme enheten får ingen ny kommando før den har svart. Svarer den aldri, tas lasten opp igjen neste gang Home Assistant starter.
 
 ## Den første måneden er vakten streng i starten
 
@@ -31,8 +31,6 @@ Mangler mer enn fem minutter av timen måling, for eksempel etter førstegangsop
 ## Tariffene er de som var publisert da versjonen ble laget
 
 Innebygde tariffer følger versjonen av [fri-nettleie](https://github.com/kraftsystemet/fri-nettleie) som repoet har hentet, og for noen få nettselskap deres egen prisliste eller NVEs tariffoversikt. En tariff som var publisert med senere startdato, slår inn av seg selv ved midnatt på datoen. Versjon 0.5.0 har 2027-tariffen for 43 av 71 nettselskap. For de andre fant vi ingen nye priser 29. desember 2026, og de beholder prisene de har til en ny versjon av Effektvakt. Klive har varslet høyere nettleie fra 1. januar 2027 uten å oppgi prisene, så kronebeløpene der blir feil fra den datoen. Egendefinerte trinn må du vedlikeholde selv. Se [tariffgrunnlaget](dso.md#tariffer-med-senere-startdato).
-
-Et dashbord som står åpent over skiftet, viser trinnbåndet på skiven og trinnprisene i teksten under med de gamle prisene til siden lastes på nytt. Beløpet for hoppet til neste trinn kommer fra sensoren og er alt regnet med den nye tariffen, så de to stemmer ikke med hverandre før da. Sensorene bytter med en gang.
 
 ## HA-restart mister hysterese-pending-state
 

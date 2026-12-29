@@ -571,6 +571,11 @@ def main(argv: list[str] | None = None) -> int:
         for linje in overfloedige:
             print(f"  - {linje}", file=sys.stderr)
 
+    # Før --check returnerer: CI kjører bare den, og det er der et selskap som
+    # bytter metode skal synes.
+    if ikke_nve:
+        print(f"Annen fastledd-metode enn {NVE_METODE}: {', '.join(ikke_nve)}")
+
     generert = generer(meta, rader)
 
     if args.check:
@@ -586,8 +591,6 @@ def main(argv: list[str] | None = None) -> int:
 
     DSO_PY.write_text(generert, encoding="utf-8")
     print(f"Skrev {DSO_PY} ({len(rader)} nettselskap, tariff gyldig {paa}).")
-    if ikke_nve:
-        print(f"Annen fastledd-metode enn {NVE_METODE}: {', '.join(ikke_nve)}")
     brukte = {k["slug"] for k in nettselskap.values()}
     brukte |= {k["kommende_slug"]["slug"] for k in nettselskap.values() if "kommende_slug" in k}
     ukjente = sorted(set(tariffer) - brukte)

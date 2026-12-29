@@ -378,11 +378,17 @@ function lesSegmenter(svg) {
 /**
  * Segmentet maaneden ligger an til.
  *
- * Kronebeloepet er den sikreste noekkelen fordi det kommer rett fra
- * kostnadssensoren, saa den proeves foerst. Deler to trinn pris, avgjoer
- * kW-verdien. Ingen av delene gjetter paa rekkefoelgen i DOM-en.
+ * Sensoren oppgir oevre grense for trinnet, og den er entydig. To trinn kan ha
+ * samme pris, og med forrige maaneds gulv ligger trinnet hoeyere enn kW-tallet
+ * tilsier, saa verken kroner eller kW kan avgjoere det alene. Grensen er null i
+ * det oeverste trinnet. Ligger den over skalaen, er det siste segmentet riktig.
  */
-function finnAktivt(segmenter, kr, kw) {
+function finnAktivt(segmenter, grense, kr, kw) {
+  if (grense === null) return segmenter[segmenter.length - 1] ?? null;
+  if (grense !== undefined) {
+    return segmenter.find((s) => s.til >= grense - 1e-6) ?? segmenter[segmenter.length - 1] ?? null;
+  }
+  // En eldre integrasjon uten grensen i attributtene.
   if (kr !== null) {
     const treff = segmenter.filter((s) => s.kr === kr);
     if (treff.length === 1) return treff[0];
@@ -415,6 +421,7 @@ class EffektvaktCard extends HTMLElement {
     this._geo = null;
     this._segmenter = [];
     this._skiveNokkel = null;
+    this._trinnNokkel = null;
     this._henter = null;
     this._feil = null;
     this._forsok = 0;
@@ -539,9 +546,19 @@ class EffektvaktCard extends HTMLElement {
 
   // --- Skiven -------------------------------------------------------------
 
+  /**
+   * Alt skiven er tegnet etter, ogsaa trinntabellen.
+   *
+   * Prisene staar trykt i trinnbaandet, og nettselskapet bytter tariff mens
+   * dashbordet staar aapent. Kostnadssensoren baerer tabellen som gjelder, saa
+   * et skifte der gir en ny skive. Er sensoren borte et oeyeblikk, gjelder den
+   * forrige tabellen: et utfall er ikke en ny tariff.
+   */
   _skiveOnsket() {
     const c = this._config;
-    return JSON.stringify([c.entity, c.maks_kw ?? null, c.stil ?? null]);
+    const trinn = this._kostnadTilstand()?.attributes?.kapasitetstrinn;
+    if (Array.isArray(trinn)) this._trinnNokkel = JSON.stringify(trinn);
+    return JSON.stringify([c.entity, c.maks_kw ?? null, c.stil ?? null, this._trinnNokkel]);
   }
 
   _sikreSkive() {
@@ -597,7 +614,8 @@ class EffektvaktCard extends HTMLElement {
     } catch (feil) {
       if (this._henter !== nokkel) return;
       this._forsok += 1;
-      this._svg = null;
+      // En skive som alt er tegnet, blir staaende og foelger maalingene til
+      // den nye er hentet. Uten den ville viserne frosset paa siste verdi.
       this._feil = this._forsok >= FEILMELDING_ETTER_FORSOK ? (feil?.message ?? String(feil)) : null;
       this._planleggNyttForsok(nokkel);
     }
@@ -818,6 +836,7 @@ class EffektvaktCard extends HTMLElement {
 
     const aktivt = finnAktivt(
       this._segmenter,
+      kostnad.attributes?.trinn_na_ovre_grense_kw,
       talletAv(kostnad.attributes?.trinn_na_kr),
       talletAv(kostnad.attributes?.topp_3_projisert_kw) ?? topp3Kw
     );

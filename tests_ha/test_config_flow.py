@@ -34,6 +34,7 @@ from custom_components.effektvakt.const import (
     DOMAIN,
     ENTRY_VERSION,
 )
+from custom_components.effektvakt.dso import KAPASITETSTRINN_PER_DSO
 
 from .conftest import (
     ALLE_ENTITETER,
@@ -261,6 +262,8 @@ async def test_innstillingene_lagres_og_laster_oppsettet_paa_nytt(
     assert oppsett.data[CONF_SAFETY_BUFFER_KW] == 2.0
     assert oppsett.state is ConfigEntryState.LOADED
     assert oppsett.runtime_data.safety_buffer_kw == 2.0
+    # Frontenden sender 10 som 10.0. Et helt antall minutter lagres som et helt tall.
+    assert type(oppsett.data[CONF_RISIKO_HOLDETID_MINUTTER]) is int
 
 
 async def test_ferdig_lukker_dialogen(hass: HomeAssistant, oppsett: MockConfigEntry) -> None:
@@ -533,3 +536,16 @@ async def test_egendefinert_nettselskap_har_oversettbar_etikett(hass: HomeAssist
     valg = next(iter(resultat["data_schema"].schema.values()))
     assert valg.config["translation_key"] == "dso"
     assert {"value": "custom", "label": "custom"} in valg.config["options"]
+
+
+@pytest.mark.parametrize(("dag", "steg"), [("2027-01-10", "user"), ("2026-12-10", "sensors")])
+async def test_nettselskapet_vurderes_etter_tariffen_som_gjelder_i_dag(hass, maalere, freezer, monkeypatch, dag, steg):
+    """Metoden kan skifte med tariffen. Tabellens øverste nivå sier bare hva som gjaldt da den ble laget."""
+    kommende = {**KAPASITETSTRINN_PER_DSO["sor_aurdal_energi"], "gyldig_fra": "2027-01-01"}
+    monkeypatch.setitem(
+        KAPASITETSTRINN_PER_DSO, "bkk", {**KAPASITETSTRINN_PER_DSO["bkk"], "kommende_tariffer": [kommende]}
+    )
+    freezer.move_to(dag)
+    resultat = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    resultat = await hass.config_entries.flow.async_configure(resultat["flow_id"], {CONF_DSO: "bkk"})
+    assert resultat["step_id"] == steg

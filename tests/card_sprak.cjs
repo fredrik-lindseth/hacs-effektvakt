@@ -108,3 +108,73 @@ test("editoren følger språkbytte og kortvelgeren følger dokumentets språk", 
   api.context.document.documentElement.lang = "en";
   assert.match(api.context.window.customCards[0].description, /Analog demand monitor/);
 });
+
+const PROJISERT = "sensor.effektvakt_projisert_time_snitt";
+const KOSTNAD = "sensor.effektvakt_kostnad_neste_trinn";
+
+function hassMedTariff(kapasitetstrinn, kall) {
+  const kostnad = kapasitetstrinn === null
+    ? { state: "unavailable", attributes: {} }
+    : { state: "0", attributes: { trinn_neste_kr: 1, kapasitetstrinn }, last_updated: "t" };
+  return { ...hass("nb"),
+    states: { ...hass("nb").states, [KOSTNAD]: kostnad },
+    entities: { [PROJISERT]: { device_id: "vakt" }, [KOSTNAD]: { device_id: "vakt" } },
+    callWS: async (melding) => { kall.push(melding.type); return {}; } };
+}
+
+test("skiven hentes på nytt når tariffen skifter mens dashbordet står åpent", async () => {
+  const api = last();
+  const kort = new api.EffektvaktCard();
+  kort._settSkive = () => {};
+  kort.setConfig({ entity: PROJISERT });
+  const kall = [];
+  const foer = [[2, 155], [null, 250]];
+  const etter = [[2, 200], [null, 325]];
+  const vis = async (trinn) => {
+    kort.hass = hassMedTariff(trinn, kall);
+    await new Promise(setImmediate);
+  };
+
+  await vis(foer);
+  await vis(foer);
+  assert.equal(kall.length, 1, "uendret tariff skal ikke hente på nytt");
+  await vis(null);
+  await vis(foer);
+  assert.equal(kall.length, 1, "en sensor som er borte et øyeblikk er ikke en ny tariff");
+  await vis(etter);
+  assert.equal(kall.length, 2, "ny tariff skal gi ny skive");
+  await vis(etter);
+  assert.equal(kall.length, 2);
+});
+
+test("skiven som er tegnet blir stående når en ny ikke kan hentes", async () => {
+  const api = last();
+  const kort = kortMedTall(api);
+  const tegnet = kort._svg;
+  kort._hass = { ...hass("nb"), callWS: async () => { throw new Error("nei"); } };
+  kort._henter = "ny";
+  await kort._hentSkive("ny");
+  assert.equal(kort._svg, tegnet);
+});
+
+test("riktig segment merkes når to trinn har samme pris", () => {
+  const api = last();
+  const kort = kortMedTall(api);
+  const segment = (fra, til, kr) => {
+    const node = new Node();
+    node.klasser = new Set();
+    node.classList = { add: (k) => node.klasser.add(k), remove: (...k) => k.forEach((en) => node.klasser.delete(en)) };
+    return { node, fra, til, kr };
+  };
+  kort._segmenter = [segment(0, 2, 281), segment(2, 5, 281), segment(5, 10, 450), segment(10, 15, 600)];
+  const merket = (attributes) => {
+    kort._merkTrinn({ state: "0", attributes }, null);
+    return kort._segmenter.findIndex((s) => s.node.klasser.has("ev-trinn-aktiv"));
+  };
+  // Forrige måneds gulv holder trinnet på 2-5 kW selv om månedens snitt er 1 kW.
+  assert.equal(merket({ trinn_na_kr: 281, trinn_na_ovre_grense_kw: 5, topp_3_projisert_kw: 1 }), 1);
+  assert.equal(merket({ trinn_na_kr: 281, trinn_na_ovre_grense_kw: 2, topp_3_projisert_kw: 1 }), 0);
+  assert.equal(merket({ trinn_na_kr: 900, trinn_na_ovre_grense_kw: null, topp_3_projisert_kw: 30 }), 3);
+  assert.equal(merket({ trinn_na_kr: 800, trinn_na_ovre_grense_kw: 25, topp_3_projisert_kw: 22 }), 3);
+  assert.equal(merket({ trinn_na_kr: 450, topp_3_projisert_kw: 6 }), 2);
+});

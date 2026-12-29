@@ -79,9 +79,11 @@ være.
    `custom_components/effektvakt/modell.py` er hele terskelaritmetikken, ren
    Python uten HA-import, og risiko, margin, kostnad og «kan legge på» regner
    alle fra det samme taket. Kjeden er: `minste_mulige_topp_3_kw` (sum av
-   inntil tre dagsmaks delt på tre) gir måltrinnet `T`, `dagstak_kw` er
-   `min(T, 3T - de to høyeste ANDRE dagene)`, og `time_tak_kw` er
-   `max(dagens maks, dagstak)`. **Jo høyere de andre dagene er, jo lavere er
+   inntil tre dagsmaks delt på tre) gir måltrinnet `T`, med forrige måneds
+   topp-3 som gulv for standardmålet. Med `a` og `b` som de to høyeste ANDRE
+   dagene er `dagstak_kw` lik `min(T, (3T - a) / 2, 3T - a - b)`, minus ett
+   målesteg der et snitt på nøyaktig `T` koster trinnet over, og
+   `time_tak_kw` er `max(dagens maks, dagstak)`. **Jo høyere de andre dagene er, jo lavere er
    grensen for hva dagen i dag tåler.** Koden gjorde det motsatt fram til
    september 2026, og feilen overlevde fordi testene kodet inn den samme
    antakelsen. Legger du til en terskel, legg den her og la coordinatoren
@@ -107,6 +109,10 @@ være.
    originaltilstand, frist og minste påtid før kutt. Lasten slippes ved
    timeskiftet eller `max_off_minutes`, det som kommer først. Minste påtid
    regnes fra bekreftet gjeninnkobling og overlever blink, reload og restart.
+   Har aktuatoren aldri vist kuttet, kan `on` være den gamle tilstanden, og
+   ansvaret beholdes da ut minste påtid. Et kall enheten ikke svarer på,
+   avbrytes aldri, for det kan bli utført senere. Vernet slutter å vente etter
+   `KALL_FRIST_S` og sender ikke lasten noe nytt før svaret er kommet.
    Bare overtatte laster gjenopprettes; manuelle setpunkt beholdes.
    Hovedbryteren hindrer nye kutt, aldri gjeninnkobling. Vernet overlever
    entry-unload og prøver igjen når en utilgjengelig aktuator kommer tilbake.
@@ -166,7 +172,7 @@ Det var dette som fant timeregnskapet i `coordinator.py`: tretten attributter
 og åtte metoder som ingen andre metoder i klassen rørte.
 
 Motsatt: en fil som bare vokser med flere rader i samme tabell skal stå.
-`faceplate.py` er 1154 linjer fordi STILER har to skiver og resten er rene
+`faceplate.py` er lang fordi STILER har to skiver og resten er rene
 tegnefunksjoner uten delt tilstand. En tredje skive er en ny oppføring, ikke
 en ny gren, og filen kan doble seg uten å bli vanskeligere. Det samme gjelder
 `dso.py`, som er generert og aldri redigeres for hånd.
@@ -245,7 +251,7 @@ minimum å heve med vilje.
 `homeassistant.*` i `sys.modules`, og en ekte homeassistant ved siden av ville
 kollidert med stubbene. Derfor står avhengighetene som fire `[dependency-groups]`
 i `pyproject.toml`, låst i `uv.lock`, med ett venv per gruppe.
-`docs/development.md` har tabellen over miljøene.
+`docs/testing.md` har tabellen over miljøene.
 
 Pre-commit kjører ruff (lint og format), vulture, mypy og de vanlige
 whitespace-/JSON-/YAML-sjekkene. `pytest` henger på `pre-push`, ikke på
@@ -312,7 +318,8 @@ endres sammen, og brukeren må få vite det i CHANGELOG.
 7. **Månedsrulleringen kommer etter måleravstemmingen.** En avlesning som
    retter den siste timen i måneden skal inn i topp-3-en som arkiveres, ikke
    lande i den ferske måneden. Rekkefølgen står i `_async_update_data` i
-   `coordinator.py`.
+   `coordinator.py`. Melder måleren seg først etter midnatt, rettes arkivet:
+   `_laas_inn_time` i `timeregnskap.py` skriver timen dit den hører til.
 8. **Effektankeret overlever en kort omstart.** Hele timetilstanden persisteres
    til `Store` (`effektvakt_<entry_id>`): akkumulert kWh, timestart, siste
    målerstand med tidspunkt, siste effekt med tidspunkt, dekningsvinduet og
@@ -324,7 +331,8 @@ endres sammen, og brukeren må få vite det i CHANGELOG.
 9. **Målehull er et ærligere svar enn et anslag.** Går det mer enn
    `MAX_INTEGRATION_GAP_H` (5 minutter, definert i `timeregnskap.py`) mellom to
    tick, har HA vært nede, og trapesintegrasjonen hopper over vinduet.
-   Energimåleren fyller det ved neste avlesning.
+   Energimåleren fyller det ved neste avlesning. Mangler timen mer enn like
+   lenge til sammen, er rådene ukjente til hullet er fylt eller timen er over.
 10. **Risiko-verdiene er kontrakt.** Strengene i `RISIKO_LEVELS` står i
     automasjoner, i loggen og i utviklerverktøyene. Rekkefølgen i listen er
     terskelen `min_risiko_for_kutt` sammenlignes etter, så flytter du en verdi,
@@ -381,6 +389,11 @@ beskriver forskjellen fra forrige versjon.
 - Generer og les den faktiske korte release-noten før publisering. En kort
   overskrift gjør ikke et langt avsnitt kort.
 
+`just release-plan` sier hva releaseflyten ville gjort med en commit,
+`just release-note <versjon>` skriver noten HACS viser, `just release-zip`
+bygger pakken lokalt, og `just release-verify <tagg>` kontrollerer tagg, ZIP og
+attestasjon etterpå. Ingen av dem publiserer.
+
 Detaljer og kontrollkommandoer: [docs/release-notes.md](docs/release-notes.md).
 
 ## Dokumentasjon
@@ -390,12 +403,14 @@ Hold veiledninger korte: oppsett og bruk først, tabeller for oppslag, formler d
 README vedlikeholdes på norsk og engelsk. Oppsett, sensortekster og kort i Home Assistant skal også støtte begge språk. Detaljveiledninger, scenarioer og rapporter i `docs/` skrives bare på norsk; engelsk README lenker til disse. Ikke opprett parallelle engelske dokumenter.
 
 `docs/development.md` er utvikler-guiden og har repo-strukturen,
-eksport-scriptene, ikon-regenereringen og tjenestene i full lengde. Lenk dit
-framfor å duplisere.
+eksport-scriptene, ikon-regenereringen og tjenestene i full lengde. Porter,
+miljøer og CI står i `docs/testing.md`. Lenk dit framfor å duplisere.
 
 | Dokument                                         | Innhold                                  |
 | ------------------------------------------------ | ---------------------------------------- |
 | [docs/development.md](docs/development.md)       | Utvikler-guide, scripts, arkitektur      |
+| [docs/testing.md](docs/testing.md)               | Porter, miljøer, hooker og CI            |
+| [docs/contributing.md](docs/contributing.md)     | Hvor feil, priser og kode meldes         |
 | [docs/beregninger.md](docs/beregninger.md)       | Formler og beregningslogikk              |
 | [docs/sensorer.md](docs/sensorer.md)             | Sensorer og attributter                  |
 | [docs/input-sensorer.md](docs/input-sensorer.md) | Hva integrasjonen trenger som input      |

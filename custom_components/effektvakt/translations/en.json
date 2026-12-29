@@ -33,7 +33,33 @@
           "kapasitetstrinn_custom": "Capacity tiers (JSON)"
         },
         "data_description": {
-          "kapasitetstrinn_custom": "Upper limit in kW and price in NOK per month for each tier, lowest first: [[2, 155], [5, 250], [null, 415]]. Write the top tier with null as the limit. Without it, Effektvakt does not know what consumption above the highest number costs. To change the tiers later, you must delete the entry and add it again."
+          "kapasitetstrinn_custom": "Upper limit in kW and price in NOK per month for each tier, lowest first: [[2, 155], [5, 250], [null, 415]]. Write the top tier with null as the limit. Without it, Effektvakt does not know what consumption above the highest number costs."
+        }
+      },
+      "reconfigure": {
+        "title": "Change grid company and sensors",
+        "description": "This month's daily peaks, your loads and your settings are kept. If you select Custom, you edit the tiers in the next step.",
+        "data": {
+          "dso": "Grid company",
+          "power_sensor": "Power sensor (instant)",
+          "energy_sensor": "Energy sensor (cumulative, optional but recommended)",
+          "confirm_peak_sensor": "I confirm the sensor reports instantaneous power"
+        },
+        "data_description": {
+          "dso": "The built-in tiers are for households. If your holiday home has a different tariff, or your grid company is missing from the list, select Custom and enter the tiers in the last step. The grid company must use the average of the three highest daily peaks.",
+          "power_sensor": "Power right now in W or kW, ideally from the electricity meter and updated every 2 to 10 seconds. If you have solar panels, select the power drawn from the grid, not the total consumption of the house. If the latest reading is more than two minutes old, the advice becomes unknown.",
+          "energy_sensor": "A counter in Wh or kWh that only goes up, such as imported energy from the electricity meter. It corrects the hour after a restart and other gaps in the readings. If left empty, the hour is calculated from power only, and a gap of more than five minutes makes the advice unknown for the rest of the hour.",
+          "confirm_peak_sensor": "The sensor's name suggests a peak or an average, and such sensors give wrong advice. Confirm only if it shows the power right now. Otherwise, select another sensor."
+        }
+      },
+      "reconfigure_pricing": {
+        "title": "Custom capacity tiers",
+        "description": "Enter the tiers from your grid company's price list. Effektvakt uses the average of the three highest daily peaks.",
+        "data": {
+          "kapasitetstrinn_custom": "Capacity tiers (JSON)"
+        },
+        "data_description": {
+          "kapasitetstrinn_custom": "Upper limit in kW and price in NOK per month for each tier, lowest first: [[2, 155], [5, 250], [null, 415]]. Write the top tier with null as the limit. Without it, Effektvakt does not know what consumption above the highest number costs."
         }
       }
     },
@@ -47,7 +73,8 @@
       "fastledd_metode_ikke_stoettet": "Effektvakt supports the average of three daily peaks. This grid company uses a different or unverified method."
     },
     "abort": {
-      "already_configured": "Already configured"
+      "already_configured": "Already configured",
+      "reconfigure_successful": "The configuration has been changed"
     }
   },
   "options": {
@@ -212,23 +239,27 @@
   "issues": {
     "effektsensor_borte": {
       "title": "Effektvakt cannot find the power sensor",
-      "description": "The configuration uses {entity_id}, which no longer exists in Home Assistant. It has been deleted or given a new entity ID. Without it all advice is unknown, and Effektvakt recommends no load cuts.\n\nIf the sensor exists under a new name, open it and change the entity ID back to {entity_id}. This keeps the peaks recorded this month. To use a different sensor, delete the Effektvakt configuration and add it again; recording of this month's peaks then starts over.\n\nThis message disappears when the sensor is back."
+      "description": "The configuration uses {entity_id}, which no longer exists in Home Assistant. It has been deleted or given a new entity ID. Without it all advice is unknown, and Effektvakt recommends no load cuts.\n\nIf the sensor exists under a new name, open it and change the entity ID back to {entity_id}. To use a different sensor, open the three-dot menu on the Effektvakt entry and select Reconfigure. This month's peaks are kept either way.\n\nThis message disappears when the sensor is back."
     },
     "energisensor_borte": {
       "title": "Effektvakt cannot find the energy sensor",
-      "description": "The configuration uses {entity_id}, which no longer exists in Home Assistant. It has been deleted or given a new entity ID. Effektvakt keeps calculating from the power sensor, but the estimates are less accurate and gaps in the measurements are not filled.\n\nIf the sensor exists under a new name, open it and change the entity ID back to {entity_id}. This keeps the peaks recorded this month. To use a different sensor, delete the Effektvakt configuration and add it again; recording of this month's peaks then starts over.\n\nThis message disappears when the sensor is back."
+      "description": "The configuration uses {entity_id}, which no longer exists in Home Assistant. It has been deleted or given a new entity ID. Effektvakt keeps calculating from the power sensor, but the estimates are less accurate and gaps in the measurements are not filled.\n\nIf the sensor exists under a new name, open it and change the entity ID back to {entity_id}. To use a different sensor, open the three-dot menu on the Effektvakt entry and select Reconfigure. This month's peaks are kept either way.\n\nThis message disappears when the sensor is back."
     },
     "mangler_topptrinn": {
       "title": "Custom capacity tiers have no top tier",
-      "description": "Your highest tier ends at {hoyeste_kw} kW. Effektvakt has no idea what consumption above that costs, and reports good margin no matter how high it goes. Write the top tier with null as the threshold, for example [[2, 155], [5, 250], [null, 415]], to make it unbounded. Tiers are changed by removing the configuration and adding it again."
+      "description": "Your highest tier ends at {hoyeste_kw} kW. Effektvakt has no idea what consumption above that costs, and reports good margin no matter how high it goes. Write the top tier with null as the threshold, for example [[2, 155], [5, 250], [null, 415]], to make it unbounded. Open the three-dot menu on the entry and select Reconfigure. This month's peaks are kept."
     },
     "ukjent_dso": {
       "title": "Effektvakt no longer knows this grid company",
-      "description": "The configuration points at the grid company «{dso}», which is not in the capacity tier table. It has been removed or renamed since you set up Effektvakt. Without capacity tiers neither risk nor cost can be computed, and the sensors stay empty. Remove the configuration and add it again with the correct grid company."
+      "description": "The configuration points at the grid company «{dso}», which is not in the capacity tier table. It has been removed or renamed since you set up Effektvakt. Without capacity tiers neither risk nor cost can be computed, and the sensors stay empty. Open the three-dot menu on the entry, select Reconfigure and choose the correct grid company. This month's peaks are kept."
     },
     "fastledd_metode_ikke_stoettet": {
       "title": "Unsupported capacity tariff method",
       "description": "The grid company {dso} uses {metode}. Effektvakt currently supports only the average of three daily peaks. Risk and cost advice is disabled to avoid controlling loads with the wrong tariff model. Keep this configuration while waiting for support; do not select another grid company to bypass this check."
+    },
+    "maaltrinn_ugyldig": {
+      "title": "Your target is not in the grid company's tariff",
+      "description": "You have chosen a target of {maal_kw} kW, but the tariff that applies now has no tier ending there. Until you change it, Effektvakt uses the standard target, the cheapest tier the month can still end in. Open Configure on the Effektvakt configuration and choose a new monthly capacity target, or turn the target off."
     }
   },
   "selector": {
@@ -319,6 +350,9 @@
     },
     "lastvern_opptatt": {
       "message": "{entity_id} is already controlled by {eier}."
+    },
+    "lastvern_svarer_ikke": {
+      "message": "{entity_id} has not answered within {sekunder} seconds. The load guard keeps responsibility and takes the load up again when it answers."
     }
   }
 }

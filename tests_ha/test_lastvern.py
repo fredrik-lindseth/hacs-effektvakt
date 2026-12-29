@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -14,6 +16,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError,
 from homeassistant.setup import async_setup_component
 from homeassistant.util import yaml
 
+from custom_components.effektvakt import lastvern
 from custom_components.effektvakt.lastvern import DATA_LASTVERN, async_setup_lastvern
 
 from .testpakke import async_fire_time_changed
@@ -291,7 +294,14 @@ async def test_blueprint_blink_under_paatid_kutter_ikke_paa_nytt(hass, freezer, 
 
 
 async def test_entry_unload_avbryter_ikke_aktivt_vern(hass, freezer, vern, oppsett):
+    # Oppsettet laster den ekte switch-plattformen, som tar over tjenestene fra `vern`.
+    async def bryter(call: ServiceCall):
+        hass.states.async_set(call.data["entity_id"], "off" if call.service == "turn_off" else "on")
+
+    hass.services.async_register("switch", "turn_off", bryter)
+    hass.services.async_register("switch", "turn_on", bryter)
     await styr(hass)
+    assert hass.states.is_state(LAST, "off")
     assert await hass.config_entries.async_unload(oppsett.entry_id)
     await tikk(hass, freezer, 600)
     assert not vern.kutt
@@ -486,3 +496,226 @@ async def test_termostat_som_justerer_kuttsetpunktet_gjenopprettes(hass, vern, m
     await styr(hass, False, entity_id=ROM)
     assert hass.states.get(ROM).attributes["temperature"] == 21
     assert ROM not in vern.kutt
+
+
+async def test_kutt_som_slaar_igjennom_etter_slippet_rettes(hass, freezer, vern):
+    """Bryteren viser `on` hele veien, og melder `off` foerst etter at vi har slaatt den paa."""
+    kall: list[str] = []
+
+    async def uten_kvittering(call):
+        kall.append(call.service)
+
+    hass.services.async_register("switch", "turn_off", uten_kvittering)
+    hass.services.async_register("switch", "turn_on", uten_kvittering)
+    await styr(hass)
+    await styr(hass, False)
+    assert kall == ["turn_off", "turn_on"]
+    await tikk(hass, freezer, 60)
+    assert kall == ["turn_off", "turn_on"], "ventingen skal ikke gi flere kall"
+
+    hass.states.async_set(LAST, "off")
+    await hass.async_block_till_done()
+    assert kall == ["turn_off", "turn_on", "turn_on"]
+    hass.states.async_set(LAST, "on")
+    await hass.async_block_till_done()
+    assert LAST not in vern.kutt
+    # Naa er lasten bekreftet paa, og det brukeren gjoer etterpaa, er brukerens valg.
+    kall.clear()
+    hass.states.async_set(LAST, "off")
+    await tikk(hass, freezer, 600)
+    assert kall == []
+
+
+async def test_setpunkt_som_slaar_igjennom_etter_slippet_rettes(hass, freezer, vern):
+    kall: list[float] = []
+
+    async def uten_kvittering(call: ServiceCall):
+        kall.append(call.data["temperature"])
+
+    hass.services.async_register("climate", "set_temperature", uten_kvittering)
+    await styr(hass, entity_id=ROM)
+    await styr(hass, False, entity_id=ROM)
+    hass.states.async_set(ROM, "heat", {"temperature": 10})
+    await hass.async_block_till_done()
+    assert kall == [10, 21, 21]
+    hass.states.async_set(ROM, "heat", {"temperature": 21})
+    await hass.async_block_till_done()
+    assert ROM not in vern.kutt
+
+
+async def test_bryter_som_aldri_viser_kuttet_slippes_etter_minste_paatid(hass, freezer, vern):
+    """Ansvaret varer ikke evig, og ventetiden legges ikke oppaa minste paatid."""
+
+    async def ingenting(_call):
+        pass
+
+    hass.services.async_register("switch", "turn_off", ingenting)
+    hass.services.async_register("switch", "turn_on", ingenting)
+    await styr(hass)
+    await styr(hass, False)
+    sluppet = datetime.now(UTC).timestamp()
+    await tikk(hass, freezer, 270)
+    assert LAST in vern.kutt
+    await tikk(hass, freezer, 30)
+    assert LAST not in vern.kutt
+    assert vern.tidligst_kutt[LAST] == sluppet + 300
+
+
+async def test_lagringen_har_bare_felt_forrige_versjon_kan_lese(hass, vern, hass_storage):
+    await styr(hass)
+    assert set(hass_storage[DATA_LASTVERN]["data"]["kutt"][LAST]) == {
+        "eier",
+        "frist",
+        "min_paatid",
+        "original",
+        "kutt_temp",
+        "slipp",
+        "start",
+    }
+
+
+@pytest.fixture
+def henger(hass, monkeypatch):
+    """Tjenester der LAST ikke svarer foer hendelsen settes. De andre svarer med en gang."""
+    # Klokken staar stille i testene, saa fristen maa alt vaere passert for aa loepe ut.
+    monkeypatch.setattr(lastvern, "KALL_FRIST_S", -1)
+    svar = asyncio.Event()
+    kall: list[tuple[str, str]] = []
+
+    async def bryter(call: ServiceCall):
+        entity_id = call.data["entity_id"]
+        kall.append((call.service, entity_id))
+        if entity_id == LAST:
+            await svar.wait()
+        hass.states.async_set(entity_id, "off" if call.service == "turn_off" else "on")
+
+    def ta_over(*tjenester):
+        for tjeneste in tjenester:
+            hass.services.async_register("switch", tjeneste, bryter)
+
+    return SimpleNamespace(svar=svar, kall=kall, ta_over=ta_over)
+
+
+async def test_enhet_som_ikke_svarer_stopper_ikke_gjeninnkobling_av_de_andre(hass, freezer, vern, henger):
+    await styr(hass)
+    await styr(hass, entity_id="switch.ekstra")
+    henger.ta_over("turn_on")
+    await tikk(hass, freezer, 600)
+    assert hass.states.is_state("switch.ekstra", "on")
+    assert "switch.ekstra" not in vern.kutt
+    assert LAST in vern.kutt
+
+    # Ingen nye kall til enheten mens det gamle staar ute, heller ikke paa forespoersel.
+    for _ in range(3):
+        await tikk(hass, freezer, 30)
+    await styr(hass)
+    assert henger.kall.count(("turn_on", LAST)) == 1
+
+    henger.svar.set()
+    await asyncio.sleep(0)
+    await hass.async_block_till_done()
+    assert hass.states.is_state(LAST, "on")
+    assert LAST not in vern.kutt
+
+
+async def test_kutt_som_ikke_svarer_slippes_naar_det_er_utfoert(hass, freezer, vern, henger):
+    """Kallet avbrytes ikke. Lasten gaar av til slutt, og da skal vi fortsatt eie den."""
+    henger.ta_over("turn_off", "turn_on")
+    with pytest.raises(HomeAssistantError) as feil:
+        await styr(hass)
+    assert feil.value.translation_key == "lastvern_svarer_ikke"
+    await styr(hass, entity_id="switch.ekstra")
+    assert hass.states.is_state("switch.ekstra", "off")
+    await tikk(hass, freezer, 600)
+    assert hass.states.is_state("switch.ekstra", "on")
+    assert LAST in vern.kutt
+    assert henger.kall.count(("turn_on", LAST)) == 0
+
+    henger.svar.set()
+    await asyncio.sleep(0)
+    await hass.async_block_till_done()
+    assert henger.kall[-1] == ("turn_on", LAST)
+    assert hass.states.is_state(LAST, "on")
+    assert LAST not in vern.kutt
+
+
+async def test_stoppet_automasjon_avbryter_ikke_kallet(hass, vern, henger, monkeypatch):
+    monkeypatch.setattr(lastvern, "KALL_FRIST_S", 30)
+    henger.ta_over("turn_off", "turn_on")
+    automasjon = asyncio.create_task(styr(hass))
+    while not henger.kall:
+        await asyncio.sleep(0)
+    automasjon.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await automasjon
+    assert LAST in vern.kutt
+
+    henger.svar.set()
+    await asyncio.sleep(0)
+    await hass.async_block_till_done()
+    assert hass.states.is_state(LAST, "off")
+    await styr(hass, False)
+    assert hass.states.is_state(LAST, "on")
+    assert LAST not in vern.kutt
+
+
+@pytest.mark.parametrize(
+    ("modus", "attributter", "kuttes"),
+    [
+        ("cool", {}, False),
+        ("dry", {}, False),
+        ("auto", {"hvac_action": "cooling"}, False),
+        ("auto", {"hvac_action": "heating"}, True),
+        ("auto", {}, True),
+        ("heat", {"hvac_action": "idle"}, True),
+    ],
+)
+async def test_termostat_som_kjoeler_kuttes_ikke(hass, vern, modus, attributter, kuttes):
+    """Et lavere setpunkt under kjoeling faar varmepumpen til aa bruke mer stroem."""
+    hass.states.async_set(ROM, modus, {"temperature": 21, **attributter})
+    await styr(hass, entity_id=ROM)
+    assert (ROM in vern.kutt) is kuttes
+    assert hass.states.get(ROM).attributes["temperature"] == (10 if kuttes else 21)
+
+
+async def test_kutt_slippes_selv_om_termostaten_er_satt_til_kjoeling_imens(hass, vern):
+    await styr(hass, entity_id=ROM)
+    hass.states.async_set(ROM, "cool", {"temperature": 10})
+    await styr(hass, False, entity_id=ROM)
+    assert hass.states.get(ROM).attributes["temperature"] == 21
+    assert ROM not in vern.kutt
+
+
+async def test_de_andre_lastene_kobles_inn_mens_en_enhet_henger(hass, freezer, vern, monkeypatch):
+    """Uten fristen holder kallet som henger laasen, og `switch.ekstra` blir staaende av.
+
+    Testen venter ikke paa at alt er ferdig, for det blir det aldri mens enheten
+    henger. Den lar loekken gaa et begrenset antall runder og ser saa etter.
+    `raising=False` gjoer at den ogsaa kjoerer mot kode uten konstanten, og er
+    roed der paa selve paastanden.
+    """
+    monkeypatch.setattr(lastvern, "KALL_FRIST_S", -1, raising=False)
+    svar = asyncio.Event()
+
+    async def bryter(call: ServiceCall):
+        if call.data["entity_id"] == LAST:
+            await svar.wait()
+        hass.states.async_set(call.data["entity_id"], "on")
+
+    await styr(hass)
+    await styr(hass, entity_id="switch.ekstra")
+    hass.services.async_register("switch", "turn_on", bryter)
+    freezer.tick(timedelta(seconds=600))
+    async_fire_time_changed(hass)
+    try:
+        for _ in range(200):
+            await asyncio.sleep(0)
+        assert hass.states.is_state("switch.ekstra", "on")
+        assert "switch.ekstra" not in vern.kutt
+        assert LAST in vern.kutt
+    finally:
+        svar.set()
+        await asyncio.sleep(0)
+        await hass.async_block_till_done()
+    assert hass.states.is_state(LAST, "on")
+    assert LAST not in vern.kutt

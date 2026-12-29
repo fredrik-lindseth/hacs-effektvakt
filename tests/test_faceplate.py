@@ -22,6 +22,7 @@ from custom_components.effektvakt.faceplate import (
     SKALATOPPER,
     SKALATOPPER_SMAA,
     STILER,
+    TEKST_LINJE_MINSTE,
     VERSAL_SENTER,
     VINKEL_START,
     VINKEL_SVEIP,
@@ -30,6 +31,7 @@ from custom_components.effektvakt.faceplate import (
     _n,
     _stigehovedtall,
     _tekstbredde,
+    _tilpass_linje,
     _valider_stil,
     generate_faceplate,
     lag_skala,
@@ -383,6 +385,29 @@ def test_trykt_tekst_ligger_utenfor_viserens_sveip():
                 assert avstand > luft, (
                     f"{navn}: {innhold!r} er {avstand:.0f} fra kilen ved r={radius:.0f}, trenger {luft:.0f}"
                 )
+
+
+@pytest.mark.parametrize("stil", sorted(STILER))
+@pytest.mark.parametrize("navn", sorted({info["navn"] for info in KAPASITETSTRINN_PER_DSO.values()}))
+def test_alle_nettselskapsnavn_faar_plass(stil, navn):
+    """BKK er tre tegn. Det lengste navnet er paa 40, og gikk ut i kanten og inn i viserens bane."""
+    linje = next(linje for linje in STILER[stil].tekst if linje.mal == "{dso}")
+    deler = _tilpass_linje(linje, navn.upper())
+    assert navn.upper().startswith(" ".join(innhold for innhold, _ in deler))
+    bunn = STILER[stil].bunnfelt.topp
+    for innhold, tilpasset in deler:
+        assert tilpasset.storrelse >= TEKST_LINJE_MINSTE
+        (venstre, topp), _, (hoyre, _), _ = _tekstboks(tilpasset, innhold)
+        assert venstre >= 100 and hoyre <= 900
+        assert topp + tilpasset.storrelse * 2 * VERSAL_SENTER < bunn
+        # Proevestjernen paa Gossen-skiven staar rett over navnet.
+        assert all(topp > symbol.y + 28 for symbol in STILER[stil].symboler if symbol.art == "stjerne")
+        # Hele linjen, ikke bare hjoernene: en lang linje kan starte paa den andre siden av kilen.
+        for x in range(int(venstre), int(hoyre) + 1, 4):
+            _, radius = _polar_av(x, tilpasset.y)
+            if radius <= R_VISER_SVART:
+                luft = rod_viser_halvbredde(radius) + radius * math.radians(OVERSLAG_GRADER) + 8
+                assert _avstand_til_sveipekanten(x, tilpasset.y) > luft
 
 
 def test_verksnavnet_staar_paa_begge_variantene():

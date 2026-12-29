@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 import voluptuous as vol
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_STATE_CHANGED
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.event import async_track_point_in_utc_time, async_track_time_interval
 from homeassistant.helpers.storage import Store
@@ -29,7 +29,7 @@ from .tilgang import async_krev_styring
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from homeassistant.core import Event, HomeAssistant, ServiceCall
+    from homeassistant.core import Event, HomeAssistant, ServiceCall, State
 
 _LOGGER = logging.getLogger(__name__)
 DATA_LASTVERN = f"{DOMAIN}_lastvern"
@@ -41,6 +41,9 @@ SERVICE_STYR_LAST = "styr_last"
 TILLATTE_KALL: frozenset[tuple[str, str]] = frozenset(
     {("switch", "turn_off"), ("switch", "turn_on"), ("climate", "set_temperature")}
 )
+
+# Saa lenge venter vi paa svar fra en enhet foer de andre lastene slipper til.
+KALL_FRIST_S = 30.0
 
 SKJEMA = vol.Schema(
     {
@@ -66,6 +69,20 @@ class Lastkutt:
     kutt_temp: float | None = None
     slipp: bool = False
     start: float | None = None
+    # De to under lagres ikke. Etter en omstart vet vi ikke hva enheten viste
+    # imens, og da er det tryggest aa begynne paa nytt.
+    #
+    # Om aktuatoren har vist noe annet enn foer kuttet. Til da kan tilstanden
+    # vaere den gamle, og `on` sier ikke at lasten er paa.
+    virkning_sett: bool = False
+    # Da vi ba om gjeninnkobling uten aa ha sett virkningen av kuttet.
+    sluppet: float | None = None
+
+    def til_lagring(self) -> dict[str, Any]:
+        """Radene i lagringen. Et ukjent felt faar en eldre versjon til aa kaste ansvaret."""
+        rad = asdict(self)
+        del rad["virkning_sett"], rad["sluppet"]
+        return rad
 
 
 class Lastvern:
@@ -78,6 +95,8 @@ class Lastvern:
         self.tidligst_kutt: dict[str, float] = {}
         self._profilkutt: dict[str, list[tuple[float, float]]] = {}
         self._laas = asyncio.Lock()
+        # Kall enheten ikke har svart paa. Hoeyst ett per last.
+        self._utestaaende: dict[str, asyncio.Task[None]] = {}
         self._avmeld: list[Callable[[], None]] = []
         self._avmeld_frist: Callable[[], None] | None = None
         self._avmeld_stopp: Callable[[], None] | None = None
@@ -191,7 +210,7 @@ class Lastvern:
         self._rydd_profilkutt(dt_util.utcnow().timestamp())
         await self.store.async_save(
             {
-                "kutt": {entity_id: asdict(kutt) for entity_id, kutt in self.kutt.items()},
+                "kutt": {entity_id: kutt.til_lagring() for entity_id, kutt in self.kutt.items()},
                 "tidligst_kutt": self.tidligst_kutt,
                 "profilkutt": self._profilkutt,
             }
@@ -199,7 +218,9 @@ class Lastvern:
         self._planlegg_frist()
 
     async def _async_endret(self, event: Event) -> None:
-        if event.data.get("entity_id") in self.kutt:
+        kutt = self.kutt.get(event.data.get("entity_id", ""))
+        if kutt is not None:
+            _noter_virkning(kutt, event.data.get("new_state"))
             await self.async_sjekk()
 
     async def async_sjekk(self, _now: datetime | None = None) -> None:
@@ -211,15 +232,63 @@ class Lastvern:
                     await self._slipp(entity_id, kutt)
 
     async def _kall(self, service: str, data: dict[str, Any]) -> None:
-        """Send ett av de tillatte kallene til en last."""
-        domain = data["entity_id"].split(".")[0]
+        """Send ett av de tillatte kallene til en last, og vent en begrenset tid paa svar.
+
+        Et kall som gaar over fristen, avbrytes ikke: en synkron integrasjon kan
+        utfoere det senere likevel, og da ville lasten staatt av uten eier. Vi
+        slutter bare aa vente. Til svaret kommer, sendes ingen nye kall til den
+        samme lasten, og ansvaret beholdes.
+        """
+        entity_id = data["entity_id"]
+        domain = entity_id.split(".")[0]
         if (domain, service) not in TILLATTE_KALL:
             raise ValueError(f"Effektvakt kaller ikke {domain}.{service}")
-        await self.hass.services.async_call(domain, service, data, blocking=True)
+        oppgave = self.hass.async_create_background_task(
+            self.hass.services.async_call(domain, service, data, blocking=True), f"effektvakt {service} {entity_id}"
+        )
+        self._utestaaende[entity_id] = oppgave
+        try:
+            ferdig, _ = await asyncio.wait({oppgave}, timeout=KALL_FRIST_S)
+        except asyncio.CancelledError:
+            # Automasjonen ble stoppet. Enheten holder fortsatt paa med kallet.
+            self._foelg_opp(entity_id, oppgave)
+            raise
+        if not ferdig:
+            self._foelg_opp(entity_id, oppgave)
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="lastvern_svarer_ikke",
+                translation_placeholders={"entity_id": entity_id, "sekunder": f"{KALL_FRIST_S:g}"},
+            )
+        del self._utestaaende[entity_id]
+        oppgave.result()
+
+    def _foelg_opp(self, entity_id: str, oppgave: asyncio.Task[None]) -> None:
+        """Ta lasten opp igjen naar et kall vi sluttet aa vente paa, er ferdig."""
+
+        def _besvart(oppgave: asyncio.Task[None]) -> None:
+            del self._utestaaende[entity_id]
+            if oppgave.cancelled():
+                return
+            if (feil := oppgave.exception()) is not None:
+                _LOGGER.warning("%s svarte til slutt med en feil: %s", entity_id, feil)
+            if self._avmeld:
+                self.hass.async_create_task(self.async_sjekk())
+
+        oppgave.add_done_callback(_besvart)
 
     async def _slipp(self, entity_id: str, kutt: Lastkutt) -> None:
+        if entity_id in self._utestaaende:
+            return
         state = self.hass.states.get(entity_id)
         if state is None or state.state in ("unknown", "unavailable"):
+            return
+        _noter_virkning(kutt, state)
+        if kutt.sluppet is not None and not kutt.virkning_sett:
+            # Kuttet kan fortsatt slaa igjennom. Vi eier lasten til minste
+            # paatid er ute, saa et sent `off` blir rettet og ikke staaende.
+            if dt_util.utcnow().timestamp() >= kutt.sluppet + kutt.min_paatid:
+                await self._gi_fra_seg(entity_id, kutt, paa_siden=kutt.sluppet)
             return
         domain = entity_id.split(".")[0]
         if domain == "switch":
@@ -258,13 +327,23 @@ class Lastvern:
                     state.state == "on" if domain == "switch" else state.attributes.get("temperature") == kutt.original
                 )
             )
-        if ferdig:
-            naa = dt_util.utcnow().timestamp()
-            start = kutt.start if kutt.start is not None else naa - timedelta(days=7).total_seconds()
-            self._noter_profilkutt(entity_id, start, naa)
-            self.tidligst_kutt[entity_id] = dt_util.utcnow().timestamp() + kutt.min_paatid
-            del self.kutt[entity_id]
-            await self._lagre()
+        if not ferdig:
+            return
+        naa = dt_util.utcnow().timestamp()
+        # Kallet kan ha gitt oss virkningen og gjeninnkoblingen i samme slengen.
+        _noter_virkning(kutt, self.hass.states.get(entity_id))
+        if kutt.virkning_sett:
+            await self._gi_fra_seg(entity_id, kutt, paa_siden=naa)
+        else:
+            kutt.sluppet = naa
+
+    async def _gi_fra_seg(self, entity_id: str, kutt: Lastkutt, *, paa_siden: float) -> None:
+        """Gjeninnkoblingen er bekreftet. Minste paatid regnes fra `paa_siden`."""
+        start = kutt.start if kutt.start is not None else paa_siden - timedelta(days=7).total_seconds()
+        self._noter_profilkutt(entity_id, start, paa_siden)
+        self.tidligst_kutt[entity_id] = paa_siden + kutt.min_paatid
+        del self.kutt[entity_id]
+        await self._lagre()
 
     async def async_styr(self, call: ServiceCall) -> None:
         """Be om kutt eller slipp. Gjentatte kutt forlenger aldri fristen."""
@@ -309,6 +388,8 @@ class Lastvern:
             kutt_temp = None
             if domain == "switch" and state.state != "on":
                 return
+            if domain == "climate" and _kjoeler(state):
+                return
             if domain == "climate":
                 original = state.attributes.get("temperature")
                 kutt_temp = data["min_temp"]
@@ -336,6 +417,27 @@ class Lastvern:
                 kutt.slipp = True
                 await self._lagre()
                 raise
+
+
+def _kjoeler(state: State) -> bool:
+    """Om termostaten kjoeler. Et lavere setpunkt gir da mer forbruk, ikke mindre.
+
+    I `auto` og `heat_cool` sier modusen ingenting om hva den gjoer naa, og da
+    er det `hvac_action` som avgjoer. Oppgir termostaten den ikke, regner vi
+    med varme, som foer.
+    """
+    return state.state in ("cool", "dry") or state.attributes.get("hvac_action") in ("cooling", "drying")
+
+
+def _noter_virkning(kutt: Lastkutt, state: State | None) -> None:
+    """Husk om aktuatoren har vist at noe skjedde etter kuttet."""
+    if state is None or state.state in ("unknown", "unavailable"):
+        return
+    if kutt.original is None:
+        virket = state.state != "on"
+    else:
+        virket = state.attributes.get("temperature") != kutt.original
+    kutt.virkning_sett = kutt.virkning_sett or virket
 
 
 def _er_kuttsetpunkt(temperatur: float, *, kutt: Lastkutt, attributter: Any) -> bool:
