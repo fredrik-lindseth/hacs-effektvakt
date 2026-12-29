@@ -68,6 +68,14 @@ check:
     UV_PROJECT_ENVIRONMENT=.venv-kvalitet uv run --frozen --python 3.13 --group kvalitet mypy custom_components/effektvakt/ --ignore-missing-imports
     UV_PROJECT_ENVIRONMENT=.venv-kvalitet uv run --frozen --python 3.13 --group kvalitet vulture custom_components/effektvakt vulture_whitelist.py --min-confidence 80 --exclude "*test*"
 
+# Feller funn på middels og høy; unntakene står med begrunnelse i
+# .github/zizmor.yml. Offline, så en ny sårbarhetsmelding hos andre ikke stopper
+# en release uten at noe er endret her.
+#
+# Sikkerhetssjekk av workflowene og Dependabot-oppsettet.
+zizmor:
+    uvx zizmor==1.33.1 --offline --strict-collection --min-severity medium .github/
+
 # Formater. Den eneste oppskriften her som skriver til filer.
 fmt:
     UV_PROJECT_ENVIRONMENT=.venv-kvalitet uv run --frozen --python 3.13 --group kvalitet ruff format custom_components/effektvakt/ tests/ tests_ha/ scripts/ docs/kort-harness/ vulture_whitelist.py
