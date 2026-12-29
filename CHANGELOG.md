@@ -41,6 +41,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - Diagnostikkfilen inneholder ikke lenger entitets-ID-er, navnet på oppsettet, navnene du har gitt lastene eller navn fra andre integrasjoner. Entitetene står som aliaser som `sensor.alias_1` og `switch.alias_4`, med samme alias overalt i filen, så den kan legges ved en sak som den er. Filen kan også lastes ned når oppsettet ikke er lastet, og øverste kapasitetstrinn gir ikke lenger ugyldig JSON.
 - «Sett sikkerhetsmargin» godtar bare tall fra 0,1 til 5 kW. Negative tall og «nan» ble før tatt i bruk og ga feil risikonivå.
 - «Sett sikkerhetsmargin» og «Nullstill topp-3-buffer» forsvinner ikke lenger når oppsettet er lastet ut, men svarer at ingen oppsett er lastet. Feilmeldingene fra lastkutt følger språket i Home Assistant.
+- Timeregnskapet skrives til disk når noe er låst inn og ellers hvert andre minutt, ikke ved hver oppdatering. Det sparer minnekort.
 - Kortet merker riktig kapasitetstrinn også når to trinn har samme pris.
 - Lange nettselskapsnavn på instrumentskiven krympes eller deles over to linjer, så de ikke lenger går ut i kanten eller inn under viseren.
 - «Nullstill topp-3-buffer» nullstiller også dagsmaksen når den kjøres like etter et timeskifte. Før kunne den komme tilbake med neste måleravlesning.

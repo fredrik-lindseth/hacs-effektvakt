@@ -79,6 +79,10 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
+# Kort nok til at timen overlever et strømbrudd: med omstarten i tillegg må
+# hullet holde seg under MAX_INTEGRATION_GAP_H, ellers er rådene ukjente ut timen.
+LAGRING_UTSETTELSE_S = 120
+
 
 def dt_util_now() -> datetime:
     """Wrapper for monkeypatch-vennlig now()."""
@@ -177,6 +181,8 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
         self._kuttsporing: dict[str, KuttSporing] = {}
         self._store = lag_store(hass, entry.entry_id)
         self._store_loaded = False
+        self._lagring_venter = False
+        self._sist_laast_inn: tuple[object, ...] | None = None
 
     def _velg_trinn(self, dato: date) -> None:
         """Slaa opp trinn-tabellen som gjelder paa den lokale kalenderdagen `dato`.
@@ -228,16 +234,42 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
             data.get("hysterese_state"), ellers=self._hysterese_state.nivå
         )
 
-    async def _persist(self) -> None:
-        """Skriv regnskapet og hysteresen til disk."""
-        await self._store.async_save(
-            {
-                "data": {
-                    **self._regnskap.til_lagring(),
-                    "hysterese_state": self._hysterese_state.til_lagring(),
-                }
+    def _til_lagring(self) -> dict[str, object]:
+        """Det som skal på disk. Kalles også av Store når en utsatt lagring slår til."""
+        self._lagring_venter = False
+        return {
+            "data": {
+                **self._regnskap.til_lagring(),
+                "hysterese_state": self._hysterese_state.til_lagring(),
             }
+        }
+
+    async def _persist(self) -> None:
+        """Skriv med en gang når noe er låst inn, ellers samlet.
+
+        Dagsmaks, timeskifte og risikonivå skal overleve et strømbrudd. Resten er
+        effektanslaget i timen vi står i, som endrer seg ved hvert tick, og som
+        måleren uansett retter. Hvert tick rett på et SD-kort er unødig slitasje.
+        """
+        laast_inn = (
+            self._regnskap.current_hour_start,
+            self._regnskap.current_month,
+            dict(self._regnskap.daily_max_kw),
+            self._hysterese_state.nivå,
         )
+        if laast_inn != self._sist_laast_inn:
+            await self.lagre_naa()
+            self._sist_laast_inn = laast_inn
+        elif not self._lagring_venter:
+            # async_delay_save skyver fristen ved hvert kall. Tikket ville da
+            # utsatt lagringen i det uendelige.
+            self._lagring_venter = True
+            self._store.async_delay_save(self._til_lagring, LAGRING_UTSETTELSE_S)
+
+    async def lagre_naa(self) -> None:
+        """Skriv det som venter. Kalles også når oppsettet lastes ut."""
+        if self._store_loaded:
+            await self._store.async_save(self._til_lagring())
 
     # --- ticket -----------------------------------------------------------
 

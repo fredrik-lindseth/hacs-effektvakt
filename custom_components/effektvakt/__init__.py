@@ -238,6 +238,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     if not unload_ok:
         return False
 
+    if isinstance(entry.runtime_data, EffektvaktCoordinator):
+        await entry.runtime_data.lagre_naa()
+
     # Tjenestene finner lastede oppsett paa runtime_data. Uten dette ville de
     # skrevet til koordinatoren vi nettopp lastet ut, uten aa si fra.
     entry.runtime_data = None
