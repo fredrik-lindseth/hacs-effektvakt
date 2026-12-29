@@ -21,43 +21,8 @@ Feiler henting fra recorder, brukes siste profil i inntil 24 timer. Maks kuttvar
 
 ## Kjør analysen selv
 
-Verktøyet trenger Python 3.11 eller nyere, men ikke Home Assistant. Dette er en kunstig `profil.json` med én hel påperiode på tjue minutter:
+Du kan regne ut hvor mye og hvor lenge en last faktisk går, med et eget verktøy i repoet. [Bruksanvisningen](development.md#analysere-lastprofiler) står i utviklerguiden, og [målerapporten](research/lastprofil-rapport.md) er et eksempel på resultatet.
 
-```json
-{
-  "punkter": [
-    {"tid": "2026-01-01T00:00:00+01:00", "watt": 0},
-    {"tid": "2026-01-01T00:10:00+01:00", "watt": 300},
-    {"tid": "2026-01-01T00:30:00+01:00", "watt": 0},
-    {"tid": "2026-01-01T01:00:00+01:00", "watt": null}
-  ],
-  "vinduer": [["2026-01-01T00:00:00+01:00", "2026-01-01T01:00:00+01:00"]]
-}
-```
+### Eksporter historikken fra Home Assistant
 
-```bash
-uv run --group unit python scripts/analyser_lastprofil.py profil.json --start 2026-01-01T00:00:00+01:00 --slutt 2026-01-01T01:00:00+01:00 --terskel-w 100 --allerede-paa-minutter 10 --minst-videre-minutter 5 > rapport.json
-```
-
-Resultatet er 100 Wh, 33,3 % påandel, 300 W når lasten er på, og én hel syklus. Den støtter også anslaget for restvarighet etter ti minutter. I `vinduer` kan du legge inn husets faktiske topptimer.
-
-## Eksporter historikken fra Home Assistant
-
-Lag et langvarig tilgangstoken i HA-profilen din, og bytt ut adresse, sensor og tidsrom. Verktøyet spør etter tokenet uten å vise det eller lagre det i shell-historikken.
-
-```bash
-uv run --group unit python scripts/hent_lastprofil.py --url https://ha.example --sensor sensor.example_power --start 2026-01-01T00:00:00+01:00 --slutt 2026-01-08T00:00:00+01:00 --utfil profil.json
-uv run --group unit python scripts/analyser_lastprofil.py profil.json --start 2026-01-01T00:00:00+01:00 --slutt 2026-01-08T00:00:00+01:00 --terskel-w 100 > rapport.json
-```
-
-Bare `tid` og `watt` lagres, uten token, navn eller entitets-ID, og W/kW regnes om til W. Behold filen lokalt, for den viser når dere bruker strøm.
-
-`HA_URL` og `HA_TOKEN` kan også settes i miljøet, men tokenet godtas ikke som kommandolinjeargument. Tidsavbruddet er 60 sekunder som standard, og omdirigering avvises. Er historikken tom, kan sensoren være utelatt fra recorder, dataene være slettet eller tilgangen mangle.
-
-## Slik regner verktøyet
-
-En måling gjelder fram til den neste, og lasten er aktiv når effekten er strengt over terskelen. Dekningen er andelen av målevinduet med kjent effekt. Den sier ikke om målingene er ferske, men med `--maks-hold-sekunder 600` blir en verdi ukjent etter ti minutter uten rapport.
-
-Restvarigheten bygger bare på hele påperioder som er minst like lange som tiden lasten alt har stått på. Perioder med ukjent effekt eller over kanten av vinduet er ikke med, og det kan gi overvekt av korte sykluser. Tidspunktene må ha tidssone.
-
-Et eksempel på ferdig analyse står i [målerapporten](research/lastprofil-rapport.md). Hva som skjer når utsatt energi må inn igjen, står i [simuleringen](sparepotensial.md#regneeksempel-og-simulert-styring).
+Verktøyet kan [hente historikken](development.md#hente-historikk) for deg. Filen viser når dere bruker strøm, så behold den lokalt.
