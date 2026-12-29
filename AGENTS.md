@@ -397,7 +397,8 @@ framfor å duplisere.
 | [docs/handlinger.md](docs/handlinger.md)         | De tre tjenestene, for brukeren          |
 | [docs/dashboard-kort.md](docs/dashboard-kort.md) | Lovelace-kortet, stiler og merker        |
 | [docs/fysisk-panel.md](docs/fysisk-panel.md)     | ESP32-panel med ekte viser, ikke bygget  |
-| [docs/dso.md](docs/dso.md)                       | DSO-data og oppdatering                  |
+| [docs/dso.md](docs/dso.md)                       | Nettselskap og egendefinerte trinn       |
+| [docs/satsvedlikehold.md](docs/satsvedlikehold.md)| Tariffdata og oppdatering                |
 | [docs/begrensninger.md](docs/begrensninger.md)   | Kjente begrensninger                     |
 | [docs/feilsoking.md](docs/feilsoking.md)         | Ukjente råd og andre problemer           |
 | [docs/fjerning.md](docs/fjerning.md)             | Fjerne integrasjonen trygt               |
