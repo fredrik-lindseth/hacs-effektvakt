@@ -55,7 +55,7 @@ Med `TRE_DØGNMAX_MND` lagres én dagsmaks per dato: dagens høyeste fullførte 
 
 ### Snitt på nøyaktig en terskel
 
-De fleste nettselskap legger et snitt på nøyaktig 5,000 kW i trinnet over. Noen skriver trinnene «til og med» og holder det i trinnet under. `terskel_inkludert` i [tariffdataene](dso.md#formatet) sier hva som gjelder. Egendefinerte trinn regnes som det vanlige, altså trinnet over.
+De fleste nettselskap legger et snitt på nøyaktig 5,000 kW i trinnet over. Noen skriver trinnene «til og med» og holder det i trinnet under. `terskel_inkludert` i [tariffdataene](satsvedlikehold.md#formatet) sier hva som gjelder. Egendefinerte trinn regnes som det vanlige, altså trinnet over.
 
 ## Terskelmodellen
 
