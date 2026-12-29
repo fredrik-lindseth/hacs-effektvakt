@@ -51,8 +51,8 @@ async def _tick(coord: EffektvaktCoordinator, now: datetime, states: dict) -> di
 
 
 def _lagret(coord: EffektvaktCoordinator) -> dict:
-    """Siste payload coordinatoren skrev til Store, altså det en omstart leser."""
-    return coord._store.async_save.call_args[0][0]
+    """Det en omstart leser: Store skriver det som venter når HA stopper."""
+    return coord._til_lagring()
 
 
 def _lagret_time(

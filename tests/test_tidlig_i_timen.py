@@ -1,6 +1,6 @@
 """Minuttoppløste scenarier: hva som skjer tidlig i timen, og hva som ikke skjer.
 
-Replay-fixturene i `test_coordinator_replay.py` er timeoppløste. De ser hele
+Replay-fixturene i `test_replay.py` er timeoppløste. De ser hele
 timer som ferdige tall og kan derfor ikke se det denne filen handler om: at
 projeksjonen tidlig i timen nesten bare er den øyeblikkelige effekten, og at en
 vannkoker der ser ut som en time langt over terskelen.

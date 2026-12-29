@@ -123,7 +123,7 @@ def test_nb_er_identisk_med_strings():
 def test_oppsettet_har_bare_stegene_flyten_viser(navn):
     """Innstillingene ble flyttet til Configure, og teksten deres foelger med."""
     steg = _last(SPRAAK[navn])["config"]["step"]
-    assert set(steg) == {"user", "sensors", "pricing"}
+    assert set(steg) == {"user", "sensors", "pricing", "reconfigure", "reconfigure_pricing"}
 
 
 @pytest.mark.parametrize("navn", sorted(SPRAAK))

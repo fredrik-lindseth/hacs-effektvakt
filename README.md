@@ -84,7 +84,7 @@ Registrer [laster](docs/laster.md) under Konfigurer, og importer [blueprints](do
 - Bruk: [sensorer](docs/sensorer.md), [lastprofiler](docs/lastprofiler.md), [handlinger](docs/handlinger.md) og [nettselskap](docs/dso.md)
 - Sparing: [vask i lavpristiden](docs/scenario-nattvask.md) og [Norgespris eller spotpris](docs/scenario-norgespris.md)
 - Hjelp: [spørsmål og svar](docs/faq.md), [feilsøking](docs/feilsoking.md) og [begrensninger](docs/begrensninger.md)
-- Utvikling: [utviklerguide](docs/development.md), [formler](docs/beregninger.md) og [skisse til fysisk panel](docs/fysisk-panel.md)
+- Utvikling: [bidra](docs/contributing.md), [utviklerguide](docs/development.md), [testing](docs/testing.md), [formler](docs/beregninger.md) og [skisse til fysisk panel](docs/fysisk-panel.md)
 
 Oppsett, sensorer og kort finnes på norsk og engelsk.
 

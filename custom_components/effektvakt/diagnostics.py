@@ -218,6 +218,8 @@ LASTPROFIL_ALLOWLIST: tuple[str, ...] = (
 # Feltene på et overtatt kutt i lastvernet (dataklassen Lastkutt).
 LASTKUTT_ALLOWLIST: tuple[str, ...] = ("frist", "min_paatid", "original", "kutt_temp", "slipp", "start")
 LASTKUTT_UTELATT: dict[str, str] = {
+    "virkning_sett": "flyktig, lagres ikke og er borte etter en omstart",
+    "sluppet": "flyktig, lagres ikke og er borte etter en omstart",
     "eier": "automasjonen som eier kuttet, aliaseres til eier_alias",
 }
 

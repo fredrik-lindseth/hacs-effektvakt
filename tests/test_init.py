@@ -28,6 +28,7 @@ class _FakeCoordinator:
         # Et oppsett uten problemer aa melde. Repair-meldingene har egne tester
         # i test_oppsett.py.
         self.trinn_oppsett = les_trinn(dso_id="bkk", custom=None)
+        self.valgt_maal_kw = None
         self.laster = []
         self.safety_buffer_kw = 1.0
         self.daily_max_kw = {"2026-06-15": 5.0}
@@ -36,6 +37,9 @@ class _FakeCoordinator:
 
     async def async_config_entry_first_refresh(self) -> None:
         pass
+
+    def async_add_listener(self, _update_callback):
+        return lambda: None
 
     def nullstill_topp_3(self) -> None:
         self.daily_max_kw = {}

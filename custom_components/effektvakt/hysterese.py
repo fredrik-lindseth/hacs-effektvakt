@@ -18,7 +18,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from .const import RISIKO_LEVELS, RISIKO_RANK
+from .const import LEGACY_RISIKO_MAPPING, RISIKO_LEVELS, RISIKO_RANK
 from .tid import tidslinje
 
 if TYPE_CHECKING:
@@ -32,6 +32,25 @@ class HystereseState:
     nivå: str
     pending_nivå: str | None = None
     pending_since: datetime | None = None
+
+    def til_lagring(self) -> dict[str, str | None]:
+        """Tilstanden som JSON-bare verdier, klart for Store."""
+        return {
+            "nivå": self.nivå,
+            "pending_nivå": self.pending_nivå,
+            "pending_since": None if self.pending_since is None else self.pending_since.isoformat(),
+        }
+
+    @classmethod
+    def fra_lagring(cls, rå: object, *, ellers: str) -> HystereseState:
+        """Les nivået tilbake. Er det ukjent eller mangler, brukes `ellers`.
+
+        Nedtellingen mot et lavere nivå begynner på nytt med vilje: vi vet ikke
+        hva risikoen var mens Home Assistant var nede.
+        """
+        nivå = str(rå.get("nivå", "")) if isinstance(rå, dict) else ""
+        nivå = LEGACY_RISIKO_MAPPING.get(nivå, nivå)
+        return cls(nivå=nivå if nivå in RISIKO_LEVELS else ellers)
 
 
 def _nivå_ett_under(nivå: str) -> str:

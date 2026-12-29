@@ -12,6 +12,7 @@ fordi den ikke ser noe.
 from __future__ import annotations
 
 import ast
+import asyncio
 import json
 import re
 import shlex
@@ -351,6 +352,7 @@ def test_tillatte_kall_er_de_security_lover() -> None:
 async def test_lastvernet_sender_bare_tillatte_kall(entity_id: str, tjeneste: str, tillatt: bool) -> None:
     hass = MagicMock()
     hass.services.async_call = AsyncMock()
+    hass.async_create_background_task = lambda kall, _navn: asyncio.ensure_future(kall)
     data = {"entity_id": entity_id}
     if tillatt:
         await Lastvern(hass)._kall(tjeneste, data)
