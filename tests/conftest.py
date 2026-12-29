@@ -6,6 +6,7 @@ i CI. Følger samme mønster som strømkalkulator.
 
 from __future__ import annotations
 
+import os
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -14,6 +15,11 @@ from unittest.mock import MagicMock
 import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "custom_components"))
+
+# Fra en worktree setter git GIT_DIR og GIT_INDEX_FILE for pre-push-hooken.
+# Arver testene dem, skriver de som lager egne prøverepoer i det ekte repoet.
+for _navn in [n for n in os.environ if n.startswith("GIT_")]:
+    del os.environ[_navn]
 
 # Mock Home Assistant-moduler før vi importerer vår kode
 sys.modules["homeassistant"] = MagicMock()
