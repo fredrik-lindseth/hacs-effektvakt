@@ -24,6 +24,7 @@ from homeassistant.components import frontend, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.helpers import entity_registry as er
 from homeassistant.loader import async_get_integration
+from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_DSO,
@@ -44,6 +45,7 @@ from .faceplate import (
     normaliser_maks_kw,
     tilgjengelige_stiler,
 )
+from .oppsett import trinn_til_visning
 
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
@@ -214,17 +216,17 @@ def _finn_entry(hass: HomeAssistant, entity_id: str | None) -> ConfigEntry | Non
 
 
 def _kapasitetstrinn(entry: ConfigEntry) -> list[tuple[float, float]]:
-    """Trinn fra coordinatoren naar entryen er lastet, ellers rett fra config."""
+    """Trinn fra coordinatoren naar den har noen, ellers tabellen som gjelder i dag."""
     coordinator = getattr(entry, "runtime_data", None)
     trinn = getattr(coordinator, "kapasitetstrinn", None)
     if trinn:
         return [(float(t[0]), float(t[1])) for t in trinn]
 
-    custom = entry.data.get(CONF_KAPASITETSTRINN_CUSTOM)
-    if custom:
-        return [(float(t[0]), float(t[1])) for t in custom]
-    dso_info = KAPASITETSTRINN_PER_DSO.get(entry.data.get(CONF_DSO, ""))
-    return list(dso_info["kapasitetstrinn"]) if dso_info else []
+    return trinn_til_visning(
+        dso_id=entry.data.get(CONF_DSO),
+        custom=entry.data.get(CONF_KAPASITETSTRINN_CUSTOM),
+        paa=dt_util.now().date(),
+    )
 
 
 def _dso_navn(entry: ConfigEntry) -> str | None:

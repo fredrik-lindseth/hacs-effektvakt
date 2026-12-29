@@ -188,3 +188,18 @@ def test_lagring_uten_dekning_gir_ingen_hull():
         now=datetime(2026, 12, 1, 10, 21, 0),
     )
     assert lest.maalehull == []
+
+
+def test_nullstilt_topp_3_kommer_ikke_tilbake_med_neste_maaleravlesning():
+    """Timen som nettopp sluttet venter på måleren, og husker dagsmaksen fra før seg."""
+    start = datetime(2026, 11, 5, 10, 0, 0)
+    regnskap = Timeregnskap(current_month="2026-11")
+    regnskap.daily_max_kw = {start.date(): 9.0}
+    _tick(regnskap, start, kw=3.0, stand=100.0)
+    for minutt in range(1, 61):
+        _tick(regnskap, start + timedelta(minutes=minutt), kw=3.0, stand=None)
+
+    regnskap.nullstill_topp_3()
+    assert regnskap.daily_max_kw == {}
+    _tick(regnskap, start + timedelta(minutes=61), kw=3.0, stand=103.05)
+    assert regnskap.daily_max_kw[start.date()] == pytest.approx(3.0, abs=0.06)

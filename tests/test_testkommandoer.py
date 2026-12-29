@@ -15,7 +15,7 @@ Den kjører ingen av kommandoene.
 Den dømmer kommandoer, ikke prosa: at `just test-ha` finnes og godtar de samme
 målene som CI-matrisen, ikke at noen formulerte setningen om den annerledes.
 Der en doc må nevne noe, holder det at én av dem gjør det, siden AGENTS.md og
-docs/development.md deler på å forklare det samme.
+docs/testing.md deler på å forklare det samme.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ REPO = Path(__file__).resolve().parents[1]
 
 JUSTFILE = REPO / "justfile"
 AGENTS = REPO / "AGENTS.md"
-DEVELOPMENT = REPO / "docs" / "development.md"
+TESTING = REPO / "docs" / "testing.md"
 PRECOMMIT = REPO / ".pre-commit-config.yaml"
 CI = REPO / ".github" / "workflows" / "ci.yml"
 PYPROJECT = REPO / "pyproject.toml"
@@ -45,12 +45,12 @@ DOKUMENTER = (AGENTS, REPO / "README.md", *sorted((REPO / "docs").glob("*.md")))
 
 # De to som deler på å forklare porter, CI og miljøer. Krav om at noe skal stå
 # skrevet, stilles til summen av dem.
-PORTDOKUMENTER = (AGENTS, DEVELOPMENT)
+PORTDOKUMENTER = (AGENTS, TESTING)
 
 # Filene som har lov til å nevne en HA-versjon i klartekst. Hver forekomst
 # sjekkes mot uv.lock, så en kopi som ikke er oppdatert feller.
 # docs/fysisk-panel.md står ikke her: versjonen der er esphome, ikke HA.
-FILER_MED_HA_VERSJON = (JUSTFILE, AGENTS, DEVELOPMENT, PYPROJECT, HACS)
+FILER_MED_HA_VERSJON = (JUSTFILE, AGENTS, TESTING, PYPROJECT, HACS)
 
 HA_VERSJON = re.compile(r"\b20\d\d\.\d+\.\d+\b")
 
@@ -254,7 +254,7 @@ def test_ingen_port_er_radgivende(recipes: dict[str, list[str]], ci: dict) -> No
 def test_docs_navngir_de_samme_fire_sjekkene() -> None:
     """Linjen som forklarer `just check` skal ikke kunne love tre av fire."""
     treff = [linje for sti in PORTDOKUMENTER for linje in _les(sti).splitlines() if "just check" in linje]
-    assert treff, "verken AGENTS.md eller docs/development.md forklarer `just check`"
+    assert treff, "verken AGENTS.md eller docs/testing.md forklarer `just check`"
     assert any(all(verktoy in linje for _, verktoy in CHECK_KOMMANDOER) for linje in treff), (
         "ingen doc-linje om `just check` navngir alle fire sjekkene "
         f"({', '.join(v for _, v in CHECK_KOMMANDOER)}). Fant: {treff}"
@@ -329,7 +329,7 @@ def test_ci_jobbene_star_i_dokumentasjonen(ci: dict) -> None:
     dokumentert = "\n".join(_les(sti) for sti in PORTDOKUMENTER)
     for jobb in ci["jobs"]:
         assert re.search(rf"`?\b{re.escape(jobb)}\b", dokumentert), (
-            f"ci.yml har jobben {jobb!r}, men verken AGENTS.md eller docs/development.md nevner den"
+            f"ci.yml har jobben {jobb!r}, men verken AGENTS.md eller docs/testing.md nevner den"
         )
 
 
@@ -368,7 +368,7 @@ def test_ha_maalene_er_de_samme_i_justfile_ci_og_docs(recipes: dict[str, list[st
     for mal in sorted(HA_TARGETS):
         # Begge skrivemåtene justfile godtar, siden `target=` er valgfritt.
         assert re.search(rf"just test-ha (?:target=)?{mal}\b", dokumentert), (
-            f"verken AGENTS.md eller docs/development.md viser `just test-ha {mal}`. "
+            f"verken AGENTS.md eller docs/testing.md viser `just test-ha {mal}`. "
             "Et mål ingen doc viser hvordan man kjører, blir ikke kjørt."
         )
 
@@ -409,22 +409,20 @@ def test_gruppene_i_pyproject_er_de_justfile_og_docs_bruker(recipes: dict[str, l
     assert not ukjente, f"justfile ber om gruppene {sorted(ukjente)}, som ikke finnes i pyproject.toml"
     assert {"unit", "kvalitet"} <= brukt, f"justfile bruker ikke unit og kvalitet: {sorted(brukt)}"
 
-    tabell = _les(DEVELOPMENT)
+    tabell = _les(TESTING)
     for gruppe in sorted(grupper):
-        assert f"`{gruppe}`" in tabell, f"docs/development.md mangler gruppen {gruppe} i miljøtabellen"
-        assert f".venv-{gruppe}" in tabell, f"docs/development.md mangler miljøet .venv-{gruppe}"
+        assert f"`{gruppe}`" in tabell, f"docs/testing.md mangler gruppen {gruppe} i miljøtabellen"
+        assert f".venv-{gruppe}" in tabell, f"docs/testing.md mangler miljøet .venv-{gruppe}"
 
 
 def test_python_versjonene_i_justfile_star_i_docs(recipes: dict[str, list[str]]) -> None:
     """Miljøtabellen i docs skal ikke kunne råtne bort fra justfile."""
-    tabell = _les(DEVELOPMENT)
+    tabell = _les(TESTING)
     for navn in sorted(PORT_RECIPES):
         for versjon in re.findall(r'--python "?(3\.\d+)', " ".join(recipes[navn])):
-            assert versjon in tabell, (
-                f"justfile kjører {navn} på Python {versjon}, men docs/development.md nevner den ikke"
-            )
+            assert versjon in tabell, f"justfile kjører {navn} på Python {versjon}, men docs/testing.md nevner den ikke"
     for versjon in re.findall(r"python=(3\.\d+)", "\n".join(recipes["test-ha"])):
-        assert versjon in tabell, f"`just test-ha` kjører Python {versjon}, men docs/development.md nevner den ikke"
+        assert versjon in tabell, f"`just test-ha` kjører Python {versjon}, men docs/testing.md nevner den ikke"
 
 
 def test_python_gulvet_per_gruppe_star_i_docs() -> None:
@@ -434,13 +432,13 @@ def test_python_gulvet_per_gruppe_star_i_docs() -> None:
     docs, prøver noen med 3.14.0 og får en løsningsfeil uten forklaring.
     """
     grupper = tomllib.loads(_les(PYPROJECT))["tool"]["uv"]["dependency-groups"]
-    tabell = _les(DEVELOPMENT)
+    tabell = _les(TESTING)
     for gruppe, oppsett in sorted(grupper.items()):
         gulv = re.search(r">=\s*(3\.\d+(?:\.\d+)?)", oppsett["requires-python"])
         assert gulv, f"{gruppe} har ingen nedre Python-grense i pyproject.toml"
         rad = next((linje for linje in tabell.splitlines() if f"`{gruppe}`" in linje), "")
         assert gulv.group(1) in rad, (
-            f"pyproject.toml krever Python {gulv.group(1)} for {gruppe}, men raden i docs/development.md sier: {rad!r}"
+            f"pyproject.toml krever Python {gulv.group(1)} for {gruppe}, men raden i docs/testing.md sier: {rad!r}"
         )
 
 

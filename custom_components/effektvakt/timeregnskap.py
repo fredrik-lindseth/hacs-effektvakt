@@ -39,6 +39,9 @@ from .tid import legg_til_time, tidslinje
 # Samme grense gjelder for hvor mye av timen som kan mangle måling før rådene
 # blir ukjente: et hull integrasjonen ikke ville bygget bro over, er for stort
 # til at projeksjonen kan stoles på.
+#
+# Den står her og ikke i const.py fordi bare regnestykket i denne filen bruker
+# den. const.py har det flere moduler deler, og det brukeren kan stille på.
 MAX_INTEGRATION_GAP_H = 5 / 60
 
 
@@ -573,6 +576,25 @@ class Timeregnskap:
             self.previous_month_daily_max_kw = None
         self.daily_max_kw = {}
         self.current_month = month_str
+
+    def glem_maaler(self) -> None:
+        """Glem målerstanden, fordi energisensoren er byttet.
+
+        Standen til den nye måleren har ingenting med den gamle å gjøre, og
+        forskjellen ville blitt lest som forbruk i timen vi står i.
+        """
+        self.siste_maaler_kwh = None
+        self.siste_maaler_ts = None
+
+    def nullstill_topp_3(self) -> None:
+        """Glem dagsmaksene for inneværende måned.
+
+        Timen som nettopp sluttet, kan vente på måleren. Den husker dagsmaksen
+        fra før seg, og uten dette kom den tilbake med neste avlesning.
+        """
+        self.daily_max_kw = {}
+        if self.ventende_time is not None:
+            self.ventende_time.dagsmaks_foer = 0.0
 
     def _arkiver(self, dager: dict[date, float], *, maaned: str) -> None:
         """Skriv topp-3-en for en måned som er gjort opp."""

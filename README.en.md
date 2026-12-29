@@ -84,7 +84,7 @@ Register [loads](docs/laster.md) under Configure, and import [blueprints](docs/b
 - Usage: [sensors](docs/sensorer.md), [load profiles](docs/lastprofiler.md), [actions](docs/handlinger.md) and [grid companies](docs/dso.md)
 - Savings: [laundry in cheaper periods](docs/scenario-nattvask.md) and [Norgespris or spot prices](docs/scenario-norgespris.md)
 - Help: [FAQ](docs/faq.md), [troubleshooting](docs/feilsoking.md) and [limitations](docs/begrensninger.md)
-- Development: [development guide](docs/development.md), [formulas](docs/beregninger.md) and [physical panel concept](docs/fysisk-panel.md)
+- Development: [contributing](docs/contributing.md), [development guide](docs/development.md), [testing](docs/testing.md), [formulas](docs/beregninger.md) and [physical panel concept](docs/fysisk-panel.md)
 
 Setup, sensors and the card support Norwegian and English. The guides are in Norwegian.
 

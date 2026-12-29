@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -499,6 +500,36 @@ async def test_ws_faceplate_bruker_egendefinerte_trinn_naar_entryen_ikke_er_last
     _msg_id, resultat = connection.send_result.call_args.args
     assert 'data-kr="123"' in resultat["svg"]
     assert 'data-kr="155"' not in resultat["svg"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("dag", "kr"), [(datetime(2026, 12, 31, 23, 59), 155), (datetime(2027, 1, 1), 200)])
+async def test_ws_faceplate_bruker_tariffen_som_gjelder_i_dag_naar_entryen_ikke_er_lastet(dag, kr):
+    entry = make_entry(dso="bkk")
+    entry.domain = "effektvakt"
+    entry.runtime_data = None
+    connection = MagicMock()
+
+    with registry_patch(None), patch("custom_components.effektvakt.frontend.dt_util.now", return_value=dag):
+        await ws_faceplate(make_ws_hass(entry), connection, {"id": 7})
+
+    _msg_id, resultat = connection.send_result.call_args.args
+    assert f'data-kr="{kr}"' in resultat["svg"]
+
+
+@pytest.mark.asyncio
+async def test_ws_faceplate_taaler_aapent_topptrinn_naar_entryen_ikke_er_lastet():
+    """Oeverste egne trinn lagres med null som terskel."""
+    entry = make_entry(dso="custom", kapasitetstrinn_custom=[[4.0, 123], [None, 456]])
+    entry.domain = "effektvakt"
+    entry.runtime_data = None
+    connection = MagicMock()
+
+    with registry_patch(None):
+        await ws_faceplate(make_ws_hass(entry), connection, {"id": 8})
+
+    _msg_id, resultat = connection.send_result.call_args.args
+    assert 'data-kr="456"' in resultat["svg"]
 
 
 @pytest.mark.asyncio

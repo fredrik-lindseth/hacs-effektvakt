@@ -94,6 +94,20 @@ def les_trinn(*, dso_id: Any, custom: Any, paa: date | None = None) -> TrinnOpps
     )
 
 
+def trinn_til_visning(*, dso_id: Any, custom: Any, paa: date) -> Trinn:
+    """Prisene som skal staa paa skiven den dagen, ogsaa naar raadene er sperret.
+
+    `les_trinn` gir tom tabell for et nettselskap med en avregningsmetode vi
+    ikke stoetter, fordi ingen skal regne paa den. Prisene er like riktige.
+    """
+    if custom:
+        return _fra_custom(custom).trinn
+    info = KAPASITETSTRINN_PER_DSO.get(str(dso_id) if dso_id else "")
+    if info is None:
+        return []
+    return list(_tariff_paa(info, paa)[0]["kapasitetstrinn"])
+
+
 def _tariff_paa(info: DSOInfo, paa: date | None) -> tuple[DSOInfo | TariffVersjon, str | None]:
     """Den siste tariffen som har startet paa `paa`, og datoen den startet.
 

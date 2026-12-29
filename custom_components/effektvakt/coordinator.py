@@ -36,7 +36,6 @@ from .const import (
     DOMAIN,
     LEGACY_RISIKO_MAPPING,
     RISIKO_GOD_MARGIN,
-    RISIKO_LEVELS,
     RISIKO_RANK,
     STORAGE_VERSION,
     TICK_INTERVAL_BY_RISIKO,
@@ -79,6 +78,10 @@ if TYPE_CHECKING:
     from .profilhistorikk import Profilhistorikk
 
 _LOGGER = logging.getLogger(__name__)
+
+# Kort nok til at timen overlever et strømbrudd: med omstarten i tillegg må
+# hullet holde seg under MAX_INTEGRATION_GAP_H, ellers er rådene ukjente ut timen.
+LAGRING_UTSETTELSE_S = 120
 
 
 def dt_util_now() -> datetime:
@@ -178,6 +181,8 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
         self._kuttsporing: dict[str, KuttSporing] = {}
         self._store = lag_store(hass, entry.entry_id)
         self._store_loaded = False
+        self._lagring_venter = False
+        self._sist_laast_inn: tuple[object, ...] | None = None
 
     def _velg_trinn(self, dato: date) -> None:
         """Slaa opp trinn-tabellen som gjelder paa den lokale kalenderdagen `dato`.
@@ -211,7 +216,7 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
 
     def nullstill_topp_3(self) -> None:
         """Glem dagsmaksene for inneværende måned. Neste tick skriver det til disk."""
-        self._regnskap.daily_max_kw = {}
+        self._regnskap.nullstill_topp_3()
 
     # --- Store-I/O --------------------------------------------------------
 
@@ -225,32 +230,49 @@ class EffektvaktCoordinator(DataUpdateCoordinator):
             return
         data = stored.get("data", {})
         self._regnskap = Timeregnskap.fra_lagring(data, now=dt_util_now())
-        self._les_hysterese(data.get("hysterese_state", {}))
+        if data.get("energisensor", self.energy_sensor) != self.energy_sensor:
+            self._regnskap.glem_maaler()
+        self._hysterese_state = HystereseState.fra_lagring(
+            data.get("hysterese_state"), ellers=self._hysterese_state.nivå
+        )
 
-    def _les_hysterese(self, rå: object) -> None:
-        """Sett hysterese-nivået fra lagring. Ukjente nivåer lar det ferske stå."""
-        if not isinstance(rå, dict):
-            return
-        lagret_nivå = str(rå.get("nivå", ""))
-        lagret_nivå = LEGACY_RISIKO_MAPPING.get(lagret_nivå, lagret_nivå)
-        if lagret_nivå in RISIKO_LEVELS:
-            self._hysterese_state.nivå = lagret_nivå
+    def _til_lagring(self) -> dict[str, object]:
+        """Det som skal på disk. Kalles også av Store når en utsatt lagring slår til."""
+        self._lagring_venter = False
+        return {
+            "data": {
+                **self._regnskap.til_lagring(),
+                "hysterese_state": self._hysterese_state.til_lagring(),
+                "energisensor": self.energy_sensor,
+            }
+        }
 
     async def _persist(self) -> None:
-        """Skriv regnskapet og hysteresen til disk."""
-        pending_since = self._hysterese_state.pending_since
-        await self._store.async_save(
-            {
-                "data": {
-                    **self._regnskap.til_lagring(),
-                    "hysterese_state": {
-                        "nivå": self._hysterese_state.nivå,
-                        "pending_nivå": self._hysterese_state.pending_nivå,
-                        "pending_since": None if pending_since is None else pending_since.isoformat(),
-                    },
-                }
-            }
+        """Skriv med en gang når noe er låst inn, ellers samlet.
+
+        Dagsmaks, timeskifte og risikonivå skal overleve et strømbrudd. Resten er
+        effektanslaget i timen vi står i, som endrer seg ved hvert tick, og som
+        måleren uansett retter. Hvert tick rett på et SD-kort er unødig slitasje.
+        """
+        laast_inn = (
+            self._regnskap.current_hour_start,
+            self._regnskap.current_month,
+            dict(self._regnskap.daily_max_kw),
+            self._hysterese_state.nivå,
         )
+        if laast_inn != self._sist_laast_inn:
+            await self.lagre_naa()
+            self._sist_laast_inn = laast_inn
+        elif not self._lagring_venter:
+            # async_delay_save skyver fristen ved hvert kall. Tikket ville da
+            # utsatt lagringen i det uendelige.
+            self._lagring_venter = True
+            self._store.async_delay_save(self._til_lagring, LAGRING_UTSETTELSE_S)
+
+    async def lagre_naa(self) -> None:
+        """Skriv det som venter. Kalles også når oppsettet lastes ut."""
+        if self._store_loaded:
+            await self._store.async_save(self._til_lagring())
 
     # --- ticket -----------------------------------------------------------
 

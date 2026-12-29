@@ -18,6 +18,7 @@ from custom_components.effektvakt.dso import KAPASITETSTRINN_PER_DSO
 from custom_components.effektvakt.oppsett import les_trinn
 from custom_components.effektvakt.reparasjoner import (
     ISSUE_FASTLEDD_METODE,
+    ISSUE_MAALTRINN_UGYLDIG,
     ISSUE_MANGLER_TOPPTRINN,
     ISSUE_UKJENT_DSO,
     sett_repair,
@@ -139,6 +140,7 @@ async def test_et_oppsett_uten_problemer_rydder_meldingene():
         f"{ISSUE_UKJENT_DSO}_abc",
         f"{ISSUE_MANGLER_TOPPTRINN}_abc",
         f"{ISSUE_FASTLEDD_METODE}_abc",
+        f"{ISSUE_MAALTRINN_UGYLDIG}_abc",
     ]
 
 

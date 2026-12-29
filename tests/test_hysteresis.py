@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 
+import pytest
+
 from custom_components.effektvakt.const import (
     RISIKO_GOD_MARGIN,
     RISIKO_LIKE_UNDER,
@@ -120,3 +122,29 @@ def test_full_nedgang_to_none_over_tid():
 
     apply_hysteresis(state, rå_nivå=RISIKO_NAERMER_SEG, now=times[15], holdetid=HOLDETID)
     assert state.nivå == RISIKO_NAERMER_SEG
+
+
+def test_lagringen_beholder_formatet_og_nivaaet():
+    state = HystereseState(nivå=RISIKO_OVER_TERSKEL, pending_nivå=RISIKO_LIKE_UNDER, pending_since=NOW)
+    lagret = state.til_lagring()
+    assert lagret == {
+        "nivå": "over_terskel",
+        "pending_nivå": "like_under_terskel",
+        "pending_since": "2026-05-25T14:00:00",
+    }
+    # Nedtellingen begynner på nytt etter en omstart.
+    assert HystereseState.fra_lagring(lagret, ellers=RISIKO_GOD_MARGIN) == HystereseState(nivå=RISIKO_OVER_TERSKEL)
+
+
+@pytest.mark.parametrize(
+    ("lagret", "nivå"),
+    [
+        ({"nivå": "high"}, RISIKO_OVER_TERSKEL),
+        ({"nivå": "finnes_ikke"}, RISIKO_GOD_MARGIN),
+        ({}, RISIKO_GOD_MARGIN),
+        (None, RISIKO_GOD_MARGIN),
+        ("tull", RISIKO_GOD_MARGIN),
+    ],
+)
+def test_nivaaet_leses_fra_gammel_og_ugyldig_lagring(lagret, nivå):
+    assert HystereseState.fra_lagring(lagret, ellers=RISIKO_GOD_MARGIN).nivå == nivå

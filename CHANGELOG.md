@@ -13,6 +13,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - Verktøy for å hente effekthistorikk fra Home Assistant, analysere lastenes målte påandel, effekt og sykluslengder og simulere lastkutt med utsatt forbruk som må inn igjen. De kjøres lokalt fra repoet og endrer ikke styringen i Home Assistant. [Eksport og analyse](docs/lastprofiler.md#eksporter-historikken-fra-home-assistant) og [sparepotensial og forutsetninger](docs/sparepotensial.md).
 - Historikkprofilene hentes fra recorder i bakgrunnen ved oppstart og hver time. Egne utkoblinger holdes utenfor læringen, også etter omstart. Profilene viser målevindu, datadekning og antall støttende sykluser; manglende historikk gir ukjent anslag.
 - Er effekt- eller energisensoren slettet eller har fått ny entitets-ID, får du beskjed i Reparasjoner med hva du kan gjøre. Før ble rådene bare ukjente. Meldingen kommer når sensoren har vært borte i fem minutter, og forsvinner når den er tilbake. [Når en sensor forsvinner](docs/input-sensorer.md#når-en-sensor-forsvinner).
+- Nettselskap, sensorer og egne kapasitetstrinn kan endres under **Reconfigure** på oppsettet, uten at månedens dagsmaks går tapt. Før måtte oppsettet slettes.
 
 ### Endret
 
@@ -24,15 +25,16 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - Nye kapasitetstrinn fra 1. januar 2027 for 39 av 71 nettselskap, blant dem BKK, Elvia, Glitre Nett, Lnett, Tensio og Area Nett, og fra 1. februar for Enida. Sensorene bytter til den nye tariffen ved midnatt, uten omstart, og risiko og kostnad regnes mot de nye prisene fra da. Føie, KE Nett, Linea, Modalen Kraftlag, R-Nett og Romsdalsnett har også fått nye priser for 2026, og Norgesnett følger Glitre Nett etter sammenslåingen. <!--kort-->
 - Tinfos har nye priser i tabellen, men gir fortsatt ingen råd, fordi avregningsmetoden ikke er bekreftet.
 - Klive har varslet høyere nettleie fra 1. januar 2027, men de nye prisene var ikke publisert 29. desember 2026. Kronebeløpene følger 2026-prisene til de kommer i en senere versjon.
-- Tariffskiftet følger tidssonen Home Assistant er satt opp med. Et dashbord som står åpent over skiftet, viser de gamle prisene i kortet til siden lastes på nytt. Et valgt månedsmål som ikke finnes i den nye tariffen, regnes som ugyldig, og vakten bruker standardmålet.
+- Tariffskiftet følger tidssonen Home Assistant er satt opp med. Et dashbord som står åpent over skiftet, henter skiven på nytt med de nye prisene. Et valgt månedsmål som ikke finnes i den nye tariffen, regnes som ugyldig, og vakten bruker standardmålet. Du får beskjed i Reparasjoner, og Konfigurer viser trinnene og prisene som gjelder den dagen.
 - Etna Nett får råd også over 25 kW fra 1. januar 2027, fordi prislisten for 2027 oppgir trinnene helt opp. Grensen på 25 kW gjelder fortsatt for 2026-tariffen.
 - Hvert felt i oppsettet og under Konfigurer har fått en egen hjelpetekst på norsk og engelsk. Den sier hva feltet betyr, hva som er vanlig å velge, og hva som skjer om det står tomt.
 
 ### Rettet
 
 - Varsel-blueprinten viser prisforskjellen til neste kapasitetstrinn også når den aktuelle timen ennå ikke øker nettleien. Importer «Kun varsel» på nytt for å bruke rettelsen. <!--kort-->
-- Lastvernet sender alltid `turn_on` når et kutt slippes. En bryter som fortsatt viste `on` fordi tilstanden hang etter kuttet, ble før regnet som gjenopprettet og kunne bli stående av uten at noen eide den. <!--kort-->
-- En feil eller et tidsavbrudd på én last stopper ikke lenger gjeninnkoblingen av de andre. <!--kort-->
+- Lastvernet sender alltid `turn_on` når et kutt slippes. En bryter som fortsatt viste `on` fordi tilstanden hang etter kuttet, ble før regnet som gjenopprettet og kunne bli stående av uten at noen eide den. Har bryteren eller termostaten aldri vist kuttet, følger lastvernet med til minste påtid er ute, og retter lasten hvis kuttet slår igjennom for sent. <!--kort-->
+- En termostat som kjøler eller avfukter, kuttes ikke lenger. Et lavere setpunkt fikk varmepumpen til å bruke mer strøm.
+- En feil eller et tidsavbrudd på én last stopper ikke lenger gjeninnkoblingen av de andre. En enhet som aldri svarer, holder de andre igjen i høyst 30 sekunder. <!--kort-->
 - En termostat som runder kuttsetpunktet eller løfter det til sin egen minstetemperatur, får originaltemperaturen tilbake. Før ble avviket tolket som et manuelt valg. <!--kort-->
 - En energimåler som et øyeblikk viser en lavere stand, gir ikke lenger en falsk dagsmaks når den er tilbake på riktig stand. Avlesninger som krever mer effekt enn en bolig kan trekke, brukes heller ikke. <!--kort-->
 - Risikonivået blir ikke lenger hengende høyt når den rå risikoen spretter mellom to lavere nivåer. <!--kort-->
@@ -40,6 +42,10 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - Diagnostikkfilen inneholder ikke lenger entitets-ID-er, navnet på oppsettet, navnene du har gitt lastene eller navn fra andre integrasjoner. Entitetene står som aliaser som `sensor.alias_1` og `switch.alias_4`, med samme alias overalt i filen, så den kan legges ved en sak som den er. Filen kan også lastes ned når oppsettet ikke er lastet, og øverste kapasitetstrinn gir ikke lenger ugyldig JSON.
 - «Sett sikkerhetsmargin» godtar bare tall fra 0,1 til 5 kW. Negative tall og «nan» ble før tatt i bruk og ga feil risikonivå.
 - «Sett sikkerhetsmargin» og «Nullstill topp-3-buffer» forsvinner ikke lenger når oppsettet er lastet ut, men svarer at ingen oppsett er lastet. Feilmeldingene fra lastkutt følger språket i Home Assistant.
+- Timeregnskapet skrives til disk når noe er låst inn og ellers hvert andre minutt, ikke ved hver oppdatering. Det sparer minnekort.
+- Kortet merker riktig kapasitetstrinn også når to trinn har samme pris.
+- Lange nettselskapsnavn på instrumentskiven krympes eller deles over to linjer, så de ikke lenger går ut i kanten eller inn under viseren.
+- «Nullstill topp-3-buffer» nullstiller også dagsmaksen når den kjøres like etter et timeskifte. Før kunne den komme tilbake med neste måleravlesning.
 - Sletter du oppsettet, forsvinner meldingene i Reparasjoner og den lagrede målehistorikken med det samme. Før ble meldingen stående til Home Assistant startet på nytt. En last som er kuttet, kobles fortsatt inn igjen.
 - En avslått hovedbryter slår seg ikke lenger på når du endrer entitets-ID-en dens i Home Assistant eldre enn 2026.11.
 - Brukere som bare har lesetilgang i Home Assistant, kan ikke lenger kutte laster, endre sikkerhetsmarginen eller nullstille topp-3 gjennom handlingene til Effektvakt. Automasjoner og vanlige brukere merker ingen forskjell.
