@@ -14,6 +14,7 @@ Punktene som er merket `<!--kort-->` er de som havner i den korte release-noten,
 - Historikkprofilene hentes fra recorder i bakgrunnen ved oppstart og hver time. Egne utkoblinger holdes utenfor læringen, også etter omstart. Profilene viser målevindu, datadekning og antall støttende sykluser; manglende historikk gir ukjent anslag.
 - Er effekt- eller energisensoren slettet eller har fått ny entitets-ID, får du beskjed i Reparasjoner med hva du kan gjøre. Før ble rådene bare ukjente. Meldingen kommer når sensoren har vært borte i fem minutter, og forsvinner når den er tilbake. [Når en sensor forsvinner](docs/input-sensorer.md#når-en-sensor-forsvinner).
 - Nettselskap, sensorer og egne kapasitetstrinn kan endres under **Reconfigure** på oppsettet, uten at månedens dagsmaks går tapt. Før måtte oppsettet slettes.
+- Utgivelsen har attestasjonen som en egen fil, så du kan [kontrollere ZIP-en](SECURITY.md#verifiser-en-utgivelse) uten å logge inn på GitHub.
 
 ### Endret
 
