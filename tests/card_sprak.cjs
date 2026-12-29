@@ -156,3 +156,25 @@ test("skiven som er tegnet blir stående når en ny ikke kan hentes", async () =
   await kort._hentSkive("ny");
   assert.equal(kort._svg, tegnet);
 });
+
+test("riktig segment merkes når to trinn har samme pris", () => {
+  const api = last();
+  const kort = kortMedTall(api);
+  const segment = (fra, til, kr) => {
+    const node = new Node();
+    node.klasser = new Set();
+    node.classList = { add: (k) => node.klasser.add(k), remove: (...k) => k.forEach((en) => node.klasser.delete(en)) };
+    return { node, fra, til, kr };
+  };
+  kort._segmenter = [segment(0, 2, 281), segment(2, 5, 281), segment(5, 10, 450), segment(10, 15, 600)];
+  const merket = (attributes) => {
+    kort._merkTrinn({ state: "0", attributes }, null);
+    return kort._segmenter.findIndex((s) => s.node.klasser.has("ev-trinn-aktiv"));
+  };
+  // Forrige måneds gulv holder trinnet på 2-5 kW selv om månedens snitt er 1 kW.
+  assert.equal(merket({ trinn_na_kr: 281, trinn_na_ovre_grense_kw: 5, topp_3_projisert_kw: 1 }), 1);
+  assert.equal(merket({ trinn_na_kr: 281, trinn_na_ovre_grense_kw: 2, topp_3_projisert_kw: 1 }), 0);
+  assert.equal(merket({ trinn_na_kr: 900, trinn_na_ovre_grense_kw: null, topp_3_projisert_kw: 30 }), 3);
+  assert.equal(merket({ trinn_na_kr: 800, trinn_na_ovre_grense_kw: 25, topp_3_projisert_kw: 22 }), 3);
+  assert.equal(merket({ trinn_na_kr: 450, topp_3_projisert_kw: 6 }), 2);
+});

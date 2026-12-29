@@ -378,11 +378,17 @@ function lesSegmenter(svg) {
 /**
  * Segmentet maaneden ligger an til.
  *
- * Kronebeloepet er den sikreste noekkelen fordi det kommer rett fra
- * kostnadssensoren, saa den proeves foerst. Deler to trinn pris, avgjoer
- * kW-verdien. Ingen av delene gjetter paa rekkefoelgen i DOM-en.
+ * Sensoren oppgir oevre grense for trinnet, og den er entydig. To trinn kan ha
+ * samme pris, og med forrige maaneds gulv ligger trinnet hoeyere enn kW-tallet
+ * tilsier, saa verken kroner eller kW kan avgjoere det alene. Grensen er null i
+ * det oeverste trinnet. Ligger den over skalaen, er det siste segmentet riktig.
  */
-function finnAktivt(segmenter, kr, kw) {
+function finnAktivt(segmenter, grense, kr, kw) {
+  if (grense === null) return segmenter[segmenter.length - 1] ?? null;
+  if (grense !== undefined) {
+    return segmenter.find((s) => s.til >= grense - 1e-6) ?? segmenter[segmenter.length - 1] ?? null;
+  }
+  // En eldre integrasjon uten grensen i attributtene.
   if (kr !== null) {
     const treff = segmenter.filter((s) => s.kr === kr);
     if (treff.length === 1) return treff[0];
@@ -830,6 +836,7 @@ class EffektvaktCard extends HTMLElement {
 
     const aktivt = finnAktivt(
       this._segmenter,
+      kostnad.attributes?.trinn_na_ovre_grense_kw,
       talletAv(kostnad.attributes?.trinn_na_kr),
       talletAv(kostnad.attributes?.topp_3_projisert_kw) ?? topp3Kw
     );
