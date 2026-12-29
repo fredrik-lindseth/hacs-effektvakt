@@ -1,6 +1,6 @@
 # Fysisk panel
 
-**Dette er en skisse. Panelet er ikke bygget eller prøvd.** Det skal vise projisert timegjennomsnitt fra Home Assistant over wifi på et analogt DC-instrument. [ESPHome-oppsettet](../esphome/effektvakt-panel.yaml) er validert med ESPHome 2026.5.1, men motstandsverdiene må kontrolleres mot instrumentet ditt.
+**Dette er en skisse. Panelet er ikke bygget eller prøvd.** Det skal vise projisert timegjennomsnitt fra Home Assistant over wifi på et analogt DC-instrument.[^original] [ESPHome-oppsettet](../esphome/effektvakt-panel.yaml) er validert med ESPHome 2026.5.1, men motstandsverdiene må kontrolleres mot instrumentet ditt.
 
 Alt er lavspenning. **Panelet skal aldri kobles til strømnettet eller en strømtransformator.**
 
@@ -79,3 +79,5 @@ Et ekstra instrument kan vise effekten akkurat nå via GPIO26 (GPIO18 på S2), m
 ## Montering
 
 Kontroller wifi-dekning, plass til USB-kabel og at viseren går fritt. Hold strømforsyningen utenfor kassen.
+
+[^original]: Det gamle instrumentet målte selv strømmen i én fase. Dette panelet måler ingenting og viser bare tallet fra sensoren.
