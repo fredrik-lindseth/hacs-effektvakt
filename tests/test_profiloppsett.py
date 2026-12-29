@@ -89,3 +89,22 @@ def test_sensorbasert_manuell_og_auto_kan_ikke_duplisere_maalt_last():
     lagret = LastOppsett("sensor.varme", profil="auto")
     _, feil = valider_last(_manuell() | {"effekt_sensor": "sensor.varme"}, lagrede=[lagret])
     assert feil["effekt_sensor"] == "last_finnes_allerede"
+
+
+@pytest.mark.parametrize("verdi", ["mye", [1], float("nan"), float("inf"), True, -1, 100001, 0])
+def test_ugyldig_nominell_effekt_avvises(verdi):
+    last, feil = valider_last({"effekt_sensor": "sensor.gulv", "profil": "auto", "nominell_w": verdi}, lagrede=[])
+    assert last is None
+    assert feil == {"nominell_w": "profil_invalid"}
+
+
+def test_ukjent_profil_avvises():
+    last, feil = valider_last({"effekt_sensor": "sensor.gulv", "profil": "gjett"}, lagrede=[])
+    assert last is None
+    assert feil == {"profil": "profil_invalid"}
+
+
+def test_manuell_last_uten_effekt_avvises():
+    last, feil = valider_last({**_manuell(), "nominell_w": 0}, lagrede=[])
+    assert last is None
+    assert feil == {"nominell_w": "profil_invalid"}
