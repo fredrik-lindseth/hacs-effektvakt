@@ -82,7 +82,8 @@ FORBUDTE_MODULER = frozenset(
         "xmlrpc",
     ]
 )
-TREDJEPART = frozenset({"homeassistant", "voluptuous"})
+# probatio er Home Assistants egen erstatning for voluptuous, og leses bare av typesjekken.
+TREDJEPART = frozenset({"homeassistant", "voluptuous", "probatio"})
 FORBUDTE_KALL = frozenset({"eval", "exec", "compile", "__import__", "open", "import_module"})
 FORBUDTE_NAVN = frozenset(
     {

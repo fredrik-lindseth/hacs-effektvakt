@@ -80,6 +80,13 @@ check:
     UV_PROJECT_ENVIRONMENT=.venv-kvalitet uv run --frozen --python 3.13 --group kvalitet mypy custom_components/effektvakt/ --ignore-missing-imports
     UV_PROJECT_ENVIRONMENT=.venv-kvalitet uv run --frozen --python 3.13 --group kvalitet vulture custom_components/effektvakt vulture_whitelist.py --min-confidence 80 --exclude "*test*"
 
+# `just check` kjører uten Home Assistant og ser alt derfra som Any, så et feil
+# kall mot HA går grønt der. Versjonen er den samme som i test-ha current.
+#
+# Streng typesjekk mot ekte Home Assistant.
+check-ha-typer:
+    UV_PROJECT_ENVIRONMENT=.venv-ha-typer uv run --frozen --python 3.14 --group ha-current --group kvalitet mypy --strict --python-version 3.14 custom_components/effektvakt/
+
 # Fuzz egenskapstestene i én testfil med Atheris i så mange sekunder du vil.
 # fuzz/run.py har listen over mål. En feil skrives til fuzz/funn/ og blir en
 # vanlig test sammen med rettingen.

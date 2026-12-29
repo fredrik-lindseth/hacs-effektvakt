@@ -47,7 +47,7 @@ def read_power_kw(hass: HomeAssistant, entity_id: str | None, *, now: datetime |
         return None
     if not math.isfinite(value):
         return None
-    unit = (state.attributes or {}).get("unit_of_measurement")
+    unit = state.attributes.get("unit_of_measurement")
     if unit not in VALID_POWER_UNITS:
         return None
     if abs(value) * (1000 if unit == "kW" else 1) > MAX_POWER_CLAMP_W:
@@ -63,7 +63,7 @@ def read_friendly_name(hass: HomeAssistant, entity_id: str) -> str | None:
     state = hass.states.get(entity_id)
     if state is None:
         return None
-    navn = (state.attributes or {}).get("friendly_name")
+    navn = state.attributes.get("friendly_name")
     return navn if isinstance(navn, str) else None
 
 
@@ -105,7 +105,7 @@ def read_energy_kwh(hass: HomeAssistant, entity_id: str | None) -> float | None:
         return None
     if not math.isfinite(value) or value < 0:
         return None
-    unit = (state.attributes or {}).get("unit_of_measurement")
+    unit = state.attributes.get("unit_of_measurement")
     if unit not in VALID_ENERGY_UNITS:
         return None
     if unit == "Wh":

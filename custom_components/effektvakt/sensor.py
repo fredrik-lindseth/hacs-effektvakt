@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Any, ClassVar
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.sensor import (
     ENTITY_ID_FORMAT,
@@ -12,25 +12,27 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN, RISIKO_LEVELS
+from .entity import EffektvaktCoordinatorEntity
+
+# Entitetene leser bare fra koordinatoren, så det er ingenting å begrense.
+PARALLEL_UPDATES = 0
 
 # Inngaar i unique_id, saa den er laast av entitetsregisteret.
 TILGJENGELIG_KUTT_KEY = "tilgjengelig_kutt"
 
 if TYPE_CHECKING:
-    from homeassistant.config_entries import ConfigEntry
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+    from . import EffektvaktConfigEntry
     from .coordinator import EffektvaktCoordinator
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
+    entry: EffektvaktConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up sensors from config entry.
@@ -41,7 +43,7 @@ async def async_setup_entry(
     ingen sensor: den stod paa 0,3 kW hele doegnet fram til september 2026, og
     tallet var en antagelse om en varmtvannsbereder vi ikke visste om fantes.
     """
-    coordinator: EffektvaktCoordinator = entry.runtime_data
+    coordinator = entry.runtime_data
     sensorer: list[SensorEntity] = [
         EffektvaktProjisertSensor(coordinator),
         EffektvaktMarginSensor(coordinator),
@@ -60,7 +62,9 @@ async def async_setup_entry(
     async_add_entities(sensorer)
 
 
-def _glem_tilgjengelig_kutt(hass: HomeAssistant, entry: ConfigEntry, *, key: str = TILGJENGELIG_KUTT_KEY) -> None:
+def _glem_tilgjengelig_kutt(
+    hass: HomeAssistant, entry: EffektvaktConfigEntry, *, key: str = TILGJENGELIG_KUTT_KEY
+) -> None:
     """Ta sensoren ut av entitetsregisteret naar siste last er fjernet.
 
     Uten dette blir den staaende som `unavailable` i det uendelige: registeret
@@ -83,32 +87,13 @@ def _kapasitetstrinn_json(trinn: list[tuple[float, float]]) -> list[list[float |
     return [[None if math.isinf(terskel) else terskel, pris] for terskel, pris in trinn]
 
 
-class _EffektvaktBaseSensor(CoordinatorEntity, SensorEntity):
+class _EffektvaktBaseSensor(EffektvaktCoordinatorEntity, SensorEntity):
     """Felles base for Effektvakt-sensorer."""
 
-    _attr_has_entity_name = True
+    _sensor_key: str
 
     def __init__(self, coordinator: EffektvaktCoordinator) -> None:
-        super().__init__(coordinator)
-        self._attr_translation_key = self._sensor_key
-        # Entitets-id-en settes eksplisitt fordi HA ellers utleder object_id-en
-        # fra det engelske entitetsnavnet, og da ville en fersk installasjon
-        # fått sensor.effektvakt_projected_hourly_average. Docs, blueprintene og
-        # kortet navngir de norske id-ene, og de skal stå likt på alle språk.
-        # Eksisterende entiteter beholder id-en sin uansett, den er låst av
-        # entitetsregisteret gjennom unique_id.
-        self.entity_id = ENTITY_ID_FORMAT.format(f"{DOMAIN}_{self._sensor_key}")
-        self._attr_unique_id = f"{coordinator.entry.entry_id}_{self._sensor_key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, coordinator.entry.entry_id)},
-            name="Effektvakt",
-            manufacturer="Effektvakt",
-            model="Kapasitetstrinn-styring",
-        )
-
-    @property
-    def _sensor_key(self) -> str:
-        raise NotImplementedError
+        super().__init__(coordinator, noekkel=self._sensor_key, id_format=ENTITY_ID_FORMAT)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any] | None:
@@ -213,7 +198,6 @@ class EffektvaktRisikoSensor(_EffektvaktBaseSensor):
     """Hvor nær neste kapasitetstrinn timen ligger an til å komme."""
 
     _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options: ClassVar[list[str]] = list(RISIKO_LEVELS)
 
     _sensor_key = "risiko_niva"
 

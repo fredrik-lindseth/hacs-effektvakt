@@ -32,10 +32,10 @@ Solproduksjon som alt er med i nettmålingen, trekkes ikke fra igjen. Flyttet fo
 | `profilhistorikk.py`, `lastvern.py` | Recorder-adapter og vedvarende kuttansvar. |
 | `services.py`, `tilgang.py` | Tjenestene for sikkerhetsmargin og topp-3, og tilgangskravet for alle tre. |
 | `reparasjoner.py`, `sensorvakt.py` | Meldingene i Reparasjoner, også når en sensor er borte. |
-| `sensor.py`, `binary_sensor.py`, `switch.py` | Entiteter og attributter. |
+| `entity.py`, `sensor.py`, `binary_sensor.py`, `switch.py` | Felles grunnlag, entiteter og attributter. |
 | `dso.py`, `oppsett.py`, `tid.py` | Tariffer, validering og faktisk tid. |
 | `faceplate.py`, `frontend.py`, `www/` | SVG-skive, HA-registrering og kort. |
-| `strings.json`, `translations/`, `brand/` | HA-tekster og genererte ikoner. |
+| `strings.json`, `translations/`, `icons.json`, `brand/` | HA-tekster, entitetsikoner og genererte ikoner. |
 | `scripts/`, `tests/`, `tests_ha/` | Lokal analyse, releaseverktøy og tester. |
 | `docs/kort-harness/`, `esphome/` | Kortprøvebenk og fysisk panel. |
 

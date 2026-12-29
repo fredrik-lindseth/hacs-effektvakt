@@ -62,6 +62,7 @@ PORT_RECIPES = {
     "test-unit",
     "test-ha",
     "check",
+    "check-ha-typer",
     "coverage",
     "coverage-unit",
     "coverage-ha",
@@ -229,6 +230,14 @@ def test_just_check_dekker_de_samme_stiene_med_ruff(recipes: dict[str, list[str]
         assert krevd in stier["ruff check"], f"`just check` linter ikke {krevd}"
 
 
+def test_typesjekken_bruker_samme_ha_som_current(recipes: dict[str, list[str]]) -> None:
+    """Uten HA i miljøet blir alt derfra Any, og sjekken går grønt uten å se noe."""
+    kropp = " ".join(recipes["check-ha-typer"])
+    assert "--group ha-current" in kropp
+    assert "mypy --strict" in kropp
+    assert "--ignore-missing-imports" not in kropp
+
+
 def test_ingen_port_er_radgivende(recipes: dict[str, list[str]], ci: dict) -> None:
     """mypy var rådgivende med `|| true` og samlet opp 26 feil ingen så.
 
@@ -319,7 +328,7 @@ def test_ci_kjorer_bare_just_oppskrifter(recipes: dict[str, list[str]], ci: dict
             )
     for navn in sorted(kalt):
         assert navn in recipes, f"ci.yml kaller `just {navn}`, som ikke finnes i justfile"
-    assert {"check", "coverage-unit", "coverage-ha", "coverage-gate", "test-ha"} <= kalt, (
+    assert {"check", "check-ha-typer", "coverage-unit", "coverage-ha", "coverage-gate", "test-ha"} <= kalt, (
         f"ci.yml kaller bare {sorted(kalt)}; unit, ekte HA, kvalitet og coverage-terskelen skal alle være med"
     )
 

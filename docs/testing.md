@@ -8,6 +8,7 @@ Bruk [just](https://github.com/casey/just) og [uv](https://docs.astral.sh/uv/), 
 just test-unit             # tests/ med stubbet HA
 just test-unit -k terskel   # send argumenter til pytest
 just check                 # ruff, format, mypy, vulture
+just check-ha-typer        # streng mypy mot typene i ekte HA
 just zizmor                # sikkerhetssjekk av workflowene
 just test                  # kreves før commit: unit + check
 just test-ha minimum       # ekte HA på lovet minimum
@@ -27,6 +28,8 @@ just fmt                   # skriver formatteringsendringer
 | `ha-current` | `.venv-ha-current` | 3.14.2 eller nyere | 2026.12.4 |
 
 Miljøene er atskilt fordi `tests/conftest.py` stubber HA-modulene og ville kollidert med ekte HA. Kvalitetsverktøyene er pinnet til samme versjoner som hookene.
+
+`just check` ser alt fra Home Assistant som `Any`. `just check-ha-typer` kjører derfor `mypy --strict` i `.venv-ha-typer`, med gruppene `ha-current` og `kvalitet`. `coordinator.py` og `timeregnskap.py` har ett unntak i `pyproject.toml`, for typeparametre som mangler.
 
 `ha-current` bruker `pytest-homeassistant`, Home Assistants egen testpakke. Den finnes ikke for minimumsversjonen, så `ha-minimum` bruker `pytest-homeassistant-custom-component`. Importer hjelpere som `MockConfigEntry` fra `tests_ha/testpakke.py`, så virker testen på begge.
 
@@ -48,6 +51,7 @@ Hookene kjører kvalitet og filkontroller, og mypy er blokkerende. Pre-push kjø
 | --- | --- |
 | Alt | `just test` |
 | Oppsett, entiteter, tjenester, lagring eller lastvern | I tillegg `just test-ha minimum` og `just test-ha current` |
+| Kall mot Home Assistant | I tillegg `just check-ha-typer` |
 | Ny kode | I tillegg `just coverage` |
 | Workflowene | I tillegg `just zizmor` |
 | En regel i `quality_scale.yaml` | `just test-unit -k quality_scale` |
@@ -59,7 +63,9 @@ En feilretting skal ha en test som er rød uten rettingen.
 
 `custom_components/effektvakt/quality_scale.yaml` vurderer koden mot [kvalitetsreglene i Home Assistant](https://contributors.home-assistant.io/core/quality-scale/). De gjelder integrasjonene i Core, så dette er vår egen vurdering og ingen godkjenning. `done` betyr at regelen er oppfylt, `todo` sier hva som mangler, og `exempt` hvorfor regelen ikke gjelder.
 
-hassfest hopper over filen for integrasjoner utenfor Core. `tests/test_quality_scale.py` krever derfor at alle reglene er med, og feiler når en status ikke stemmer med koden. Regler som ikke kan leses ut av koden, som testdekning og loggføring, må du kontrollere selv før du setter dem til `done`.
+hassfest hopper over filen for integrasjoner utenfor Core. `tests/test_quality_scale.py` krever derfor at alle reglene er med, og feiler når en status ikke stemmer med koden. `tests_ha/test_uendret_flate.py` holder entitets-ID-er, enheter, navn og enheten i registeret like dem fra 0.5.0.
+
+Regler som ikke kan leses ut av koden, som testdekning og loggføring, må du kontrollere selv før du setter dem til `done`.
 
 ## Fuzzing
 
@@ -76,7 +82,7 @@ hassfest hopper over filen for integrasjoner utenfor Core. `tests/test_quality_s
 | `test-unit` | Replay-fixturer, unit-tester og unit-dekning. |
 | `test-ha` | Ekte HA på minimum og aktuell versjon. |
 | `coverage` | Samlet dekning fra begge suitene; `just coverage-gate` krever 95 %. |
-| `check` | Kvalitet, `just zizmor`, DSO-kilde, manifest og versjonssamsvar. |
+| `check` | Kvalitet, `just check-ha-typer`, `just zizmor`, DSO-kilde, manifest og versjonssamsvar. |
 | `hacs`, `hassfest` | Integrasjonsvalidering. |
 | `release-gate` | Alle seks må være `success`; skipped/cancelled er feil. |
 

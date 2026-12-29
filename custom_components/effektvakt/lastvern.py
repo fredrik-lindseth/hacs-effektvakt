@@ -15,7 +15,6 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-import voluptuous as vol
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_STATE_CHANGED
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
@@ -29,7 +28,13 @@ from .tilgang import async_krev_styring
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from homeassistant.core import Event, HomeAssistant, ServiceCall, State
+    from homeassistant.core import Event, EventStateChangedData, HomeAssistant, ServiceCall, State
+
+    # Nyere Home Assistant bruker probatio i stedet for voluptuous, og sender
+    # importen under dit i kjoeretid. Typesjekken ser ikke omveien.
+    import probatio as vol  # isort: skip
+else:
+    import voluptuous as vol
 
 _LOGGER = logging.getLogger(__name__)
 DATA_LASTVERN = f"{DOMAIN}_lastvern"
@@ -96,7 +101,7 @@ class Lastvern:
         self._profilkutt: dict[str, list[tuple[float, float]]] = {}
         self._laas = asyncio.Lock()
         # Kall enheten ikke har svart paa. Hoeyst ett per last.
-        self._utestaaende: dict[str, asyncio.Task[None]] = {}
+        self._utestaaende: dict[str, asyncio.Task[Any]] = {}
         self._avmeld: list[Callable[[], None]] = []
         self._avmeld_frist: Callable[[], None] | None = None
         self._avmeld_stopp: Callable[[], None] | None = None
@@ -217,7 +222,7 @@ class Lastvern:
         )
         self._planlegg_frist()
 
-    async def _async_endret(self, event: Event) -> None:
+    async def _async_endret(self, event: Event[EventStateChangedData]) -> None:
         kutt = self.kutt.get(event.data.get("entity_id", ""))
         if kutt is not None:
             _noter_virkning(kutt, event.data.get("new_state"))
@@ -263,10 +268,10 @@ class Lastvern:
         del self._utestaaende[entity_id]
         oppgave.result()
 
-    def _foelg_opp(self, entity_id: str, oppgave: asyncio.Task[None]) -> None:
+    def _foelg_opp(self, entity_id: str, oppgave: asyncio.Task[Any]) -> None:
         """Ta lasten opp igjen naar et kall vi sluttet aa vente paa, er ferdig."""
 
-        def _besvart(oppgave: asyncio.Task[None]) -> None:
+        def _besvart(oppgave: asyncio.Task[Any]) -> None:
             del self._utestaaende[entity_id]
             if oppgave.cancelled():
                 return

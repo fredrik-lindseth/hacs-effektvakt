@@ -7,7 +7,6 @@ import logging
 import math
 from typing import TYPE_CHECKING, Any
 
-import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import selector
@@ -58,7 +57,12 @@ from .oppsett import les_trinn
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
-    from homeassistant.data_entry_flow import FlowResult
+    # Nyere Home Assistant bruker probatio i stedet for voluptuous, og sender
+    # importen under dit i kjøretid. Typesjekken ser ikke omveien.
+    import probatio as vol
+    from homeassistant.config_entries import ConfigFlowResult
+else:
+    import voluptuous as vol
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -304,8 +308,6 @@ def valider_last(
         for key in (CONF_LAST_NOMINELL_W, CONF_LAST_DUTY_PCT):
             if tall.get(key) is None:
                 errors[key] = "profil_felt_kreves"
-        if tall.get(CONF_LAST_NOMINELL_W) == 0:
-            errors[CONF_LAST_NOMINELL_W] = "profil_invalid"
     for key in (CONF_LAST_NOMINELL_W, CONF_LAST_PAA_MIN, CONF_LAST_MAKS_KUTT_MIN):
         if tall.get(key) == 0:
             errors[key] = "profil_invalid"
@@ -382,7 +384,7 @@ def flettet_data(lagret: Mapping[str, Any], user_input: Mapping[str, Any]) -> di
     return ny
 
 
-class EffektvaktConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
+class EffektvaktConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg, unused-ignore]
     VERSION = ENTRY_VERSION
 
     def __init__(self) -> None:
@@ -394,7 +396,7 @@ class EffektvaktConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: i
         tariff = les_trinn(dso_id=dso_id, custom=None, paa=dt_util.now().date())
         return {CONF_DSO: "fastledd_metode_ikke_stoettet"} if tariff.metode_ikke_stoettet else {}
 
-    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
             errors = self._nettselskapfeil(user_input[CONF_DSO])
@@ -441,7 +443,7 @@ class EffektvaktConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: i
                 errors[CONF_ENERGY_SENSOR] = "energy_unit_invalid"
         return errors
 
-    async def async_step_sensors(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def async_step_sensors(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
 
         if user_input is not None:
@@ -460,7 +462,7 @@ class EffektvaktConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: i
             errors=errors,
         )
 
-    async def async_step_pricing(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def async_step_pricing(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
             try:
@@ -479,7 +481,7 @@ class EffektvaktConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: i
             errors=errors,
         )
 
-    def _opprett_entry(self) -> FlowResult:
+    def _opprett_entry(self) -> ConfigFlowResult:
         """Siste steg i oppsettet: nettselskap og sensorer holder.
 
         Sikkerhetsmargin, holdetid, minste risikonivå og strategi spørres det
@@ -488,7 +490,7 @@ class EffektvaktConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: i
         """
         return self.async_create_entry(title=_tittel(self._data[CONF_DSO]), data=self._data)
 
-    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Bytt nettselskap, sensorer eller egne trinn uten å miste måneden.
 
         Timeregnskapet er lagret på entry_id, så dagsmaksene følger oppsettet.
@@ -521,7 +523,7 @@ class EffektvaktConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: i
             errors=errors,
         )
 
-    async def async_step_reconfigure_pricing(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def async_step_reconfigure_pricing(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """De egne trinnene, forhåndsutfylt med dem som gjelder nå."""
         errors: dict[str, str] = {}
         if user_input is not None:
@@ -541,7 +543,7 @@ class EffektvaktConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: i
             errors=errors,
         )
 
-    def _oppdater_entry(self) -> FlowResult:
+    def _oppdater_entry(self) -> ConfigFlowResult:
         """Skriv svarene over det de erstatter, og last oppsettet på nytt."""
         entry = self._get_reconfigure_entry()
         styrt_her = (
@@ -615,18 +617,18 @@ class EffektvaktOptionsFlow(config_entries.OptionsFlow):
         state = self.hass.states.get(entity_id)
         if state is None:
             return {CONF_LAST_EFFEKT_SENSOR: "sensor_not_found"}
-        if (state.attributes or {}).get("unit_of_measurement") not in VALID_POWER_UNITS:
+        if state.attributes.get("unit_of_measurement") not in VALID_POWER_UNITS:
             return {CONF_LAST_EFFEKT_SENSOR: "power_unit_invalid"}
         return {}
 
-    async def async_step_init(self, _user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def async_step_init(self, _user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         valg = ["innstillinger", "maaltrinn", "legg_til_last"]
         if self._laster:
             valg.append("velg_last")
         valg.append("ferdig")
         return self.async_show_menu(step_id="init", menu_options=valg)
 
-    async def async_step_innstillinger(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def async_step_innstillinger(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             self._skriv(flettet_data(self.config_entry.data, user_input))
             return await self.async_step_init()
@@ -635,7 +637,7 @@ class EffektvaktOptionsFlow(config_entries.OptionsFlow):
             data_schema=innstillinger_skjema(self.config_entry.data),
         )
 
-    async def async_step_maaltrinn(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def async_step_maaltrinn(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Valgfritt maanedsmaal, uten aa endre standardmodus for eksisterende oppsett."""
         data = self.config_entry.data
         trinn = les_trinn(
@@ -650,10 +652,9 @@ class EffektvaktOptionsFlow(config_entries.OptionsFlow):
             if verdi == "av":
                 ny.pop(CONF_VALGT_MAAL_KW, None)
             else:
-                try:
-                    kw = float(verdi)
-                except (TypeError, ValueError):
-                    kw = float("nan")
+                # Velgeren slipper bare gjennom trinnene som sto i skjemaet, men
+                # tariffen kan ha skiftet mens det var aapent.
+                kw = float(verdi)
                 if not gyldig_maaltrinn(trinn=trinn, valgt_maal_kw=kw):
                     errors[CONF_VALGT_MAAL_KW] = "maaltrinn_invalid"
                 else:
@@ -662,7 +663,9 @@ class EffektvaktOptionsFlow(config_entries.OptionsFlow):
                 self._skriv(ny)
                 return await self.async_step_init()
         lagret = data.get(CONF_VALGT_MAAL_KW)
-        valgt = str(float(lagret)) if gyldig_maaltrinn(trinn=trinn, valgt_maal_kw=lagret) else "av"
+        valgt = "av"
+        if lagret is not None and gyldig_maaltrinn(trinn=trinn, valgt_maal_kw=lagret):
+            valgt = str(float(lagret))
         valg = [selector.SelectOptionDict(value="av", label="av")]
         valg.extend(
             selector.SelectOptionDict(value=str(float(kw)), label=f"{kw:g} kW ({kr:g} NOK)")
@@ -685,7 +688,7 @@ class EffektvaktOptionsFlow(config_entries.OptionsFlow):
             ),
         )
 
-    async def async_step_legg_til_last(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def async_step_legg_til_last(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
             errors = self._sensorfeil(user_input.get(CONF_LAST_EFFEKT_SENSOR, ""))
@@ -700,7 +703,7 @@ class EffektvaktOptionsFlow(config_entries.OptionsFlow):
             errors=errors,
         )
 
-    async def async_step_velg_last(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def async_step_velg_last(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         laster = self._laster
         if user_input is not None:
             self._rediger = str(user_input[CONF_LAST_EFFEKT_SENSOR])
@@ -719,7 +722,7 @@ class EffektvaktOptionsFlow(config_entries.OptionsFlow):
             ),
         )
 
-    async def async_step_rediger_last(self, user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def async_step_rediger_last(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         laster = self._laster
         valgt = next((last for last in laster if last.noekkel == self._rediger), None)
         if valgt is None:
@@ -744,6 +747,6 @@ class EffektvaktOptionsFlow(config_entries.OptionsFlow):
             description_placeholders={"navn": valgt.navn or valgt.effekt_sensor},
         )
 
-    async def async_step_ferdig(self, _user_input: dict[str, Any] | None = None) -> FlowResult:
+    async def async_step_ferdig(self, _user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Lukk dialogen. Alt er alt skrevet, saa her lages bare en tom entry."""
         return self.async_create_entry(title="", data={})

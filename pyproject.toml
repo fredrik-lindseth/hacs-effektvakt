@@ -121,3 +121,12 @@ check_untyped_defs = true
 ignore_missing_imports = true
 files = ["custom_components/effektvakt"]
 exclude = ["tests"]
+
+# Det som mangler før `just check-ha-typer` gjelder hele pakken: dict og Store
+# uten typeparametre i disse to. Fjern unntaket når de er rettet.
+[[tool.mypy.overrides]]
+module = [
+    "effektvakt.coordinator",
+    "effektvakt.timeregnskap",
+]
+disable_error_code = ["type-arg"]

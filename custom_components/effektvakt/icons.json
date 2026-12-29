@@ -1,0 +1,9 @@
+{
+  "entity": {
+    "switch": {
+      "automatikk": {
+        "default": "mdi:shield-home"
+      }
+    }
+  }
+}
