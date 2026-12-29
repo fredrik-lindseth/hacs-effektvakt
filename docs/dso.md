@@ -1,24 +1,28 @@
 # Nettselskap og tariffgrunnlag
 
-`custom_components/effektvakt/dso.py` genereres fra [fri-nettleie](https://github.com/kraftsystemet/fri-nettleie), lisensiert CC-BY-4.0. Ikke rediger den for hånd.
+Prisene i Effektvakt kommer fra [fri-nettleie](https://github.com/kraftsystemet/fri-nettleie) (CC-BY-4.0). For noen få nettselskap er de hentet fra selskapets egen prisliste eller NVEs tariffoversikt. Mangler nettselskapet ditt, eller har fritidsboligen en annen tariff, bruk [Egendefinert](#egendefinert-dso). Resten av siden er for den som vedlikeholder satsene.
+
+`custom_components/effektvakt/dso.py` er generert og skal ikke redigeres for hånd.
 
 ## Formatet
 
-`KAPASITETSTRINN_PER_DSO` har stabile nøkler som ligger i brukernes oppsett. `scripts/dso_kilder.json` bestemmer nøkkel, navn, prisområde, kildefil og mva-sone. Kilden oppgir nedre kW-grense og kr/år uten mva; generatoren lager øvre kW-grense og kr/mnd med riktig mva. Ørene beholdes i tariffgrunnlaget. `terskel_inkludert` hentes også fra kilden: `True` betyr at et topp-3-snitt på nøyaktig en terskel koster trinnet over, `False` at trinnene er «til og med». Mangler feltet, regnes grensetreffet som trinnet over.
+`scripts/dso_kilder.json` bestemmer nøkkel, navn, prisområde, kildefil og mva-sone. Nøklene i `KAPASITETSTRINN_PER_DSO` ligger i brukernes oppsett og må aldri endres. Kilden oppgir nedre kW-grense og kr/år uten mva; generatoren regner om til øvre kW-grense og kr/mnd med riktig mva, uten å runde bort ørene.
 
-Commit og tariffdato er pinnet i `_meta`. `--check` sammenligner derfor mot samme kilde helt til pinnen oppdateres.
+`terskel_inkludert` er `True` når et topp-3-snitt på nøyaktig en terskel koster trinnet over, og `False` når trinnene er «til og med». Mangler feltet, regnes det som `True`.
+
+Commit og tariffdato er pinnet i `_meta`, så `--check` sammenligner mot samme kilde til pinnen oppdateres.
 
 ## Tariffer med senere startdato
 
-Feltene på toppnivå er tariffen som gjelder på tariffdatoen. Har nettselskapet publisert en husholdningstariff som starter senere, skriver generatoren den i tillegg under `kommende_tariffer`, med `gyldig_fra`, egne trinn, egen `fastledd_metode` og egen `terskel_inkludert`. Nettselskap uten en slik tariff får ikke feltet, og raden er som før.
+Feltene på toppnivå er tariffen som gjelder på tariffdatoen. Har nettselskapet publisert en husholdningstariff som starter senere, legges den under `kommende_tariffer` med `gyldig_fra`, egne trinn, `fastledd_metode` og `terskel_inkludert`.
 
-Effektvakt slår opp tabellen på nytt når den lokale datoen skifter, så den nye tariffen gjelder fra første beregning etter midnatt på `gyldig_fra`, i tidssonen Home Assistant er satt opp med (Europe/Oslo i Norge), uten omstart. Risiko, margin, kostnadssensoren og skiven bruker samme tabell. Neste års tariff kan dermed slippes i desember og slå inn av seg selv 1. januar.
+Effektvakt bytter til den nye tariffen ved midnatt på `gyldig_fra`, i tidssonen Home Assistant er satt opp med, uten omstart. Neste års tariff kan derfor slippes i desember og slå inn 1. januar.
 
-Topp-3 og forrige måneds gulv er lagret i kW, ikke som trinnummer. Når grensene endres ved et månedsskifte, leses gulvet mot de nye grensene: lå forrige måned på 5,5 kW og de nye grensene er 3, 6 og 12 kW, forsvarer vakten 3 til 6 kW. Et valgt månedsmål må være en terskel i tabellen som gjelder. Finnes den ikke i den nye tariffen, får målet status `ugyldig`, vakten bruker standardmålet, og målet må velges på nytt.
+Forrige måneds gulv er lagret i kW og leses mot de nye grensene: lå måneden på 5,5 kW og de nye grensene er 3, 6 og 12 kW, forsvarer vakten 3 til 6 kW. Finnes ikke et valgt månedsmål i den nye tariffen, får det status `ugyldig` og må velges på nytt. Vakten bruker standardmålet imens.
 
-Alle kommende tariffer for et nettselskap hentes fra kildefilen i `slug`. Samler eller deler fri-nettleie filene fra en dato, settes `kommende_slug` med ny `slug` og `gyldig_fra`. Da gjelder den gamle filen til datoen og den nye fra og med den, og nøkkelen er den samme. Slik bytter `area_nett_omrade1` til `area_nett_omrade3` fra hver sin fil til `area-alle.yml` 1. januar 2027. Mangler den nye filen en husholdningstariff på datoen, stopper generatoren.
+Samler eller deler fri-nettleie filene fra en dato, settes `kommende_slug` med ny `slug` og `gyldig_fra`. Slik bytter `area_nett_omrade1` til `area_nett_omrade3` til `area-alle.yml` 1. januar 2027. Mangler den nye filen en husholdningstariff på datoen, stopper generatoren.
 
-Bytter en kommende tariff til en avregningsmetode Effektvakt ikke støtter, blir rådene ukjente fra den datoen, og loggen sier hvorfor. En tariff som utløper uten at en ny er publisert, gjelder videre til tabellen regenereres. Generatoren skriver en advarsel om hver av dem, også med `--check`. Advarselen feller ikke sjekken, men se etter en ny fil eller en manglende tariff i kilden før du slipper en versjon.
+Har den nye tariffen en metode Effektvakt ikke støtter, blir rådene ukjente fra datoen, og loggen sier hvorfor. En tariff som utløper uten at det finnes en ny, gjelder videre til tabellen regenereres. Generatoren advarer om det, også med `--check`, men feiler ikke. Se etter en ny fil eller tariff i kilden før du slipper en versjon.
 
 ### Tariff som mangler i fri-nettleie
 
@@ -34,15 +38,15 @@ Har nettselskapet publisert en tariff som fri-nettleie ikke har ennå, føres de
 }
 ```
 
-`trinn` er øvre kW-grense og kr/mnd slik husholdningen betaler det, altså med mva der kunden betaler mva. Øverste grense er `null`. Utelat `terskel_inkludert` når prislisten ikke sier hvor et snitt på nøyaktig grensen hører hjemme. Uten `fastledd_metode` regnes tariffen som topp-3; bruk `UKJENT` når metoden ikke er bekreftet. Prisene skal komme fra nettselskapets egen prisliste, aldri fra et anslag.
+`trinn` er øvre kW-grense og kr/mnd slik husholdningen betaler det, altså med mva der kunden betaler mva. Øverste grense er `null`. Utelat `terskel_inkludert` når prislisten ikke sier hvor et snitt på nøyaktig grensen hører hjemme. Uten `fastledd_metode` regnes tariffen som topp-3; bruk `UKJENT` når metoden ikke er bekreftet.
 
-Tinfos publiserer ikke prisene selv. Der er kilden NVEs oversikt over tariffer nettselskapene har rapportert inn. Den oppgir kr/mnd både uten og med mva og har feil for andre nettselskap, så den brukes bare når prislisten mangler og tallene er kontrollert.
+Prisene skal komme fra nettselskapets egen prisliste, aldri fra et anslag. Tinfos publiserer ikke prisene selv, så der er kilden NVEs oversikt over innrapporterte tariffer. Den har feil for andre nettselskap, så den brukes bare når prislisten mangler og tallene er kontrollert.
 
-Når fri-nettleie får en tariff fra samme dato, bruker generatoren den og skriver en advarsel om at `manuell_tariff` kan fjernes. Er de to uenige om metode, grenser, grensetreff eller mer enn 50 øre på et trinn, stopper generatoren. Det gjør den også når fri-nettleie bare har en tariff med senere dato. Femti øre er rommet for at prislister ofte er rundet til hele kroner.
+Når fri-nettleie får en tariff fra samme dato, brukes den, og generatoren sier at `manuell_tariff` kan fjernes. Generatoren stopper hvis de to er uenige om metode, grenser, grensetreff eller mer enn 50 øre på et trinn, eller hvis fri-nettleie bare har en tariff med senere dato. Femti øre er rom for at prislister ofte er rundet til hele kroner.
 
 ## Oppdatere satsene
 
-1. Oppdater `_meta.commit`, `_meta.hentet` og `_meta.tariff_dato` i `scripts/dso_kilder.json`. Tariffdatoen kan stå: kommende tariffer kommer med uansett, og når datoen flyttes forbi en `gyldig_fra`, blir den tariffen toppnivået.
+1. Oppdater `_meta.commit`, `_meta.hentet` og `_meta.tariff_dato` i `scripts/dso_kilder.json`. Tariffdatoen kan stå, for kommende tariffer kommer med uansett.
 2. Regenerer og les diffen.
 3. Kjør prosjektets sjekker før commit av begge filene.
 
@@ -51,24 +55,24 @@ python3 scripts/generer_dso_fra_fri_nettleie.py
 just test
 ```
 
-Bruk `--kilde <sti>` for en lokal utsjekk; ellers lastes kilden ned. Nye nettselskap legges i kildetabellen, uten å endre eksisterende nøkler. Flytter fri-nettleie et selskap til en annen fil, for eksempel etter en sammenslåing, beholdes nøkkelen og `slug` pekes på den nye filen, med begrunnelsen i `kilde_merknad`. Slik henter `norgesnett` fra `glitre.yml` etter at Norgesnett ble en del av Glitre Nett.
+`--kilde <sti>` bruker en lokal utsjekk i stedet for å laste ned. Nye nettselskap legges i kildetabellen. Flytter fri-nettleie et selskap til en annen fil, beholdes nøkkelen, `slug` pekes på den nye filen, og grunnen skrives i `kilde_merknad`. Slik henter `norgesnett` fra `glitre.yml` etter at Norgesnett ble en del av Glitre Nett.
 
 ## Nettselskap som ikke følger NVE-modellen
 
-69 av 71 selskaper bruker `TRE_DØGNMAX_MND`: snittet av tre høyeste timegjennomsnitt fra ulike dager. Følgende er sperret for operative råd:
+69 av 71 nettselskap bruker `TRE_DØGNMAX_MND`, snittet av de tre høyeste timene fra ulike dager. To er sperret:
 
 | Nettselskap | Metode |
 | --- | --- |
-| `sor_aurdal_energi` | `MND_MAX`: høyeste enkelttime. |
+| `sor_aurdal_energi` | `MND_MAX`: månedens høyeste enkelttime. |
 | `tinfos` | `UKJENT`: tariffmetoden er ikke bekreftet. |
 
 Metoder med amperegrenser eller uten kW-trinn tas ikke inn i tabellen.
 
 ## Egendefinert DSO
 
-Velg **Egendefinert** og oppgi `[øvre kW-grense, kr/mnd]`-par, for eksempel `[[2, 155], [5, 250], [null, 415]]`. Metoden må være støttet topp-3; egne priser gir ikke støtte for en annen avregningsmetode. Et snitt på nøyaktig en grense regnes som trinnet over.
+Velg **Egendefinert** når du setter opp Effektvakt, og skriv inn `[øvre kW-grense, kr/mnd]` for hvert trinn, for eksempel `[[2, 155], [5, 250], [null, 415]]`. Øverste trinn må ha `null` som grense, ellers får du en melding i Reparasjoner.
 
-Øverste trinn må ha `null` som grense; ellers utløses repair. Trinnene kan foreløpig bare settes ved oppretting. Å slette og opprette på nytt mister tidligere dagsmaks i oppsettet.
+Nettselskapet må bruke snittet av de tre høyeste dagene. Et snitt på nøyaktig en grense regnes som trinnet over. Trinnene kan ikke endres etterpå. Da må oppsettet slettes og legges inn på nytt, og månedens dagsmaks går tapt.
 
 ## Hva CI sjekker
 
@@ -77,8 +81,13 @@ just dso-hent
 just dso-sjekk _fri-nettleie
 ```
 
-CI kontrollerer generert tabell mot pinnet kilde. Tester vokter stabile nøkler, stigende terskler, ikke-synkende priser og åpent topptrinn, for både gjeldende og kommende tabeller. To kommende tariffer med samme startdato, eller en kommende tariff uten kW-trinn, stopper generatoren. Se [utviklerguiden](development.md).
+CI kontrollerer tabellen mot den pinnede kilden. Testene krever stabile nøkler, stigende terskler, priser som ikke synker, og et åpent topptrinn, også for kommende tariffer.
 
 ## Øvre kildegrense
 
-Nettselskapets [privatprisliste](https://nettselskapet.as/strompris) avklarer ikke over 50–75 kW. Ved projisert topp-3 på eller over 75 kW blir risiko, kostnad og kuttråd ukjent. Det gjelder også prislisten for 2027. Etna har grense 25 kW for tariffene fram til 1. januar 2027; prislisten fra den datoen viser videre til trinn over 25 kW, og grensen er borte. Grensen står i `scripts/dso_kilder.json` som `kjent_fastledd_maks_kw`. Med `kjent_fastledd_maks_kw_til` gjelder den bare tariffer som starter før datoen. Egendefinerte tabeller har ingen kataloggrense.
+Noen prislister sier ikke hva forbruk over et visst nivå koster. Kommer projisert topp-3 dit, blir risiko, kostnad og kuttråd ukjente.
+
+- [Nettselskapet AS](https://nettselskapet.as/strompris): fra og med 75 kW, også i prislisten for 2027.
+- Etna Nett: over 25 kW, fram til 1. januar 2027. Prislisten fra den datoen har trinn helt opp.
+
+Grensene står i `scripts/dso_kilder.json` som `kjent_fastledd_maks_kw`. Med `kjent_fastledd_maks_kw_til` gjelder de bare tariffer som starter før datoen. Egendefinerte trinn har ingen slik grense.
